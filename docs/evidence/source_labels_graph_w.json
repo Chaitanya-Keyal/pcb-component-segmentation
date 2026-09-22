@@ -1,0 +1,187 @@
+{
+  "source": "Graph-W (WACV 2019 PCB), PASCAL-VOC XML, boxes only",
+  "n_boards": 47,
+  "n_objects": 18201,
+  "segmented_flag_counts": {
+    "0": 47
+  },
+  "image_sizes": {
+    "min": [
+      560,
+      701
+    ],
+    "max": [
+      5985,
+      3990
+    ]
+  },
+  "n_distinct_types": 33,
+  "types": [
+    {
+      "type": "text",
+      "instances": 9190,
+      "boards": 47
+    },
+    {
+      "type": "capacitor",
+      "instances": 2532,
+      "boards": 43
+    },
+    {
+      "type": "resistor",
+      "instances": 2111,
+      "boards": 44
+    },
+    {
+      "type": "component text",
+      "instances": 995,
+      "boards": 43
+    },
+    {
+      "type": "connector",
+      "instances": 621,
+      "boards": 47
+    },
+    {
+      "type": "ic",
+      "instances": 386,
+      "boards": 39
+    },
+    {
+      "type": "pads",
+      "instances": 332,
+      "boards": 38
+    },
+    {
+      "type": "pins",
+      "instances": 317,
+      "boards": 19
+    },
+    {
+      "type": "test point",
+      "instances": 292,
+      "boards": 23
+    },
+    {
+      "type": "unknown",
+      "instances": 281,
+      "boards": 16
+    },
+    {
+      "type": "electrolytic capacitor",
+      "instances": 246,
+      "boards": 19
+    },
+    {
+      "type": "led",
+      "instances": 214,
+      "boards": 30
+    },
+    {
+      "type": "button",
+      "instances": 85,
+      "boards": 22
+    },
+    {
+      "type": "jumper",
+      "instances": 85,
+      "boards": 21
+    },
+    {
+      "type": "transistor",
+      "instances": 84,
+      "boards": 20
+    },
+    {
+      "type": "resistor network",
+      "instances": 74,
+      "boards": 20
+    },
+    {
+      "type": "diode",
+      "instances": 69,
+      "boards": 20
+    },
+    {
+      "type": "inductor",
+      "instances": 69,
+      "boards": 19
+    },
+    {
+      "type": "switch",
+      "instances": 58,
+      "boards": 19
+    },
+    {
+      "type": "emi filter",
+      "instances": 51,
+      "boards": 10
+    },
+    {
+      "type": "clock",
+      "instances": 37,
+      "boards": 19
+    },
+    {
+      "type": "ferrite bead",
+      "instances": 30,
+      "boards": 8
+    },
+    {
+      "type": "fuse",
+      "instances": 7,
+      "boards": 4
+    },
+    {
+      "type": "potentiometer",
+      "instances": 7,
+      "boards": 5
+    },
+    {
+      "type": "resistor jumper",
+      "instances": 6,
+      "boards": 4
+    },
+    {
+      "type": "zener diode",
+      "instances": 5,
+      "boards": 3
+    },
+    {
+      "type": "display",
+      "instances": 5,
+      "boards": 5
+    },
+    {
+      "type": "heatsink",
+      "instances": 4,
+      "boards": 2
+    },
+    {
+      "type": "diode zener array",
+      "instances": 3,
+      "boards": 2
+    },
+    {
+      "type": "capacitor jumper",
+      "instances": 2,
+      "boards": 1
+    },
+    {
+      "type": "transformer",
+      "instances": 1,
+      "boards": 1
+    },
+    {
+      "type": "battery",
+      "instances": 1,
+      "boards": 1
+    },
+    {
+      "type": "buzzer",
+      "instances": 1,
+      "boards": 1
+    }
+  ],
+  "n_distinct_raw_names": 5396
+}

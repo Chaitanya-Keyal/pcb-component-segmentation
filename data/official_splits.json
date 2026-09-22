@@ -1,0 +1,1420 @@
+{
+  "source": "https://github.com/BlueSkyLT/GraphPCB (data/GraphPCB/*/graphs/{train,test})",
+  "note": "Official GraphPCB partition, recovered from the .pt graph filenames.",
+  "splits": {
+    "Graph-W": {
+      "train": {
+        "n_graphs": 37,
+        "n_distinct_boards": 37,
+        "boards": [
+          "ACM-109_Bottom",
+          "ACM-109_Top",
+          "ATTIOT_Bottom",
+          "ATTIOT_Top",
+          "ArduinoMega_Bottom",
+          "ArduinoMega_Top",
+          "Arty_Top",
+          "DigitalDiscovery",
+          "DuetWIFI_Bottom",
+          "DuetWIFI_Top",
+          "EDA-008_Bottom",
+          "HackRF",
+          "ML365_Bottom",
+          "ML365_Top",
+          "ML450_Bottom1",
+          "ML450_Bottom2",
+          "ML450_Top2",
+          "MicroZed_Top",
+          "RPI3B_Bottom",
+          "STK644",
+          "Spartan3",
+          "Spartan6Redux_Bottom",
+          "Spartan6_Bottom",
+          "Spartan6_Top",
+          "SystemAce_Bottom",
+          "SystemAce_Top",
+          "UTL-016",
+          "Virtex5",
+          "Virtex6",
+          "XCM-307A_Bottom",
+          "XCM-307A_Top",
+          "XLVDSproSupply_Bottom1",
+          "XLVDSproSupply_Bottom2",
+          "ZTurn",
+          "Zedboard",
+          "Ztex",
+          "Zybo"
+        ],
+        "graphs": [
+          {
+            "graph_id": 1,
+            "graph_file": "graph_1_SystemAce_Top.pt",
+            "board": "SystemAce_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 2,
+            "graph_file": "graph_2_Virtex6.pt",
+            "board": "Virtex6",
+            "cc": null
+          },
+          {
+            "graph_id": 4,
+            "graph_file": "graph_4_ML450_Top2.pt",
+            "board": "ML450_Top2",
+            "cc": null
+          },
+          {
+            "graph_id": 5,
+            "graph_file": "graph_5_Virtex5.pt",
+            "board": "Virtex5",
+            "cc": null
+          },
+          {
+            "graph_id": 6,
+            "graph_file": "graph_6_ACM-109_Bottom.pt",
+            "board": "ACM-109_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 7,
+            "graph_file": "graph_7_Zybo.pt",
+            "board": "Zybo",
+            "cc": null
+          },
+          {
+            "graph_id": 8,
+            "graph_file": "graph_8_ATTIOT_Bottom.pt",
+            "board": "ATTIOT_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 9,
+            "graph_file": "graph_9_MicroZed_Top.pt",
+            "board": "MicroZed_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 10,
+            "graph_file": "graph_10_Spartan3.pt",
+            "board": "Spartan3",
+            "cc": null
+          },
+          {
+            "graph_id": 11,
+            "graph_file": "graph_11_EDA-008_Bottom.pt",
+            "board": "EDA-008_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 12,
+            "graph_file": "graph_12_Arty_Top.pt",
+            "board": "Arty_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 15,
+            "graph_file": "graph_15_ZTurn.pt",
+            "board": "ZTurn",
+            "cc": null
+          },
+          {
+            "graph_id": 16,
+            "graph_file": "graph_16_Spartan6_Top.pt",
+            "board": "Spartan6_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 18,
+            "graph_file": "graph_18_HackRF.pt",
+            "board": "HackRF",
+            "cc": null
+          },
+          {
+            "graph_id": 19,
+            "graph_file": "graph_19_ML365_Bottom.pt",
+            "board": "ML365_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 20,
+            "graph_file": "graph_20_DuetWIFI_Bottom.pt",
+            "board": "DuetWIFI_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 21,
+            "graph_file": "graph_21_STK644.pt",
+            "board": "STK644",
+            "cc": null
+          },
+          {
+            "graph_id": 22,
+            "graph_file": "graph_22_Spartan6Redux_Bottom.pt",
+            "board": "Spartan6Redux_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 23,
+            "graph_file": "graph_23_Spartan6_Bottom.pt",
+            "board": "Spartan6_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 24,
+            "graph_file": "graph_24_ML450_Bottom2.pt",
+            "board": "ML450_Bottom2",
+            "cc": null
+          },
+          {
+            "graph_id": 25,
+            "graph_file": "graph_25_Ztex.pt",
+            "board": "Ztex",
+            "cc": null
+          },
+          {
+            "graph_id": 27,
+            "graph_file": "graph_27_ATTIOT_Top.pt",
+            "board": "ATTIOT_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 28,
+            "graph_file": "graph_28_XCM-307A_Top.pt",
+            "board": "XCM-307A_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 31,
+            "graph_file": "graph_31_SystemAce_Bottom.pt",
+            "board": "SystemAce_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 32,
+            "graph_file": "graph_32_ML365_Top.pt",
+            "board": "ML365_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 33,
+            "graph_file": "graph_33_ACM-109_Top.pt",
+            "board": "ACM-109_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 34,
+            "graph_file": "graph_34_ML450_Bottom1.pt",
+            "board": "ML450_Bottom1",
+            "cc": null
+          },
+          {
+            "graph_id": 35,
+            "graph_file": "graph_35_UTL-016.pt",
+            "board": "UTL-016",
+            "cc": null
+          },
+          {
+            "graph_id": 36,
+            "graph_file": "graph_36_RPI3B_Bottom.pt",
+            "board": "RPI3B_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 37,
+            "graph_file": "graph_37_XLVDSproSupply_Bottom1.pt",
+            "board": "XLVDSproSupply_Bottom1",
+            "cc": null
+          },
+          {
+            "graph_id": 38,
+            "graph_file": "graph_38_ArduinoMega_Top.pt",
+            "board": "ArduinoMega_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 40,
+            "graph_file": "graph_40_ArduinoMega_Bottom.pt",
+            "board": "ArduinoMega_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 41,
+            "graph_file": "graph_41_DigitalDiscovery.pt",
+            "board": "DigitalDiscovery",
+            "cc": null
+          },
+          {
+            "graph_id": 42,
+            "graph_file": "graph_42_DuetWIFI_Top.pt",
+            "board": "DuetWIFI_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 44,
+            "graph_file": "graph_44_XCM-307A_Bottom.pt",
+            "board": "XCM-307A_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 46,
+            "graph_file": "graph_46_Zedboard.pt",
+            "board": "Zedboard",
+            "cc": null
+          },
+          {
+            "graph_id": 47,
+            "graph_file": "graph_47_XLVDSproSupply_Bottom2.pt",
+            "board": "XLVDSproSupply_Bottom2",
+            "cc": null
+          }
+        ]
+      },
+      "test": {
+        "n_graphs": 10,
+        "n_distinct_boards": 10,
+        "boards": [
+          "Arty_Bottom",
+          "EDA-008_Top",
+          "ML450_Top1",
+          "MicroZed_Bottom",
+          "OlimexRed",
+          "RPI3B_Top",
+          "Spartan6Redux_Top",
+          "ThingMagicM6e",
+          "UTL-103",
+          "XLVDSproSupply_Top1"
+        ],
+        "graphs": [
+          {
+            "graph_id": 3,
+            "graph_file": "graph_3_XLVDSproSupply_Top1.pt",
+            "board": "XLVDSproSupply_Top1",
+            "cc": null
+          },
+          {
+            "graph_id": 13,
+            "graph_file": "graph_13_MicroZed_Bottom.pt",
+            "board": "MicroZed_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 14,
+            "graph_file": "graph_14_ML450_Top1.pt",
+            "board": "ML450_Top1",
+            "cc": null
+          },
+          {
+            "graph_id": 17,
+            "graph_file": "graph_17_UTL-103.pt",
+            "board": "UTL-103",
+            "cc": null
+          },
+          {
+            "graph_id": 26,
+            "graph_file": "graph_26_ThingMagicM6e.pt",
+            "board": "ThingMagicM6e",
+            "cc": null
+          },
+          {
+            "graph_id": 29,
+            "graph_file": "graph_29_Arty_Bottom.pt",
+            "board": "Arty_Bottom",
+            "cc": null
+          },
+          {
+            "graph_id": 30,
+            "graph_file": "graph_30_EDA-008_Top.pt",
+            "board": "EDA-008_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 39,
+            "graph_file": "graph_39_Spartan6Redux_Top.pt",
+            "board": "Spartan6Redux_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 43,
+            "graph_file": "graph_43_RPI3B_Top.pt",
+            "board": "RPI3B_Top",
+            "cc": null
+          },
+          {
+            "graph_id": 45,
+            "graph_file": "graph_45_OlimexRed.pt",
+            "board": "OlimexRed",
+            "cc": null
+          }
+        ]
+      }
+    },
+    "Graph-F": {
+      "train": {
+        "n_graphs": 115,
+        "n_distinct_boards": 49,
+        "boards": [
+          "pcb_100f",
+          "pcb_105f",
+          "pcb_107b",
+          "pcb_11f",
+          "pcb_14b",
+          "pcb_14f",
+          "pcb_16b",
+          "pcb_1f",
+          "pcb_20b",
+          "pcb_20f",
+          "pcb_21f",
+          "pcb_22f",
+          "pcb_25f",
+          "pcb_28f",
+          "pcb_29f",
+          "pcb_2f",
+          "pcb_30b",
+          "pcb_31b",
+          "pcb_32b",
+          "pcb_33f",
+          "pcb_34f",
+          "pcb_37f",
+          "pcb_39f",
+          "pcb_3f",
+          "pcb_40f",
+          "pcb_42b",
+          "pcb_44f",
+          "pcb_49b",
+          "pcb_49f",
+          "pcb_4f",
+          "pcb_62f",
+          "pcb_64f",
+          "pcb_70f",
+          "pcb_7b",
+          "pcb_7f",
+          "pcb_83f",
+          "pcb_84f",
+          "pcb_88b",
+          "pcb_8f",
+          "pcb_90f",
+          "pcb_91b",
+          "pcb_91f",
+          "pcb_92b",
+          "pcb_92f",
+          "pcb_97f",
+          "pcb_98b",
+          "pcb_99f",
+          "pcb_9b",
+          "pcb_9f"
+        ],
+        "graphs": [
+          {
+            "graph_id": 1,
+            "graph_file": "graph_1_pcb_20f_cc_17.pt",
+            "board": "pcb_20f",
+            "cc": 17
+          },
+          {
+            "graph_id": 2,
+            "graph_file": "graph_2_pcb_4f_cc_3.pt",
+            "board": "pcb_4f",
+            "cc": 3
+          },
+          {
+            "graph_id": 3,
+            "graph_file": "graph_3_pcb_2f_cc_8.pt",
+            "board": "pcb_2f",
+            "cc": 8
+          },
+          {
+            "graph_id": 6,
+            "graph_file": "graph_6_pcb_9f_cc_2.pt",
+            "board": "pcb_9f",
+            "cc": 2
+          },
+          {
+            "graph_id": 7,
+            "graph_file": "graph_7_pcb_7b_cc_3.pt",
+            "board": "pcb_7b",
+            "cc": 3
+          },
+          {
+            "graph_id": 8,
+            "graph_file": "graph_8_pcb_1f_cc_10.pt",
+            "board": "pcb_1f",
+            "cc": 10
+          },
+          {
+            "graph_id": 10,
+            "graph_file": "graph_10_pcb_3f_cc_4.pt",
+            "board": "pcb_3f",
+            "cc": 4
+          },
+          {
+            "graph_id": 13,
+            "graph_file": "graph_13_pcb_9f_cc_8.pt",
+            "board": "pcb_9f",
+            "cc": 8
+          },
+          {
+            "graph_id": 15,
+            "graph_file": "graph_15_pcb_3f_cc_3.pt",
+            "board": "pcb_3f",
+            "cc": 3
+          },
+          {
+            "graph_id": 16,
+            "graph_file": "graph_16_pcb_9b_cc_8.pt",
+            "board": "pcb_9b",
+            "cc": 8
+          },
+          {
+            "graph_id": 18,
+            "graph_file": "graph_18_pcb_4f_cc_6.pt",
+            "board": "pcb_4f",
+            "cc": 6
+          },
+          {
+            "graph_id": 20,
+            "graph_file": "graph_20_pcb_9f_cc_4.pt",
+            "board": "pcb_9f",
+            "cc": 4
+          },
+          {
+            "graph_id": 21,
+            "graph_file": "graph_21_pcb_37f_cc_11.pt",
+            "board": "pcb_37f",
+            "cc": 11
+          },
+          {
+            "graph_id": 24,
+            "graph_file": "graph_24_pcb_8f_cc_8.pt",
+            "board": "pcb_8f",
+            "cc": 8
+          },
+          {
+            "graph_id": 25,
+            "graph_file": "graph_25_pcb_20b_cc_17.pt",
+            "board": "pcb_20b",
+            "cc": 17
+          },
+          {
+            "graph_id": 28,
+            "graph_file": "graph_28_pcb_9f_cc_5.pt",
+            "board": "pcb_9f",
+            "cc": 5
+          },
+          {
+            "graph_id": 30,
+            "graph_file": "graph_30_pcb_1f_cc_8.pt",
+            "board": "pcb_1f",
+            "cc": 8
+          },
+          {
+            "graph_id": 31,
+            "graph_file": "graph_31_pcb_88b_cc_34.pt",
+            "board": "pcb_88b",
+            "cc": 34
+          },
+          {
+            "graph_id": 32,
+            "graph_file": "graph_32_pcb_83f_cc_34.pt",
+            "board": "pcb_83f",
+            "cc": 34
+          },
+          {
+            "graph_id": 36,
+            "graph_file": "graph_36_pcb_3f_cc_9.pt",
+            "board": "pcb_3f",
+            "cc": 9
+          },
+          {
+            "graph_id": 40,
+            "graph_file": "graph_40_pcb_2f_cc_6.pt",
+            "board": "pcb_2f",
+            "cc": 6
+          },
+          {
+            "graph_id": 41,
+            "graph_file": "graph_41_pcb_34f_cc_11.pt",
+            "board": "pcb_34f",
+            "cc": 11
+          },
+          {
+            "graph_id": 42,
+            "graph_file": "graph_42_pcb_32b_cc_12.pt",
+            "board": "pcb_32b",
+            "cc": 12
+          },
+          {
+            "graph_id": 43,
+            "graph_file": "graph_43_pcb_8f_cc_5.pt",
+            "board": "pcb_8f",
+            "cc": 5
+          },
+          {
+            "graph_id": 44,
+            "graph_file": "graph_44_pcb_8f_cc_4.pt",
+            "board": "pcb_8f",
+            "cc": 4
+          },
+          {
+            "graph_id": 45,
+            "graph_file": "graph_45_pcb_90f_cc_34.pt",
+            "board": "pcb_90f",
+            "cc": 34
+          },
+          {
+            "graph_id": 46,
+            "graph_file": "graph_46_pcb_31b_cc_19.pt",
+            "board": "pcb_31b",
+            "cc": 19
+          },
+          {
+            "graph_id": 47,
+            "graph_file": "graph_47_pcb_1f_cc_3.pt",
+            "board": "pcb_1f",
+            "cc": 3
+          },
+          {
+            "graph_id": 48,
+            "graph_file": "graph_48_pcb_91b_cc_34.pt",
+            "board": "pcb_91b",
+            "cc": 34
+          },
+          {
+            "graph_id": 49,
+            "graph_file": "graph_49_pcb_33f_cc_11.pt",
+            "board": "pcb_33f",
+            "cc": 11
+          },
+          {
+            "graph_id": 50,
+            "graph_file": "graph_50_pcb_7b_cc_7.pt",
+            "board": "pcb_7b",
+            "cc": 7
+          },
+          {
+            "graph_id": 54,
+            "graph_file": "graph_54_pcb_16b_cc_11.pt",
+            "board": "pcb_16b",
+            "cc": 11
+          },
+          {
+            "graph_id": 56,
+            "graph_file": "graph_56_pcb_4f_cc_8.pt",
+            "board": "pcb_4f",
+            "cc": 8
+          },
+          {
+            "graph_id": 57,
+            "graph_file": "graph_57_pcb_2f_cc_5.pt",
+            "board": "pcb_2f",
+            "cc": 5
+          },
+          {
+            "graph_id": 59,
+            "graph_file": "graph_59_pcb_3f_cc_6.pt",
+            "board": "pcb_3f",
+            "cc": 6
+          },
+          {
+            "graph_id": 60,
+            "graph_file": "graph_60_pcb_7b_cc_5.pt",
+            "board": "pcb_7b",
+            "cc": 5
+          },
+          {
+            "graph_id": 61,
+            "graph_file": "graph_61_pcb_1f_cc_9.pt",
+            "board": "pcb_1f",
+            "cc": 9
+          },
+          {
+            "graph_id": 62,
+            "graph_file": "graph_62_pcb_49f_cc_26.pt",
+            "board": "pcb_49f",
+            "cc": 26
+          },
+          {
+            "graph_id": 63,
+            "graph_file": "graph_63_pcb_21f_cc_12.pt",
+            "board": "pcb_21f",
+            "cc": 12
+          },
+          {
+            "graph_id": 64,
+            "graph_file": "graph_64_pcb_9b_cc_6.pt",
+            "board": "pcb_9b",
+            "cc": 6
+          },
+          {
+            "graph_id": 65,
+            "graph_file": "graph_65_pcb_7f_cc_4.pt",
+            "board": "pcb_7f",
+            "cc": 4
+          },
+          {
+            "graph_id": 67,
+            "graph_file": "graph_67_pcb_107b_cc_34.pt",
+            "board": "pcb_107b",
+            "cc": 34
+          },
+          {
+            "graph_id": 69,
+            "graph_file": "graph_69_pcb_7f_cc_7.pt",
+            "board": "pcb_7f",
+            "cc": 7
+          },
+          {
+            "graph_id": 71,
+            "graph_file": "graph_71_pcb_4f_cc_5.pt",
+            "board": "pcb_4f",
+            "cc": 5
+          },
+          {
+            "graph_id": 72,
+            "graph_file": "graph_72_pcb_4f_cc_2.pt",
+            "board": "pcb_4f",
+            "cc": 2
+          },
+          {
+            "graph_id": 73,
+            "graph_file": "graph_73_pcb_7b_cc_4.pt",
+            "board": "pcb_7b",
+            "cc": 4
+          },
+          {
+            "graph_id": 74,
+            "graph_file": "graph_74_pcb_91f_cc_34.pt",
+            "board": "pcb_91f",
+            "cc": 34
+          },
+          {
+            "graph_id": 76,
+            "graph_file": "graph_76_pcb_30b_cc_11.pt",
+            "board": "pcb_30b",
+            "cc": 11
+          },
+          {
+            "graph_id": 77,
+            "graph_file": "graph_77_pcb_9f_cc_7.pt",
+            "board": "pcb_9f",
+            "cc": 7
+          },
+          {
+            "graph_id": 80,
+            "graph_file": "graph_80_pcb_7f_cc_8.pt",
+            "board": "pcb_7f",
+            "cc": 8
+          },
+          {
+            "graph_id": 81,
+            "graph_file": "graph_81_pcb_44f_cc_16.pt",
+            "board": "pcb_44f",
+            "cc": 16
+          },
+          {
+            "graph_id": 82,
+            "graph_file": "graph_82_pcb_7f_cc_10.pt",
+            "board": "pcb_7f",
+            "cc": 10
+          },
+          {
+            "graph_id": 83,
+            "graph_file": "graph_83_pcb_14f_cc_11.pt",
+            "board": "pcb_14f",
+            "cc": 11
+          },
+          {
+            "graph_id": 84,
+            "graph_file": "graph_84_pcb_99f_cc_35.pt",
+            "board": "pcb_99f",
+            "cc": 35
+          },
+          {
+            "graph_id": 85,
+            "graph_file": "graph_85_pcb_9f_cc_6.pt",
+            "board": "pcb_9f",
+            "cc": 6
+          },
+          {
+            "graph_id": 86,
+            "graph_file": "graph_86_pcb_9b_cc_10.pt",
+            "board": "pcb_9b",
+            "cc": 10
+          },
+          {
+            "graph_id": 87,
+            "graph_file": "graph_87_pcb_14b_cc_11.pt",
+            "board": "pcb_14b",
+            "cc": 11
+          },
+          {
+            "graph_id": 88,
+            "graph_file": "graph_88_pcb_9b_cc_9.pt",
+            "board": "pcb_9b",
+            "cc": 9
+          },
+          {
+            "graph_id": 89,
+            "graph_file": "graph_89_pcb_2f_cc_10.pt",
+            "board": "pcb_2f",
+            "cc": 10
+          },
+          {
+            "graph_id": 90,
+            "graph_file": "graph_90_pcb_1f_cc_7.pt",
+            "board": "pcb_1f",
+            "cc": 7
+          },
+          {
+            "graph_id": 91,
+            "graph_file": "graph_91_pcb_100f_cc_34.pt",
+            "board": "pcb_100f",
+            "cc": 34
+          },
+          {
+            "graph_id": 92,
+            "graph_file": "graph_92_pcb_1f_cc_2.pt",
+            "board": "pcb_1f",
+            "cc": 2
+          },
+          {
+            "graph_id": 93,
+            "graph_file": "graph_93_pcb_9b_cc_7.pt",
+            "board": "pcb_9b",
+            "cc": 7
+          },
+          {
+            "graph_id": 94,
+            "graph_file": "graph_94_pcb_29f_cc_11.pt",
+            "board": "pcb_29f",
+            "cc": 11
+          },
+          {
+            "graph_id": 95,
+            "graph_file": "graph_95_pcb_62f_cc_32.pt",
+            "board": "pcb_62f",
+            "cc": 32
+          },
+          {
+            "graph_id": 96,
+            "graph_file": "graph_96_pcb_22f_cc_11.pt",
+            "board": "pcb_22f",
+            "cc": 11
+          },
+          {
+            "graph_id": 97,
+            "graph_file": "graph_97_pcb_8f_cc_10.pt",
+            "board": "pcb_8f",
+            "cc": 10
+          },
+          {
+            "graph_id": 98,
+            "graph_file": "graph_98_pcb_92f_cc_33.pt",
+            "board": "pcb_92f",
+            "cc": 33
+          },
+          {
+            "graph_id": 99,
+            "graph_file": "graph_99_pcb_1f_cc_6.pt",
+            "board": "pcb_1f",
+            "cc": 6
+          },
+          {
+            "graph_id": 101,
+            "graph_file": "graph_101_pcb_98b_cc_33.pt",
+            "board": "pcb_98b",
+            "cc": 33
+          },
+          {
+            "graph_id": 102,
+            "graph_file": "graph_102_pcb_3f_cc_7.pt",
+            "board": "pcb_3f",
+            "cc": 7
+          },
+          {
+            "graph_id": 104,
+            "graph_file": "graph_104_pcb_4f_cc_7.pt",
+            "board": "pcb_4f",
+            "cc": 7
+          },
+          {
+            "graph_id": 105,
+            "graph_file": "graph_105_pcb_9f_cc_9.pt",
+            "board": "pcb_9f",
+            "cc": 9
+          },
+          {
+            "graph_id": 106,
+            "graph_file": "graph_106_pcb_4f_cc_10.pt",
+            "board": "pcb_4f",
+            "cc": 10
+          },
+          {
+            "graph_id": 108,
+            "graph_file": "graph_108_pcb_7f_cc_3.pt",
+            "board": "pcb_7f",
+            "cc": 3
+          },
+          {
+            "graph_id": 109,
+            "graph_file": "graph_109_pcb_2f_cc_3.pt",
+            "board": "pcb_2f",
+            "cc": 3
+          },
+          {
+            "graph_id": 111,
+            "graph_file": "graph_111_pcb_49b_cc_31.pt",
+            "board": "pcb_49b",
+            "cc": 31
+          },
+          {
+            "graph_id": 113,
+            "graph_file": "graph_113_pcb_11f_cc_11.pt",
+            "board": "pcb_11f",
+            "cc": 11
+          },
+          {
+            "graph_id": 114,
+            "graph_file": "graph_114_pcb_7f_cc_5.pt",
+            "board": "pcb_7f",
+            "cc": 5
+          },
+          {
+            "graph_id": 115,
+            "graph_file": "graph_115_pcb_2f_cc_2.pt",
+            "board": "pcb_2f",
+            "cc": 2
+          },
+          {
+            "graph_id": 116,
+            "graph_file": "graph_116_pcb_9f_cc_3.pt",
+            "board": "pcb_9f",
+            "cc": 3
+          },
+          {
+            "graph_id": 117,
+            "graph_file": "graph_117_pcb_7f_cc_2.pt",
+            "board": "pcb_7f",
+            "cc": 2
+          },
+          {
+            "graph_id": 118,
+            "graph_file": "graph_118_pcb_7b_cc_9.pt",
+            "board": "pcb_7b",
+            "cc": 9
+          },
+          {
+            "graph_id": 119,
+            "graph_file": "graph_119_pcb_28f_cc_11.pt",
+            "board": "pcb_28f",
+            "cc": 11
+          },
+          {
+            "graph_id": 120,
+            "graph_file": "graph_120_pcb_8f_cc_7.pt",
+            "board": "pcb_8f",
+            "cc": 7
+          },
+          {
+            "graph_id": 121,
+            "graph_file": "graph_121_pcb_2f_cc_4.pt",
+            "board": "pcb_2f",
+            "cc": 4
+          },
+          {
+            "graph_id": 124,
+            "graph_file": "graph_124_pcb_97f_cc_33.pt",
+            "board": "pcb_97f",
+            "cc": 33
+          },
+          {
+            "graph_id": 126,
+            "graph_file": "graph_126_pcb_42b_cc_22.pt",
+            "board": "pcb_42b",
+            "cc": 22
+          },
+          {
+            "graph_id": 127,
+            "graph_file": "graph_127_pcb_1f_cc_4.pt",
+            "board": "pcb_1f",
+            "cc": 4
+          },
+          {
+            "graph_id": 128,
+            "graph_file": "graph_128_pcb_84f_cc_34.pt",
+            "board": "pcb_84f",
+            "cc": 34
+          },
+          {
+            "graph_id": 130,
+            "graph_file": "graph_130_pcb_7b_cc_8.pt",
+            "board": "pcb_7b",
+            "cc": 8
+          },
+          {
+            "graph_id": 131,
+            "graph_file": "graph_131_pcb_8f_cc_3.pt",
+            "board": "pcb_8f",
+            "cc": 3
+          },
+          {
+            "graph_id": 132,
+            "graph_file": "graph_132_pcb_8f_cc_2.pt",
+            "board": "pcb_8f",
+            "cc": 2
+          },
+          {
+            "graph_id": 137,
+            "graph_file": "graph_137_pcb_1f_cc_5.pt",
+            "board": "pcb_1f",
+            "cc": 5
+          },
+          {
+            "graph_id": 138,
+            "graph_file": "graph_138_pcb_4f_cc_4.pt",
+            "board": "pcb_4f",
+            "cc": 4
+          },
+          {
+            "graph_id": 140,
+            "graph_file": "graph_140_pcb_7f_cc_9.pt",
+            "board": "pcb_7f",
+            "cc": 9
+          },
+          {
+            "graph_id": 141,
+            "graph_file": "graph_141_pcb_7f_cc_6.pt",
+            "board": "pcb_7f",
+            "cc": 6
+          },
+          {
+            "graph_id": 143,
+            "graph_file": "graph_143_pcb_70f_cc_32.pt",
+            "board": "pcb_70f",
+            "cc": 32
+          },
+          {
+            "graph_id": 144,
+            "graph_file": "graph_144_pcb_9b_cc_3.pt",
+            "board": "pcb_9b",
+            "cc": 3
+          },
+          {
+            "graph_id": 145,
+            "graph_file": "graph_145_pcb_64f_cc_32.pt",
+            "board": "pcb_64f",
+            "cc": 32
+          },
+          {
+            "graph_id": 146,
+            "graph_file": "graph_146_pcb_105f_cc_33.pt",
+            "board": "pcb_105f",
+            "cc": 33
+          },
+          {
+            "graph_id": 147,
+            "graph_file": "graph_147_pcb_8f_cc_9.pt",
+            "board": "pcb_8f",
+            "cc": 9
+          },
+          {
+            "graph_id": 148,
+            "graph_file": "graph_148_pcb_9b_cc_4.pt",
+            "board": "pcb_9b",
+            "cc": 4
+          },
+          {
+            "graph_id": 149,
+            "graph_file": "graph_149_pcb_25f_cc_11.pt",
+            "board": "pcb_25f",
+            "cc": 11
+          },
+          {
+            "graph_id": 150,
+            "graph_file": "graph_150_pcb_9f_cc_10.pt",
+            "board": "pcb_9f",
+            "cc": 10
+          },
+          {
+            "graph_id": 151,
+            "graph_file": "graph_151_pcb_3f_cc_8.pt",
+            "board": "pcb_3f",
+            "cc": 8
+          },
+          {
+            "graph_id": 152,
+            "graph_file": "graph_152_pcb_92b_cc_33.pt",
+            "board": "pcb_92b",
+            "cc": 33
+          },
+          {
+            "graph_id": 154,
+            "graph_file": "graph_154_pcb_40f_cc_21.pt",
+            "board": "pcb_40f",
+            "cc": 21
+          },
+          {
+            "graph_id": 155,
+            "graph_file": "graph_155_pcb_39f_cc_13.pt",
+            "board": "pcb_39f",
+            "cc": 13
+          },
+          {
+            "graph_id": 156,
+            "graph_file": "graph_156_pcb_3f_cc_5.pt",
+            "board": "pcb_3f",
+            "cc": 5
+          },
+          {
+            "graph_id": 158,
+            "graph_file": "graph_158_pcb_7b_cc_10.pt",
+            "board": "pcb_7b",
+            "cc": 10
+          },
+          {
+            "graph_id": 159,
+            "graph_file": "graph_159_pcb_3f_cc_10.pt",
+            "board": "pcb_3f",
+            "cc": 10
+          },
+          {
+            "graph_id": 160,
+            "graph_file": "graph_160_pcb_4f_cc_9.pt",
+            "board": "pcb_4f",
+            "cc": 9
+          },
+          {
+            "graph_id": 161,
+            "graph_file": "graph_161_pcb_8f_cc_6.pt",
+            "board": "pcb_8f",
+            "cc": 6
+          },
+          {
+            "graph_id": 162,
+            "graph_file": "graph_162_pcb_9b_cc_5.pt",
+            "board": "pcb_9b",
+            "cc": 5
+          }
+        ]
+      },
+      "test": {
+        "n_graphs": 47,
+        "n_distinct_boards": 28,
+        "boards": [
+          "pcb_100b",
+          "pcb_16f",
+          "pcb_18f",
+          "pcb_19f",
+          "pcb_23f",
+          "pcb_24f",
+          "pcb_31f",
+          "pcb_32f",
+          "pcb_34b",
+          "pcb_36f",
+          "pcb_39b",
+          "pcb_41f",
+          "pcb_42f",
+          "pcb_43f",
+          "pcb_47f",
+          "pcb_48f",
+          "pcb_4b",
+          "pcb_50b",
+          "pcb_50f",
+          "pcb_6b",
+          "pcb_6f",
+          "pcb_71f",
+          "pcb_87f",
+          "pcb_8b",
+          "pcb_93b",
+          "pcb_93f",
+          "pcb_94f",
+          "pcb_98f"
+        ],
+        "graphs": [
+          {
+            "graph_id": 4,
+            "graph_file": "graph_4_pcb_8b_cc_4.pt",
+            "board": "pcb_8b",
+            "cc": 4
+          },
+          {
+            "graph_id": 5,
+            "graph_file": "graph_5_pcb_6b_cc_9.pt",
+            "board": "pcb_6b",
+            "cc": 9
+          },
+          {
+            "graph_id": 9,
+            "graph_file": "graph_9_pcb_8b_cc_8.pt",
+            "board": "pcb_8b",
+            "cc": 8
+          },
+          {
+            "graph_id": 11,
+            "graph_file": "graph_11_pcb_6f_cc_10.pt",
+            "board": "pcb_6f",
+            "cc": 10
+          },
+          {
+            "graph_id": 12,
+            "graph_file": "graph_12_pcb_98f_cc_33.pt",
+            "board": "pcb_98f",
+            "cc": 33
+          },
+          {
+            "graph_id": 14,
+            "graph_file": "graph_14_pcb_36f_cc_11.pt",
+            "board": "pcb_36f",
+            "cc": 11
+          },
+          {
+            "graph_id": 17,
+            "graph_file": "graph_17_pcb_6b_cc_7.pt",
+            "board": "pcb_6b",
+            "cc": 7
+          },
+          {
+            "graph_id": 19,
+            "graph_file": "graph_19_pcb_16f_cc_11.pt",
+            "board": "pcb_16f",
+            "cc": 11
+          },
+          {
+            "graph_id": 22,
+            "graph_file": "graph_22_pcb_6b_cc_8.pt",
+            "board": "pcb_6b",
+            "cc": 8
+          },
+          {
+            "graph_id": 23,
+            "graph_file": "graph_23_pcb_23f_cc_12.pt",
+            "board": "pcb_23f",
+            "cc": 12
+          },
+          {
+            "graph_id": 26,
+            "graph_file": "graph_26_pcb_18f_cc_12.pt",
+            "board": "pcb_18f",
+            "cc": 12
+          },
+          {
+            "graph_id": 27,
+            "graph_file": "graph_27_pcb_19f_cc_12.pt",
+            "board": "pcb_19f",
+            "cc": 12
+          },
+          {
+            "graph_id": 29,
+            "graph_file": "graph_29_pcb_94f_cc_33.pt",
+            "board": "pcb_94f",
+            "cc": 33
+          },
+          {
+            "graph_id": 33,
+            "graph_file": "graph_33_pcb_6f_cc_8.pt",
+            "board": "pcb_6f",
+            "cc": 8
+          },
+          {
+            "graph_id": 34,
+            "graph_file": "graph_34_pcb_8b_cc_6.pt",
+            "board": "pcb_8b",
+            "cc": 6
+          },
+          {
+            "graph_id": 35,
+            "graph_file": "graph_35_pcb_50f_cc_26.pt",
+            "board": "pcb_50f",
+            "cc": 26
+          },
+          {
+            "graph_id": 37,
+            "graph_file": "graph_37_pcb_6b_cc_5.pt",
+            "board": "pcb_6b",
+            "cc": 5
+          },
+          {
+            "graph_id": 38,
+            "graph_file": "graph_38_pcb_93f_cc_35.pt",
+            "board": "pcb_93f",
+            "cc": 35
+          },
+          {
+            "graph_id": 39,
+            "graph_file": "graph_39_pcb_47f_cc_27.pt",
+            "board": "pcb_47f",
+            "cc": 27
+          },
+          {
+            "graph_id": 51,
+            "graph_file": "graph_51_pcb_32f_cc_12.pt",
+            "board": "pcb_32f",
+            "cc": 12
+          },
+          {
+            "graph_id": 52,
+            "graph_file": "graph_52_pcb_43f_cc_14.pt",
+            "board": "pcb_43f",
+            "cc": 14
+          },
+          {
+            "graph_id": 53,
+            "graph_file": "graph_53_pcb_6f_cc_5.pt",
+            "board": "pcb_6f",
+            "cc": 5
+          },
+          {
+            "graph_id": 55,
+            "graph_file": "graph_55_pcb_41f_cc_17.pt",
+            "board": "pcb_41f",
+            "cc": 17
+          },
+          {
+            "graph_id": 58,
+            "graph_file": "graph_58_pcb_93b_cc_35.pt",
+            "board": "pcb_93b",
+            "cc": 35
+          },
+          {
+            "graph_id": 66,
+            "graph_file": "graph_66_pcb_6b_cc_6.pt",
+            "board": "pcb_6b",
+            "cc": 6
+          },
+          {
+            "graph_id": 68,
+            "graph_file": "graph_68_pcb_6f_cc_4.pt",
+            "board": "pcb_6f",
+            "cc": 4
+          },
+          {
+            "graph_id": 70,
+            "graph_file": "graph_70_pcb_34b_cc_11.pt",
+            "board": "pcb_34b",
+            "cc": 11
+          },
+          {
+            "graph_id": 75,
+            "graph_file": "graph_75_pcb_8b_cc_7.pt",
+            "board": "pcb_8b",
+            "cc": 7
+          },
+          {
+            "graph_id": 78,
+            "graph_file": "graph_78_pcb_6b_cc_10.pt",
+            "board": "pcb_6b",
+            "cc": 10
+          },
+          {
+            "graph_id": 79,
+            "graph_file": "graph_79_pcb_24f_cc_11.pt",
+            "board": "pcb_24f",
+            "cc": 11
+          },
+          {
+            "graph_id": 100,
+            "graph_file": "graph_100_pcb_100b_cc_34.pt",
+            "board": "pcb_100b",
+            "cc": 34
+          },
+          {
+            "graph_id": 103,
+            "graph_file": "graph_103_pcb_71f_cc_32.pt",
+            "board": "pcb_71f",
+            "cc": 32
+          },
+          {
+            "graph_id": 107,
+            "graph_file": "graph_107_pcb_6f_cc_9.pt",
+            "board": "pcb_6f",
+            "cc": 9
+          },
+          {
+            "graph_id": 110,
+            "graph_file": "graph_110_pcb_4b_cc_11.pt",
+            "board": "pcb_4b",
+            "cc": 11
+          },
+          {
+            "graph_id": 112,
+            "graph_file": "graph_112_pcb_48f_cc_26.pt",
+            "board": "pcb_48f",
+            "cc": 26
+          },
+          {
+            "graph_id": 122,
+            "graph_file": "graph_122_pcb_8b_cc_3.pt",
+            "board": "pcb_8b",
+            "cc": 3
+          },
+          {
+            "graph_id": 123,
+            "graph_file": "graph_123_pcb_6b_cc_4.pt",
+            "board": "pcb_6b",
+            "cc": 4
+          },
+          {
+            "graph_id": 125,
+            "graph_file": "graph_125_pcb_6b_cc_3.pt",
+            "board": "pcb_6b",
+            "cc": 3
+          },
+          {
+            "graph_id": 129,
+            "graph_file": "graph_129_pcb_87f_cc_33.pt",
+            "board": "pcb_87f",
+            "cc": 33
+          },
+          {
+            "graph_id": 133,
+            "graph_file": "graph_133_pcb_31f_cc_19.pt",
+            "board": "pcb_31f",
+            "cc": 19
+          },
+          {
+            "graph_id": 134,
+            "graph_file": "graph_134_pcb_8b_cc_10.pt",
+            "board": "pcb_8b",
+            "cc": 10
+          },
+          {
+            "graph_id": 135,
+            "graph_file": "graph_135_pcb_39b_cc_13.pt",
+            "board": "pcb_39b",
+            "cc": 13
+          },
+          {
+            "graph_id": 136,
+            "graph_file": "graph_136_pcb_8b_cc_5.pt",
+            "board": "pcb_8b",
+            "cc": 5
+          },
+          {
+            "graph_id": 139,
+            "graph_file": "graph_139_pcb_6f_cc_3.pt",
+            "board": "pcb_6f",
+            "cc": 3
+          },
+          {
+            "graph_id": 142,
+            "graph_file": "graph_142_pcb_42f_cc_13.pt",
+            "board": "pcb_42f",
+            "cc": 13
+          },
+          {
+            "graph_id": 153,
+            "graph_file": "graph_153_pcb_8b_cc_9.pt",
+            "board": "pcb_8b",
+            "cc": 9
+          },
+          {
+            "graph_id": 157,
+            "graph_file": "graph_157_pcb_50b_cc_26.pt",
+            "board": "pcb_50b",
+            "cc": 26
+          }
+        ]
+      }
+    }
+  }
+}

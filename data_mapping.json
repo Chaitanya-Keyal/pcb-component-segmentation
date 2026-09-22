@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "assignment": "CS F425 Deep Learning - Project Assignment I",
+  "group_id": "04",
+  "description": "Canonical 25-class PCB component taxonomy and the mapping from every raw source label to it. Source labels with no canonical counterpart are mapped to ignore/void and excluded from training targets and from all metrics.",
+  "ignore_id": 255,
+  "num_classes": 25,
+  "classes": [
+    {
+      "id": 1,
+      "abbrev": "R",
+      "name": "Resistor",
+      "color": "#E53935"
+    },
+    {
+      "id": 2,
+      "abbrev": "C",
+      "name": "Capacitor",
+      "color": "#1E88E5"
+    },
+    {
+      "id": 3,
+      "abbrev": "U",
+      "name": "Integrated Circuit",
+      "color": "#00ACC1"
+    },
+    {
+      "id": 4,
+      "abbrev": "Q",
+      "name": "Discrete Transistor",
+      "color": "#8E24AA"
+    },
+    {
+      "id": 5,
+      "abbrev": "J",
+      "name": "Connector",
+      "color": "#FB8C00"
+    },
+    {
+      "id": 6,
+      "abbrev": "L",
+      "name": "Inductor",
+      "color": "#43A047"
+    },
+    {
+      "id": 7,
+      "abbrev": "RA",
+      "name": "Resistor Coil",
+      "color": "#6D4C41"
+    },
+    {
+      "id": 8,
+      "abbrev": "D",
+      "name": "Diode",
+      "color": "#D81B60"
+    },
+    {
+      "id": 9,
+      "abbrev": "RN",
+      "name": "Resistor Network",
+      "color": "#3949AB"
+    },
+    {
+      "id": 10,
+      "abbrev": "TP",
+      "name": "Test Point",
+      "color": "#C0CA33"
+    },
+    {
+      "id": 11,
+      "abbrev": "IC",
+      "name": "Integrated Circuit",
+      "color": "#00897B"
+    },
+    {
+      "id": 12,
+      "abbrev": "P",
+      "name": "Plug",
+      "color": "#FFB300"
+    },
+    {
+      "id": 13,
+      "abbrev": "CR",
+      "name": "Thyristor",
+      "color": "#5E35B1"
+    },
+    {
+      "id": 14,
+      "abbrev": "M",
+      "name": "Motor",
+      "color": "#039BE5"
+    },
+    {
+      "id": 15,
+      "abbrev": "BTN",
+      "name": "Button",
+      "color": "#757575"
+    },
+    {
+      "id": 16,
+      "abbrev": "FB",
+      "name": "Ferrite Bead",
+      "color": "#FDD835"
+    },
+    {
+      "id": 17,
+      "abbrev": "CRA",
+      "name": "CRA",
+      "color": "#212121"
+    },
+    {
+      "id": 18,
+      "abbrev": "SW",
+      "name": "Switch",
+      "color": "#7E57C2"
+    },
+    {
+      "id": 19,
+      "abbrev": "T",
+      "name": "Transformer",
+      "color": "#F4511E"
+    },
+    {
+      "id": 20,
+      "abbrev": "F",
+      "name": "Fuse",
+      "color": "#2E7D32"
+    },
+    {
+      "id": 21,
+      "abbrev": "V",
+      "name": "Vacuum Tube",
+      "color": "#283593"
+    },
+    {
+      "id": 22,
+      "abbrev": "LED",
+      "name": "Light Emitting Diode",
+      "color": "#7CB342"
+    },
+    {
+      "id": 23,
+      "abbrev": "S",
+      "name": "Switch",
+      "color": "#546E7A"
+    },
+    {
+      "id": 24,
+      "abbrev": "QA",
+      "name": "QA",
+      "color": "#C2185B"
+    },
+    {
+      "id": 25,
+      "abbrev": "JP",
+      "name": "Jumper Link",
+      "color": "#F9A825"
+    }
+  ],
+  "sources": {
+    "graphpcb": {
+      "name": "GraphPCB",
+      "role": "Official train/test partition for Graph-W and Graph-F.",
+      "code": "https://github.com/BlueSkyLT/GraphPCB",
+      "images_and_masks": "https://www.kaggle.com/datasets/irislan/graphpcb",
+      "license": "MIT (per Kaggle dataset metadata)",
+      "note": "The GitHub repo ships only the *.pt graph tensors. The source images and annotations are in the Kaggle release. The official partition is recoverable from the .pt filenames and is frozen in data/official_splits.json."
+    },
+    "wacv2019_pcb": {
+      "name": "WACV 2019 PCB dataset",
+      "role": "Background/source data behind Graph-W.",
+      "url": "https://sites.google.com/view/chiawen-kuo/home/pcb-component-detection",
+      "annotation_format": "PASCAL VOC XML, axis-aligned boxes only, segmented=0",
+      "observed": "47 boards, 18201 objects, 33 distinct types, sizes 560x701 .. 5985x3990"
+    },
+    "fpic_component": {
+      "name": "FPIC-component",
+      "role": "Canonical label taxonomy; source behind Graph-F.",
+      "url": "https://datasetninja.com/fpic-component",
+      "palette_source": "https://github.com/dataset-ninja/fpic-component (stats/classes_treemap.json)",
+      "annotation_format": "colour-coded semantic mask PNG, 25 classes + black background",
+      "observed": "162 boards, 25 non-background colours, sizes 2266x3210 .. 8291x4968"
+    }
+  },
+  "label_maps": {
+    "fpic_component": {
+      "#8F2323": 15,
+      "#FFFF00": 2,
+      "#DCB9ED": 13,
+      "#8F6A23": 17,
+      "#6AFF00": 8,
+      "#737373": 20,
+      "#23628F": 16,
+      "#B9D7ED": 11,
+      "#FF7F00": 5,
+      "#FFFAC8": 25,
+      "#BFFF00": 6,
+      "#F58230": 22,
+      "#B9EDE0": 14,
+      "#E7E9B9": 12,
+      "#AA00FF": 4,
+      "#AAFFC3": 24,
+      "#FF0000": 1,
+      "#0095FF": 7,
+      "#0040FF": 9,
+      "#DCBEFF": 23,
+      "#6B238F": 18,
+      "#4F8F23": 19,
+      "#EDB9B9": 10,
+      "#00EAFF": 3,
+      "#CCCCCC": 21
+    },
+    "wacv2019_pcb": {
+      "resistor": 1,
+      "capacitor": 2,
+      "electrolytic capacitor": 2,
+      "inductor": 6,
+      "diode": 8,
+      "zener diode": 8,
+      "diode zener array": 8,
+      "transistor": 4,
+      "led": 22,
+      "test point": 10,
+      "resistor network": 9,
+      "button": 15,
+      "fuse": 20,
+      "transformer": 19,
+      "ferrite bead": 16,
+      "resistor jumper": 25,
+      "capacitor jumper": 25,
+      "ic": 3,
+      "switch": 18,
+      "connector": 5,
+      "jumper": 25,
+      "text": 255,
+      "component text": 255,
+      "pads": 255,
+      "pins": 255,
+      "unknown": 255,
+      "clock": 255,
+      "emi filter": 255,
+      "potentiometer": 255,
+      "display": 255,
+      "heatsink": 255,
+      "battery": 255,
+      "buzzer": 255
+    }
+  },
+  "graph_w_designator_overrides": {
+    "ic|IC": 11,
+    "ic|U": 3,
+    "ic|FPGA": 3,
+    "switch|S": 23,
+    "switch|SW": 18,
+    "switch|DSW": 18,
+    "switch|DIP": 18,
+    "connector|J": 5,
+    "connector|CN": 5,
+    "connector|X": 5,
+    "connector|P": 12,
+    "connector|JP": 25,
+    "connector|TP": 10,
+    "jumper|JP": 25,
+    "jumper|J": 25,
+    "jumper|P": 12
+  },
+  "graph_w_notes": {
+    "no_masks": "Graph-W has segmented=0 on all 47 boards and carries <bndbox> only. It supplies boxes for Exercise 1. It cannot supply ground-truth instance masks for Exercise 2 - see README.md for how Exercise 2 handles this.",
+    "ic_vs_u": "The taxonomy lists both U (id 3) and IC (id 11) as 'Integrated Circuit'. Graph-W's generic type 'ic' is split by designator (U*/FPGA* -> U, IC* -> IC); the 65 objects with an unparseable designator fall back to U, the majority class (221 vs 82).",
+    "sw_vs_s": "The taxonomy lists both SW (id 18) and S (id 23) as 'Switch'. Split by designator; SW is the fallback (48 vs 2).",
+    "connector_split": "Graph-W's single type 'connector' spans three canonical classes - J (Connector), P (Plug) and JP (Jumper Link) - which the designator distinguishes (J:231, P:101, JP:45). Mapping all of them to J would corrupt three classes at once.",
+    "ignored_types": "text (9190), component text (995), pads (332), pins (317) and unknown (281) are annotations of silkscreen, bare footprints and unlabelled regions, not components; they are void, not a 26th class. clock, emi filter, potentiometer, display, heatsink, battery and buzzer are real components with no canonical counterpart and are also void rather than force-fitted into a neighbouring class.",
+    "coverage": "Classes reachable from Graph-W: R C U Q J L D RN TP IC P JP BTN FB SW T F LED S. Classes reachable only from Graph-F: RA CR M CRA V QA. The tail of the taxonomy therefore depends almost entirely on Graph-F."
+  },
+  "graph_f_background_color": "#000000",
+  "unmapped_policy": {
+    "behaviour": "raise",
+    "rationale": "A source label that is not present in LABEL_MAPS is a bug, not a data point. Loaders raise so that a silent relabelling can never reach a reported metric. Deliberate exclusions are recorded explicitly as ignore_id."
+  },
+  "external_data": {
+    "used": false,
+    "data_ratio_r": 1.0,
+    "note": "r_i = N_distinct_train_data_used / N_official_train. No crowd-sourced or external image-label pairs are used, so r_i = 1.0 and A_i = 1.0. On-the-fly augmentation does not increase r_i. If external data is ever added, every item must be logged here with source URL, license, original label, mapped class, and train-only membership.",
+    "items": []
+  }
+}
