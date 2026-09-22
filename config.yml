@@ -1,0 +1,149 @@
+# CS F425 Deep Learning - Project Assignment I
+# Group 04 | CSF425_2026_04
+#
+# Single source of truth for every experiment. Each trial in src/*/trials/ overrides
+# only the keys it needs; the merged dict is what gets written into the *_stats.json
+# entry as `config_name` + resolved hyper-parameters, so a stats row is always
+# reproducible from this file + the trial name + the seed.
+
+project:
+  name: CSF425_2026_04
+  group_id: "04"
+  seed: 1337                 # default seed; multi-seed runs use 1337 / 2024 / 31415
+  deterministic: true
+  num_classes: 25
+  ignore_id: 255
+
+paths:
+  data_root: data/raw                      # untracked; populated by scripts/fetch_data.sh
+  graphpcb: data/raw/graphpcb
+  interim: data/interim                    # tiles, crops, COCO json - untracked
+  splits: data/official_splits.json        # frozen official Graph-W / Graph-F partition
+  mapping: data_mapping.json
+  checkpoints: checkpoints
+  results: results
+
+data:
+  datasets: [Graph-W, Graph-F]             # both are used, jointly
+  # Validation is carved out of the OFFICIAL TRAIN partition only, at board level, so
+  # no board contributes to both train and val. Test is never touched for any decision.
+  val_fraction: 0.20
+  val_split_level: board                   # board | graph  - board avoids near-duplicate leakage
+  val_seed: 7                              # frozen; the val split must not move between trials
+
+classification:
+  # Component instances are cropped from the boards using the annotated boxes.
+  crop:
+    size: 64                               # square input after resize
+    context_pad: 0.15                      # fraction of box size added as surrounding context
+    keep_aspect: true                      # letterbox rather than squash; aspect is class-informative
+  train:
+    epochs: 60
+    batch_size: 256
+    optimizer: adamw
+    lr: 3.0e-3
+    weight_decay: 0.05
+    scheduler: cosine
+    warmup_epochs: 3
+    amp: true
+    label_smoothing: 0.05
+  imbalance:
+    # 25 classes with a ~3-4 order-of-magnitude head/tail gap; macro-F1 is the target
+    # metric, so the tail must be protected.
+    strategy: class_balanced_focal         # none | weighted_ce | class_balanced_focal
+    focal_gamma: 2.0
+    cb_beta: 0.9999
+    sampler: sqrt_inverse_frequency        # none | sqrt_inverse_frequency | balanced
+  augment:
+    hflip: 0.5
+    vflip: 0.5
+    rot90: 0.5                             # components are axis-aligned; rot90 is label-safe
+    color_jitter: {brightness: 0.3, contrast: 0.3, saturation: 0.2, hue: 0.02}
+    random_resized_crop: {scale: [0.8, 1.0]}
+  threshold:
+    # P(t), R(t), F1(t) are swept over the max-softmax confidence. t* is chosen on
+    # VALIDATION ONLY and frozen before the test split is read.
+    sweep: {start: 0.0, stop: 1.0, num: 101}
+    select_on: macro_f1
+  metrics:
+    primary: macro_f1
+    index: {p_macro: 0.20, r_macro: 0.20, f1_macro: 0.60}   # S_cls
+    # CRA, V and QA have zero instances in the official test split, so macro-F1 over
+    # 25 classes is capped at 22/25 for everyone. Report the assignment's definition as
+    # primary; the 22-class figure is a diagnostic only. See docs/DATA_AUDIT.md.
+    macro_over: all_25            # all_25 | present_in_test
+    zero_division: 0
+    also_report_present_only: true
+
+segmentation:
+  # Boards are 3-6k px wide with hundreds of tiny instances, so training and inference
+  # both run on overlapping tiles that are stitched back with NMS at board level.
+  tiling:
+    tile: 1024
+    overlap: 256
+    min_instance_area_px: 16
+    drop_empty_tile_prob: 0.9              # keep some empty tiles as negatives
+  train:
+    epochs: 50
+    batch_size: 4
+    optimizer: adamw
+    lr: 1.0e-3
+    weight_decay: 0.05
+    scheduler: cosine
+    warmup_iters: 500
+    amp: true
+  augment:
+    hflip: 0.5
+    vflip: 0.5
+    rot90: 0.5
+    scale_jitter: [0.75, 1.25]
+    color_jitter: {brightness: 0.3, contrast: 0.3, saturation: 0.2, hue: 0.02}
+  postprocess:
+    score_threshold: 0.05                  # low at inference; the reported t* is swept after
+    nms_iou: 0.6
+    max_detections_per_tile: 300
+    mask_binarize: 0.5
+  threshold:
+    sweep: {start: 0.0, stop: 1.0, num: 101}
+    select_on: mask_f1
+  metrics:
+    primary: map_50_95
+    index: {ap50: 0.20, map_50_95: 0.50, f1_mask: 0.30}     # S_seg
+    macro_over: all_25
+    zero_division: 0
+    also_report_present_only: true
+
+  # Graph-W has no ground-truth masks (boxes only). Instances from it carry
+  # has_true_mask=false and a rectangle in place of a mask.
+  #   both_mask_loss_gated : train detection+classification on BOTH sources, but apply
+  #                          the mask loss ONLY to Graph-F rows. Graph-W still teaches
+  #                          localisation and the 25-way head without teaching the mask
+  #                          head that components are rectangles.   <-- default
+  #   both_naive           : treat Graph-W rectangles as real mask supervision (ablation)
+  #   graph_f_only         : drop Graph-W from training entirely   (ablation)
+  box_only_supervision: both_mask_loss_gated
+
+visualization:
+  overlay_alpha: 0.45                      # translucent predicted masks
+  box_thickness: 2
+  draw_labels: true
+  dpi: 150
+
+logging:
+  stats_classification: classification_stats.json
+  stats_segmentation: segmentation_stats.json
+  # Keys every trial row must carry (assignment Sec. 7, "same key schema across trials"):
+  required_keys:
+    - config_name
+    - seed
+    - epochs
+    - total_params
+    - trainable_params
+    - train_loss
+    - val_loss
+    - val_metrics
+    - test_metrics
+    - threshold
+    - data_ratio
+    - runtime
+    - checkpoint_name

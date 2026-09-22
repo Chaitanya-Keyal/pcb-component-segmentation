@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "task": "classification",
+  "group_id": "04",
+  "key_schema": {
+    "config_name": "str - trial identifier, matches the trial module under src/<task>/trials/",
+    "seed": "int - random seed used for this run",
+    "epochs": "int - epochs actually trained",
+    "total_params": "int - all parameters in the model",
+    "trainable_params": "int - parameters with requires_grad=True (this is P_i for E_i)",
+    "train_loss": "list[float] - per-epoch mean training loss",
+    "val_loss": "list[float] - per-epoch mean validation loss",
+    "val_metrics": "dict - metrics on the held-out validation split (used for model/threshold selection)",
+    "test_metrics": "dict - metrics on the official test partition (computed once, after freezing)",
+    "threshold": "float - t*, selected on validation and frozen before test evaluation",
+    "data_ratio": "float - r_i = N_distinct_train_data_used / N_official_train",
+    "runtime": "dict - {train_seconds, eval_seconds, device, world_size}",
+    "checkpoint_name": "str - filename of the checkpoint this row describes"
+  },
+  "required_keys": [
+    "config_name",
+    "seed",
+    "epochs",
+    "total_params",
+    "trainable_params",
+    "train_loss",
+    "val_loss",
+    "val_metrics",
+    "test_metrics",
+    "threshold",
+    "data_ratio",
+    "runtime",
+    "checkpoint_name"
+  ],
+  "trials": []
+}
