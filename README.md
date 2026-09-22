@@ -1,8 +1,4 @@
-# CSF425_2026_04 — PCB Component Classification & Instance Segmentation
-
-**BITS Pilani, Hyderabad Campus · CS F425 Deep Learning · Semester I, AY 2026–27**
-Project Assignment I — Classification 12 + Instance Segmentation 15 + Submission 3 = 30 marks
-Instructor In-Charge: Prof. Sk Aziz Ali
+# PCB Component Classification & Instance Segmentation
 
 > Work in progress. Sections marked _TBD_ are filled as the corresponding stage lands.
 
