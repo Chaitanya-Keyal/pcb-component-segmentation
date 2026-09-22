@@ -1,5 +1,5 @@
 {
-  "source": "Graph-W (WACV 2019 PCB), PASCAL-VOC XML, boxes only",
+  "source": "Graph-W (WACV 2019 PCB), PASCAL VOC XML, boxes only",
   "n_boards": 47,
   "n_objects": 18201,
   "segmented_flag_counts": {

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Fetch the GraphPCB release into data/raw/ (untracked).
+# Fetch the GraphPCB release into data/raw (untracked).
 #
-# The GitHub repo (BlueSkyLT/GraphPCB) ships only the *.pt graph tensors used for node
-# classification. The source IMAGES AND MASKS - which is what Exercises 1 and 2 need -
-# are in the Kaggle release. This script pulls both.
+# The GitHub repo has only the *.pt graph tensors used by GraphPCB's own
+# node-classification baselines. The images and annotations that Exercises 1 and 2
+# need are in the Kaggle release, so this pulls both.
 #
-# Prerequisite for the Kaggle part: a Kaggle API token at ~/.kaggle/kaggle.json
-#   (Kaggle -> Settings -> API -> Create New Token), then: chmod 600 ~/.kaggle/kaggle.json
+# The Kaggle step needs an API token at ~/.kaggle/ (Kaggle > Settings > API).
 #
 #   ./scripts/fetch_data.sh [--graphs-only]
 set -euo pipefail
@@ -15,7 +14,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RAW="$HERE/data/raw"
 mkdir -p "$RAW"
 
-echo "==> [1/2] GraphPCB graph tensors + reference code (GitHub)"
+echo "==> GraphPCB graph tensors and reference code (GitHub)"
 if [[ -d "$RAW/GraphPCB/.git" ]]; then
     git -C "$RAW/GraphPCB" pull --ff-only
 else
@@ -23,17 +22,13 @@ else
 fi
 
 if [[ "${1:-}" == "--graphs-only" ]]; then
-    echo "==> done (graphs only)"
+    echo "==> done"
     exit 0
 fi
 
-echo "==> [2/2] GraphPCB images + masks (Kaggle: irislan/graphpcb)"
+echo "==> GraphPCB images and masks (Kaggle: irislan/graphpcb, about 6 GB)"
 if ! command -v kaggle >/dev/null 2>&1; then
-    echo "ERROR: the 'kaggle' CLI is not installed.  pip install kaggle" >&2
-    exit 1
-fi
-if [[ ! -f "${KAGGLE_CONFIG_DIR:-$HOME/.kaggle}/kaggle.json" ]]; then
-    echo "ERROR: no Kaggle API token found. See the header of this script." >&2
+    echo "ERROR: the kaggle CLI is not installed. Run: uv sync --group data" >&2
     exit 1
 fi
 mkdir -p "$RAW/graphpcb"

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "assignment": "CS F425 Deep Learning - Project Assignment I",
+  "assignment": "CS F425 Deep Learning, Project Assignment I",
   "group_id": "04",
-  "description": "Canonical 25-class PCB component taxonomy and the mapping from every raw source label to it. Source labels with no canonical counterpart are mapped to ignore/void and excluded from training targets and from all metrics.",
+  "description": "Canonical 25-class PCB component taxonomy and the mapping from every raw source label onto it. Source labels with no canonical counterpart map to ignore/void and are excluded from training targets and from all metrics.",
   "ignore_id": 255,
   "num_classes": 25,
   "classes": [
@@ -163,23 +163,23 @@
       "role": "Official train/test partition for Graph-W and Graph-F.",
       "code": "https://github.com/BlueSkyLT/GraphPCB",
       "images_and_masks": "https://www.kaggle.com/datasets/irislan/graphpcb",
-      "license": "MIT (per Kaggle dataset metadata)",
-      "note": "The GitHub repo ships only the *.pt graph tensors. The source images and annotations are in the Kaggle release. The official partition is recoverable from the .pt filenames and is frozen in data/official_splits.json."
+      "license": "MIT, per the Kaggle dataset metadata",
+      "note": "The GitHub repo has only the *.pt graph tensors. Images and annotations are in the Kaggle release. The official partition is recoverable from the .pt filenames and is frozen in data/official_splits.json."
     },
     "wacv2019_pcb": {
       "name": "WACV 2019 PCB dataset",
-      "role": "Background/source data behind Graph-W.",
+      "role": "Source data behind Graph-W.",
       "url": "https://sites.google.com/view/chiawen-kuo/home/pcb-component-detection",
       "annotation_format": "PASCAL VOC XML, axis-aligned boxes only, segmented=0",
-      "observed": "47 boards, 18201 objects, 33 distinct types, sizes 560x701 .. 5985x3990"
+      "observed": "47 boards, 18201 objects, 33 types, sizes 560x701 to 5985x3990"
     },
     "fpic_component": {
       "name": "FPIC-component",
       "role": "Canonical label taxonomy; source behind Graph-F.",
       "url": "https://datasetninja.com/fpic-component",
-      "palette_source": "https://github.com/dataset-ninja/fpic-component (stats/classes_treemap.json)",
-      "annotation_format": "colour-coded semantic mask PNG, 25 classes + black background",
-      "observed": "162 boards, 25 non-background colours, sizes 2266x3210 .. 8291x4968"
+      "palette_source": "https://github.com/dataset-ninja/fpic-component, stats/classes_treemap.json",
+      "annotation_format": "color-coded semantic mask PNG, 25 classes plus black background",
+      "observed": "162 boards, 25 non-background colors, sizes 2266x3210 to 8291x4968"
     }
   },
   "label_maps": {
@@ -265,22 +265,22 @@
     "jumper|P": 12
   },
   "graph_w_notes": {
-    "no_masks": "Graph-W has segmented=0 on all 47 boards and carries <bndbox> only. It supplies boxes for Exercise 1. It cannot supply ground-truth instance masks for Exercise 2 - see README.md for how Exercise 2 handles this.",
-    "ic_vs_u": "The taxonomy lists both U (id 3) and IC (id 11) as 'Integrated Circuit'. Graph-W's generic type 'ic' is split by designator (U*/FPGA* -> U, IC* -> IC); the 65 objects with an unparseable designator fall back to U, the majority class (221 vs 82).",
-    "sw_vs_s": "The taxonomy lists both SW (id 18) and S (id 23) as 'Switch'. Split by designator; SW is the fallback (48 vs 2).",
-    "connector_split": "Graph-W's single type 'connector' spans three canonical classes - J (Connector), P (Plug) and JP (Jumper Link) - which the designator distinguishes (J:231, P:101, JP:45). Mapping all of them to J would corrupt three classes at once.",
-    "ignored_types": "text (9190), component text (995), pads (332), pins (317) and unknown (281) are annotations of silkscreen, bare footprints and unlabelled regions, not components; they are void, not a 26th class. clock, emi filter, potentiometer, display, heatsink, battery and buzzer are real components with no canonical counterpart and are also void rather than force-fitted into a neighbouring class.",
-    "coverage": "Classes reachable from Graph-W: R C U Q J L D RN TP IC P JP BTN FB SW T F LED S. Classes reachable only from Graph-F: RA CR M CRA V QA. The tail of the taxonomy therefore depends almost entirely on Graph-F."
+    "no_masks": "All 47 Graph-W boards have segmented=0 and carry boxes only. Graph-W supplies boxes for Exercise 1 but cannot supply ground-truth masks for Exercise 2.",
+    "ic_vs_u": "The taxonomy has both U (3) and IC (11) as 'Integrated Circuit'. Graph-W's generic 'ic' is split by designator: U* and FPGA* to U, IC* to IC. The 65 objects with an unparseable designator fall back to U, the majority (221 vs 82).",
+    "sw_vs_s": "The taxonomy has both SW (18) and S (23) as 'Switch'. Split by designator, with SW as the fallback (48 vs 2).",
+    "connector_split": "Graph-W's 'connector' covers three canonical classes, J, P and JP, which the designator distinguishes (J:231, P:101, JP:45). Mapping them all to J would corrupt three classes.",
+    "ignored_types": "text (9190), component text (995), pads (332), pins (317) and unknown (281) annotate silkscreen, bare footprints and unlabelled regions, so they are void. clock, emi filter, potentiometer, display, heatsink, battery and buzzer are components with no canonical class and are also void.",
+    "coverage": "Reachable from Graph-W: R C U Q J L D RN TP IC P JP BTN FB SW T F LED S. Only from Graph-F: RA CR M CRA V QA."
   },
   "graph_f_background_color": "#000000",
   "unmapped_policy": {
     "behaviour": "raise",
-    "rationale": "A source label that is not present in LABEL_MAPS is a bug, not a data point. Loaders raise so that a silent relabelling can never reach a reported metric. Deliberate exclusions are recorded explicitly as ignore_id."
+    "rationale": "Loaders raise on a label absent from LABEL_MAPS so it cannot be relabelled without anyone noticing. Exclusions are recorded explicitly as ignore_id."
   },
   "external_data": {
     "used": false,
     "data_ratio_r": 1.0,
-    "note": "r_i = N_distinct_train_data_used / N_official_train. No crowd-sourced or external image-label pairs are used, so r_i = 1.0 and A_i = 1.0. On-the-fly augmentation does not increase r_i. If external data is ever added, every item must be logged here with source URL, license, original label, mapped class, and train-only membership.",
+    "note": "r_i = N_distinct_train_data_used / N_official_train. No external image-label pairs are used, so r_i = 1.0 and A_i = 1.0. On-the-fly augmentation does not increase r_i. Any external data added later must be logged here with source URL, license, original label, mapped class and train-only membership.",
     "items": []
   }
 }

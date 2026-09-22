@@ -1,28 +1,23 @@
 #!/usr/bin/env python3
-"""Standalone inference + evaluation for Exercise 1 (PCB component classification).
+"""Standalone inference and evaluation for Exercise 1, PCB component classification.
 
-CS F425 Deep Learning - Project Assignment I | Group 04 (CSF425_2026_04)
+This file imports only external packages. The taxonomy, palette, model, pre- and
+post-processing, metrics and visualization are all defined here rather than
+imported from src/, so the file runs from a clean checkout with nothing beside it
+but a checkpoint. That is why the taxonomy below is duplicated.
 
-STANDALONE BY REQUIREMENT: this file imports only external packages. Every
-project-specific piece - taxonomy, palette, model construction, pre/post-processing,
-metrics and visualization - is defined inline below and is intentionally duplicated
-from src/ rather than imported from it, so that the file runs from a clean checkout
-with nothing but the checkpoint beside it.
-
-Usage
------
+Usage:
     python inference_classification.py \
         --checkpoint checkpoints/best_classification.ckpt \
-        --images     <dir of test board images> \
-        --annotations <COCO-style json with component boxes for those boards> \
+        --images     <directory of test board images> \
+        --annotations <COCO json with component boxes for those boards> \
         --out        results/classification \
         [--threshold 0.5] [--device cuda] [--no-eval]
 
-Outputs
--------
-    <out>/<board>_pred.png     board with each component box colored by predicted class
-    <out>/predictions.json     per-instance {board, box, pred_class_id, score}
-    <out>/metrics.json         macro P/R/F1 + per-class values (skipped with --no-eval)
+Outputs:
+    <out>/<board>_pred.png   board with each component box colored by predicted class
+    <out>/predictions.json   per instance: board, box, predicted class, score
+    <out>/metrics.json       macro precision/recall/F1 and per-class values
 """
 
 from __future__ import annotations
@@ -32,10 +27,7 @@ import json
 import pathlib
 import sys
 
-# ---------------------------------------------------------------------------
-# Canonical 25-class taxonomy and palette (assignment Sec. 3). Duplicated here on
-# purpose: this file must not import from src/.
-# ---------------------------------------------------------------------------
+# Canonical 25-class taxonomy and palette, from the assignment.
 TAXONOMY = [
     (1,  "R",   "Resistor",             "#E53935"),
     (2,  "C",   "Capacitor",            "#1E88E5"),
@@ -68,42 +60,39 @@ ID_TO_ABBREV = {cid: ab for cid, ab, _, _ in TAXONOMY}
 ID_TO_HEX = {cid: hx for cid, _, _, hx in TAXONOMY}
 
 
-def hex_to_rgb(h: str):
-    h = h.lstrip("#")
+def hex_to_rgb(hex_color):
+    h = hex_color.lstrip("#")
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
-# ---------------------------------------------------------------------------
-# TODO(exercise-1): inline the chosen classifier definition + preprocessing here,
-# load the state dict from --checkpoint, run it over the annotated boxes, draw the
-# colored-box overlay, and emit predictions.json / metrics.json.
-# Filled in once the architecture is frozen; see src/classification/ for the
-# training-side implementation that this file mirrors.
-# ---------------------------------------------------------------------------
+# TODO(exercise-1): define the classifier here, load the state dict, run it over the
+# annotated boxes, draw the colored-box overlay and write predictions.json and
+# metrics.json. Mirrors the training-side implementation in src/classification/.
 
 
-def parse_args(argv=None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     p.add_argument("--checkpoint", default="checkpoints/best_classification.ckpt")
     p.add_argument("--images", required=True, help="directory of test board images")
-    p.add_argument("--annotations", required=True, help="component boxes for those boards")
+    p.add_argument("--annotations", required=True, help="COCO json with component boxes")
     p.add_argument("--out", default="results/classification")
     p.add_argument("--threshold", type=float, default=None,
-                   help="confidence t*; default reads the frozen value from the checkpoint")
+                   help="confidence t*; defaults to the value frozen in the checkpoint")
     p.add_argument("--device", default="cuda")
     p.add_argument("--batch-size", type=int, default=256)
-    p.add_argument("--no-eval", action="store_true", help="predict + visualize only, skip metrics")
+    p.add_argument("--no-eval", action="store_true", help="predict and visualize only")
     return p.parse_args(argv)
 
 
-def main(argv=None) -> int:
+def main(argv=None):
     args = parse_args(argv)
     pathlib.Path(args.out).mkdir(parents=True, exist_ok=True)
     print(json.dumps(vars(args), indent=2))
     raise SystemExit(
-        "inference_classification.py: model definition not yet frozen.\n"
-        "This placeholder keeps the mandatory filename and CLI stable; it is filled "
-        "in once Exercise 1's architecture is selected."
+        "inference_classification.py: the model is not implemented yet. This file "
+        "holds the required filename and CLI until Exercise 1's architecture is fixed."
     )
 
 

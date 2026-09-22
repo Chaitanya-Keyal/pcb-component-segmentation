@@ -1,10 +1,9 @@
-"""Regenerate data_mapping.json from the canonical taxonomy + the recorded source maps.
+"""Regenerate data_mapping.json from the taxonomy and the source maps.
 
-Run:  python -m src.common.make_data_mapping      (from the repo root)
+    python -m src.common.make_data_mapping
 
-The canonical 25-class block is generated from src/common/taxonomy.py so it can never
-drift.  The per-source label maps live in src/common/source_maps.py and are filled in
-once the raw GraphPCB/FPIC/WACV label vocabularies have been enumerated from the data.
+The 25-class block comes from src/common/taxonomy.py, so the file cannot drift
+from the code. The per-source label maps come from src/common/source_maps.py.
 """
 
 from __future__ import annotations
@@ -21,12 +20,12 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 def build() -> dict:
     return {
         "schema_version": 1,
-        "assignment": "CS F425 Deep Learning - Project Assignment I",
+        "assignment": "CS F425 Deep Learning, Project Assignment I",
         "group_id": "04",
         "description": (
             "Canonical 25-class PCB component taxonomy and the mapping from every raw "
-            "source label to it. Source labels with no canonical counterpart are mapped "
-            "to ignore/void and excluded from training targets and from all metrics."
+            "source label onto it. Source labels with no canonical counterpart map to "
+            "ignore/void and are excluded from training targets and from all metrics."
         ),
         "ignore_id": IGNORE_ID,
         "num_classes": len(TAXONOMY),

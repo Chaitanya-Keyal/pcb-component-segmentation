@@ -2,43 +2,40 @@
 
 > Work in progress. Sections marked _TBD_ are filled as the corresponding stage lands.
 
-**Group 04** — Keyal Chaitanya (2023B4A70727H) · Kejriwal Yash (2023B4A70770H) ·
-Pratap Punya (2023B3A70280H) · Dasireddy Sai Shrijhari Reddy (2023B4A70574H) ·
-Badrinarayanan S P (2023B3A70756H) · Anumula Srihitha Sowgandhi (2023B3A70578H)
-
----
+**Group 04:** Keyal Chaitanya (2023B4A70727H), Kejriwal Yash (2023B4A70770H),
+Pratap Punya (2023B3A70280H), Dasireddy Sai Shrijhari Reddy (2023B4A70574H),
+Badrinarayanan S P (2023B3A70756H), Anumula Srihitha Sowgandhi (2023B3A70578H)
 
 ## 1. Layout
 
-Nine files sit at the root because the assignment names them exactly (Sec. 7) and a grader
-looks for them there — marked **M**.
+Nine files sit at the root because the assignment names them exactly (Sec. 7) and a
+grader looks for them there. They are marked M.
 
 ```
-├── README.md                   M   ├── src/
-├── config.yml                  M   │   ├── common/      taxonomy, palette, stats, label maps
-├── data_mapping.json           M   │   ├── data/        instance recovery from raw sources
-├── classification_stats.json   M   │   ├── classification/
-├── segmentation_stats.json     M   │   └── segmentation/
-├── inference_classification.py M   ├── scripts/         data fetch, annotation build
-├── inference_segmentation.py   M   ├── checkpoints/ M   best_classification.ckpt, best_segment.ckpt
-├── run_classification.sh       M   ├── results/     M   classification/*.png, segmentation/*.png
-├── run_segmentation.sh         M   ├── data/            official_splits.json (+ untracked raw/, interim/)
-├── pyproject.toml                  └── docs/            DATA_AUDIT.md, PLAN.md, evidence/
-└── uv.lock
+README.md                    M    src/common/            taxonomy, palette, stats, label maps
+config.yml                   M    src/data/              instance recovery from raw sources
+data_mapping.json            M    src/classification/    Exercise 1
+classification_stats.json    M    src/segmentation/      Exercise 2
+segmentation_stats.json      M    scripts/               data fetch, annotation build
+inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
+inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
+run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
+run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/
+pyproject.toml, uv.lock
 ```
 
 ## 2. Environment
 
 ```bash
 uv sync                  # data prep, evaluation, plotting, inference
-uv sync --extra torch    # + PyTorch (CPU wheels, ~200 MB)
-uv sync --group data     # + kaggle CLI, for scripts/fetch_data.sh
+uv sync --extra torch    # adds PyTorch (CPU wheels, about 200 MB)
+uv sync --group data     # adds the kaggle CLI, for scripts/fetch_data.sh
 ```
 
-`pyproject.toml` declares dependencies; `uv.lock` pins exact versions per platform.
-**PyTorch is pinned to the CPU index on purpose** — the default PyPI wheels bundle CUDA and
-pull ~6 GB of `nvidia-*` packages that nothing here needs locally, since training runs on
-Kaggle and the HPC, whose images already ship a CUDA build. On a GPU machine:
+`pyproject.toml` declares the dependencies and `uv.lock` pins exact versions per
+platform. PyTorch is pinned to the CPU index: the default wheels bundle CUDA and pull
+roughly 6 GB of `nvidia-*` packages that nothing here needs locally, because training
+runs on Kaggle and the HPC and both images already ship a CUDA build. On a GPU machine:
 
 ```bash
 uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
@@ -48,11 +45,11 @@ _TBD: resolved versions and per-run hardware, before submission._
 
 ## 3. Canonical 25-class taxonomy
 
-The single source of truth in code is `src/common/taxonomy.py`; the machine-readable form is
-`data_mapping.json`. Every script imports the palette from there, so plots, overlays and JSON
-cannot drift apart.
+`src/common/taxonomy.py` is the source of truth in code; `data_mapping.json` is the
+machine-readable form. Every script imports the palette from there, so plots, overlays
+and JSON stay consistent.
 
-| ID | Abbr | Class | Colour | ID | Abbr | Class | Colour |
+| ID | Abbr | Class | Color | ID | Abbr | Class | Color |
 |---:|---|---|---|---:|---|---|---|
 | 1 | R | Resistor | `#E53935` | 2 | C | Capacitor | `#1E88E5` |
 | 3 | U | Integrated Circuit | `#00ACC1` | 4 | Q | Discrete Transistor | `#8E24AA` |
@@ -68,81 +65,85 @@ cannot drift apart.
 | 23 | S | Switch | `#546E7A` | 24 | QA | QA | `#C2185B` |
 | 25 | JP | Jumper Link | `#F9A825` | | | | |
 
-Two names repeat, exactly as printed in the assignment: **U** (3) and **IC** (11) are both
-"Integrated Circuit"; **SW** (18) and **S** (23) are both "Switch". Since full names are not
-unique, the **abbreviation** is what we key on and render. Class ids are 1..25 as in the
-assignment; model logits are 0-indexed, converted via `to_model_index` / `to_class_id`.
+Two names repeat, exactly as printed in the assignment: U (3) and IC (11) are both
+"Integrated Circuit", and SW (18) and S (23) are both "Switch". Since the names are not
+unique, the abbreviation is what we key on and label with. Class ids are 1 to 25 as in
+the assignment; model logits are 0-indexed, converted with `to_model_index` and
+`to_class_id`.
 
 ## 4. Data and label mapping
 
 | Dataset | Train | Test | Annotation |
 |---|---:|---:|---|
-| Graph-W (from WACV 2019 PCB) | 37 | 10 | VOC XML, **boxes only** |
-| Graph-F (from FPIC-component) | 115 | 47 | colour-coded **semantic** masks |
+| Graph-W, from WACV 2019 PCB | 37 | 10 | VOC XML, boxes only |
+| Graph-F, from FPIC-component | 115 | 47 | color-coded semantic masks |
 
-The GraphPCB GitHub repo ships only `*.pt` graph tensors; images and annotations are in the
-Kaggle release. `./scripts/fetch_data.sh` pulls both.
+The GraphPCB GitHub repo has only `*.pt` graph tensors; the images and annotations are
+in the Kaggle release. `./scripts/fetch_data.sh` pulls both.
 
-- **Graph-F** — its 25 non-background mask colours are an exact set match for the
-  FPIC-component palette, and FPIC's abbreviations are identical to the assignment's 25, so
-  the mapping is a verified bijection. Instances are recovered by per-colour connected
-  components.
-- **Graph-W** — 18,201 objects over 33 types, **61.7% void** (`text` alone is 9,190 —
-  silkscreen, not a component). Mapping is two-level, `(type, designator-prefix)` with a type
-  fallback, because `connector` spans J/P/JP, `ic` spans U/IC and `switch` spans SW/S.
-- Loaders **raise** on a label absent from the map; a silent relabelling must never reach a
-  reported metric.
+Graph-F: its 25 non-background mask colors match the FPIC-component palette exactly, and
+FPIC's abbreviations match the assignment's, so the mapping is a bijection. Instances
+come from per-color connected components.
 
-Both mappings validate exactly against GraphPCB's own published counts. **33,445 instances**
-total. Full evidence, the per-class distribution, and three findings that shape the project —
-Graph-W has no masks; six classes exist only in Graph-F; CRA/V/QA have **zero test
-instances** — are in [`docs/DATA_AUDIT.md`](docs/DATA_AUDIT.md).
+Graph-W: 18,201 objects over 33 types, 61.7% of them void (`text` alone is 9,190 objects
+of silkscreen). The mapping is two-level, (type, designator prefix) with a type fallback,
+because `connector` covers J, P and JP, `ic` covers U and IC, and `switch` covers SW and S.
+
+Loaders raise on a label absent from the map, so nothing gets relabelled unnoticed.
+
+Both mappings reproduce GraphPCB's own published counts exactly. There are 33,445
+instances in total. The evidence, the per-class distribution and three findings that
+shape the project (Graph-W has no masks, six classes exist only in Graph-F, and CRA, V
+and QA have no test instances at all) are in [docs/DATA_AUDIT.md](docs/DATA_AUDIT.md).
 
 ```bash
 python -m src.common.make_data_mapping     # regenerate data_mapping.json
-python scripts/build_annotations.py        # raw sources -> COCO instance annotations
+python scripts/build_annotations.py        # raw sources to COCO instance annotations
 ```
 
 ### Splits and the no-leakage rule
 
 `data/official_splits.json` freezes the official partition, recovered from the `.pt`
-filenames and verified **board-disjoint**. Validation is carved from the **official train**
-split only, at **board level** (`val_fraction`, `val_seed` frozen in `config.yml`). Test
-annotations are never used for model selection, threshold tuning, pseudo-labelling or
-cleanup; `t*` is selected on validation and frozen before test is read.
+filenames and verified board-disjoint. Validation is carved out of the official train
+split only, at board level, with `val_fraction` and `val_seed` frozen in `config.yml`.
+Test annotations are never used for model selection, threshold tuning, pseudo-labelling
+or cleanup; t* is chosen on validation and frozen before test is read.
 
-No external images are used: `r_i = 1.0`, so `A_i = 1.0`.
+No external images are used, so r_i = 1.0 and A_i = 1.0.
 
-## 5. Exercise 1 — Classification
+## 5. Exercise 1, classification
 
-_TBD._ Per trial: macro P/R/F1 plus per-class values, `P(t)`/`R(t)`/`F1(t)` over `t ∈ [0,1]`,
-train/val loss, confusion matrix, total and trainable parameter counts.
-`S_cls = 0.20·P_macro + 0.20·R_macro + 0.60·F1_macro`.
+_TBD._ Per trial: macro precision, recall and F1 plus per-class values, P(t), R(t) and
+F1(t) over t in [0, 1], train and validation loss, confusion matrix, and total and
+trainable parameter counts.
 
-## 6. Exercise 2 — Instance segmentation
+S_cls = 0.20 * P_macro + 0.20 * R_macro + 0.60 * F1_macro
+
+## 6. Exercise 2, instance segmentation
 
 _TBD._ Per trial: AP50, mAP@[0.50:0.95], mask F1, class-wise AP and F1, PR behaviour and
-`F1(t)`, loss terms, parameter counts.
-`S_seg = 0.20·AP50 + 0.50·mAP@[.50:.95] + 0.30·F1_mask`.
+F1(t), loss terms, and parameter counts.
+
+S_seg = 0.20 * AP50 + 0.50 * mAP@[.50:.95] + 0.30 * F1_mask
 
 Graph-W has no ground-truth masks, so its annotations carry `has_true_mask: false` and a
-box-derived rectangle. The default `box_only_supervision: both_mask_loss_gated` trains
-detection and classification on both sources but applies the **mask loss only to Graph-F**,
-so Graph-W teaches localisation without teaching the mask head that components are
-rectangles. `both_naive` and `graph_f_only` are kept as ablations.
+box rectangle. The default `box_only_supervision: both_mask_loss_gated` trains detection
+and classification on both sources but applies the mask loss only to Graph-F, so Graph-W
+teaches localisation without teaching the mask head that components are rectangles.
+`both_naive` and `graph_f_only` are kept as ablations.
 
 ## 7. Trial log schema
 
-`classification_stats.json` and `segmentation_stats.json` share one frozen key schema,
-enforced by `src/common/stats.py` — a row missing a key, or carrying one outside the schema,
-is rejected rather than written:
+`classification_stats.json` and `segmentation_stats.json` share one key schema, enforced
+by `src/common/stats.py`. A row missing a key, or carrying one outside the schema, is
+rejected rather than written:
 
 `config_name`, `seed`, `epochs`, `total_params`, `trainable_params`, `train_loss`,
 `val_loss`, `val_metrics`, `test_metrics`, `threshold`, `data_ratio`, `runtime`,
 `checkpoint_name`.
 
-`trainable_params` of the best model is the `P_i` feeding
-`E_i = clip(1 + 0.05·[log₁₀(P_med) − log₁₀(P_i)], 0.90, 1.10)`.
+`trainable_params` of the best model is the P_i in the efficiency term
+E_i = clip(1 + 0.05 * [log10(P_med) - log10(P_i)], 0.90, 1.10).
 
 ## 8. Reproduction
 
@@ -151,35 +152,36 @@ uv sync --extra torch --group data
 ./scripts/fetch_data.sh                    # 1. data
 python -m src.common.make_data_mapping     # 2. label map
 python scripts/build_annotations.py        # 3. COCO annotations
-#                                            4. training, 5. evaluation — TBD
-./run_classification.sh                    # 6. standalone inference, Ex. 1
-./run_segmentation.sh                      #    standalone inference, Ex. 2
+#                                            4. training, 5. evaluation: TBD
+./run_classification.sh                    # 6. standalone inference, Exercise 1
+./run_segmentation.sh                      #    standalone inference, Exercise 2
 ```
 
-Seeds are set and reported; multi-seed runs report mean ± standard deviation.
+Seeds are set and reported; multi-seed runs report mean and standard deviation.
 
 ## 9. Citations
 
-- **GraphPCB** — <https://github.com/BlueSkyLT/GraphPCB>, images/masks via
+- GraphPCB: <https://github.com/BlueSkyLT/GraphPCB>, images and masks via
   <https://www.kaggle.com/datasets/irislan/graphpcb> (MIT). Official partitions.
-- **WACV 2019 PCB** — <https://sites.google.com/view/chiawen-kuo/home/pcb-component-detection>.
+- WACV 2019 PCB: <https://sites.google.com/view/chiawen-kuo/home/pcb-component-detection>.
   Source behind Graph-W.
-- **FPIC-component** — <https://datasetninja.com/fpic-component>; palette via
-  <https://github.com/dataset-ninja/fpic-component>. Canonical taxonomy, source behind Graph-F.
-- **PcbSegClassNet** — Makwana et al., reference point for the parameter-efficient target.
+- FPIC-component: <https://datasetninja.com/fpic-component>, palette via
+  <https://github.com/dataset-ninja/fpic-component>. Canonical taxonomy, source behind
+  Graph-F.
+- PcbSegClassNet, Makwana et al. Reference point for the parameter-efficient target.
 
 _TBD: pretrained weights and adapted third-party code, before submission._
 
-## 10. Submission checklist (Sec. 8 — all-or-nothing)
+## 10. Submission checklist (Sec. 8, all or nothing)
 
 - [x] Private repo named exactly `CSF425_2026_04`, required folders present
 - [x] No private SSH key or dataset dump tracked (`.gitignore` blocks `csisdl_*`, `data/raw/`, archives)
 - [ ] `best_classification.ckpt` and `best_segment.ckpt` exist and are readable
 - [ ] Both inference shell scripts run from a clean environment
-- [ ] Plots/overlays use the required colours; JSON valid and consistent across ablations
-- [ ] README has full reproduction instructions, versions, parameter counts
+- [ ] Plots and overlays use the required colors; JSON valid and consistent across ablations
+- [ ] README has full reproduction instructions, versions and parameter counts
 - [ ] External data, pretrained weights and third-party code cited
-- [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, no key, no dataset
-- [ ] **One** email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment
+- [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key and no dataset
+- [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment
 
-Plan and open risks: [`docs/PLAN.md`](docs/PLAN.md).
+Plan and open risks: [docs/PLAN.md](docs/PLAN.md).

@@ -1,8 +1,8 @@
-"""Writer for classification_stats.json / segmentation_stats.json.
+"""Writer for classification_stats.json and segmentation_stats.json.
 
-The assignment requires the *same key schema across trials*, so trial rows are never
-hand-written: every training run appends through ``append_trial``, which validates the
-row against REQUIRED_KEYS and refuses to write a partial record.
+The assignment requires the same key schema across every trial, so rows go
+through append_trial() instead of being written by hand. A row that is missing
+a key, or carries one outside the schema, is rejected.
 """
 
 from __future__ import annotations
@@ -28,19 +28,19 @@ REQUIRED_KEYS: List[str] = [
 ]
 
 SCHEMA_DOC: Dict[str, str] = {
-    "config_name": "str - trial identifier, matches the trial module under src/<task>/trials/",
-    "seed": "int - random seed used for this run",
-    "epochs": "int - epochs actually trained",
-    "total_params": "int - all parameters in the model",
-    "trainable_params": "int - parameters with requires_grad=True (this is P_i for E_i)",
-    "train_loss": "list[float] - per-epoch mean training loss",
-    "val_loss": "list[float] - per-epoch mean validation loss",
-    "val_metrics": "dict - metrics on the held-out validation split (used for model/threshold selection)",
-    "test_metrics": "dict - metrics on the official test partition (computed once, after freezing)",
-    "threshold": "float - t*, selected on validation and frozen before test evaluation",
-    "data_ratio": "float - r_i = N_distinct_train_data_used / N_official_train",
-    "runtime": "dict - {train_seconds, eval_seconds, device, world_size}",
-    "checkpoint_name": "str - filename of the checkpoint this row describes",
+    "config_name": "trial identifier, matching the trial module under src/<task>/trials/",
+    "seed": "random seed used for this run",
+    "epochs": "epochs actually trained",
+    "total_params": "all parameters in the model",
+    "trainable_params": "parameters with requires_grad=True; this is P_i in the efficiency term",
+    "train_loss": "per-epoch mean training loss",
+    "val_loss": "per-epoch mean validation loss",
+    "val_metrics": "metrics on the held-out validation split, used for model and threshold selection",
+    "test_metrics": "metrics on the official test partition, computed once after freezing",
+    "threshold": "t*, selected on validation and frozen before test evaluation",
+    "data_ratio": "r_i = N_distinct_train_data_used / N_official_train",
+    "runtime": "{train_seconds, eval_seconds, device, world_size}",
+    "checkpoint_name": "filename of the checkpoint this row describes",
 }
 
 
@@ -57,9 +57,7 @@ def _empty(task: str) -> Dict[str, Any]:
 
 def load(path: str | pathlib.Path, task: str) -> Dict[str, Any]:
     p = pathlib.Path(path)
-    if not p.exists():
-        return _empty(task)
-    return json.loads(p.read_text())
+    return json.loads(p.read_text()) if p.exists() else _empty(task)
 
 
 def validate_row(row: Dict[str, Any]) -> None:
@@ -69,14 +67,14 @@ def validate_row(row: Dict[str, Any]) -> None:
     extra = [k for k in row if k not in REQUIRED_KEYS]
     if extra:
         raise ValueError(
-            f"trial row has keys outside the frozen schema: {extra}. "
-            "Add them to REQUIRED_KEYS for every task, or nest them under val_metrics/"
-            "test_metrics/runtime - the schema must stay identical across trials."
+            f"trial row has keys outside the schema: {extra}. Either add them to "
+            "REQUIRED_KEYS for every task, or nest them under val_metrics, "
+            "test_metrics or runtime."
         )
 
 
 def append_trial(path: str | pathlib.Path, task: str, row: Dict[str, Any]) -> None:
-    """Append (or replace, if config_name+seed already present) one trial row."""
+    """Add one trial row, replacing any existing row with the same name and seed."""
     validate_row(row)
     doc = load(path, task)
     key = (row["config_name"], row["seed"])
