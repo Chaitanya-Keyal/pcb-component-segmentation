@@ -5,13 +5,10 @@ through append_trial() instead of being written by hand. A row that is missing
 a key, or carries one outside the schema, is rejected.
 """
 
-from __future__ import annotations
-
 import json
 import pathlib
-from typing import Any, Dict, List
 
-REQUIRED_KEYS: List[str] = [
+REQUIRED_KEYS = [
     "config_name",
     "seed",
     "epochs",
@@ -27,15 +24,15 @@ REQUIRED_KEYS: List[str] = [
     "checkpoint_name",
 ]
 
-SCHEMA_DOC: Dict[str, str] = {
-    "config_name": "trial identifier, matching the trial module under src/<task>/trials/",
+SCHEMA_DOC = {
+    "config_name": "trial name, e.g. the model and the setting it changes",
     "seed": "random seed used for this run",
     "epochs": "epochs actually trained",
     "total_params": "all parameters in the model",
     "trainable_params": "parameters with requires_grad=True; this is P_i in the efficiency term",
     "train_loss": "per-epoch mean training loss",
     "val_loss": "per-epoch mean validation loss",
-    "val_metrics": "metrics on the held-out validation split, used for model and threshold selection",
+    "val_metrics": "metrics on the validation split, used for model and threshold selection",
     "test_metrics": "metrics on the official test partition, computed once after freezing",
     "threshold": "t*, selected on validation and frozen before test evaluation",
     "data_ratio": "r_i = N_distinct_train_data_used / N_official_train",
@@ -44,7 +41,7 @@ SCHEMA_DOC: Dict[str, str] = {
 }
 
 
-def _empty(task: str) -> Dict[str, Any]:
+def _empty(task):
     return {
         "schema_version": 1,
         "task": task,
@@ -55,12 +52,12 @@ def _empty(task: str) -> Dict[str, Any]:
     }
 
 
-def load(path: str | pathlib.Path, task: str) -> Dict[str, Any]:
+def load(path, task):
     p = pathlib.Path(path)
     return json.loads(p.read_text()) if p.exists() else _empty(task)
 
 
-def validate_row(row: Dict[str, Any]) -> None:
+def validate_row(row):
     missing = [k for k in REQUIRED_KEYS if k not in row]
     if missing:
         raise ValueError(f"trial row is missing required keys: {missing}")
@@ -73,7 +70,7 @@ def validate_row(row: Dict[str, Any]) -> None:
         )
 
 
-def append_trial(path: str | pathlib.Path, task: str, row: Dict[str, Any]) -> None:
+def append_trial(path, task, row):
     """Add one trial row, replacing any existing row with the same name and seed."""
     validate_row(row)
     doc = load(path, task)

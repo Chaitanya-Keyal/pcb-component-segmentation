@@ -38,8 +38,13 @@ def _prf(tp, n_pred, n_true):
     p, r = _div(tp, n_pred), _div(tp, n_true)
     f1 = _div(2 * p * r, p + r)
     return {
-        "precision": p, "recall": r, "f1": f1, "support": np.asarray(n_true),
-        "p_macro": p.mean(), "r_macro": r.mean(), "f1_macro": f1.mean(),
+        "precision": p,
+        "recall": r,
+        "f1": f1,
+        "support": np.asarray(n_true),
+        "p_macro": p.mean(),
+        "r_macro": r.mean(),
+        "f1_macro": f1.mean(),
         # Diagnostic only: ignores classes with no instances in the evaluated split.
         "f1_macro_present": f1[np.asarray(n_true) > 0].mean(),
     }
@@ -54,7 +59,9 @@ def classification_scores(labels, probs, threshold=0.0):
     labels = np.asarray(labels)
     pred = probs.argmax(axis=1) + 1
     kept = probs.max(axis=1) >= threshold
-    s = _prf(_count(labels[kept & (pred == labels)]), _count(pred[kept]), _count(labels))
+    s = _prf(
+        _count(labels[kept & (pred == labels)]), _count(pred[kept]), _count(labels)
+    )
     s["score"] = 0.2 * s["p_macro"] + 0.2 * s["r_macro"] + 0.6 * s["f1_macro"]
     return s
 
@@ -86,9 +93,9 @@ def coco_eval(gt, predictions):
 
 def segmentation_scores(ev, threshold=0.0):
     """AP50, mAP@[.50:.95] and mask F1 at a threshold, overall and per class."""
-    prec = ev.eval["precision"][:, :, :, 0, -1]      # [IoU cutoff, recall level, class]
+    prec = ev.eval["precision"][:, :, :, 0, -1]  # [IoU cutoff, recall level, class]
     has_gt = prec[0, 0] > -1
-    ap = np.where(has_gt, prec.clip(min=0).mean(axis=1), 0)   # [IoU cutoff, class]
+    ap = np.where(has_gt, prec.clip(min=0).mean(axis=1), 0)  # [IoU cutoff, class]
 
     tp, n_pred, n_gt = np.zeros((3, NUM_CLASSES))
     for e in ev.evalImgs:
@@ -96,15 +103,18 @@ def segmentation_scores(ev, threshold=0.0):
             continue
         k = e["category_id"] - 1
         kept = np.asarray(e["dtScores"]) >= threshold
-        tp[k] += (np.asarray(e["dtMatches"][0])[kept] > 0).sum()   # matched at IoU 0.5
+        tp[k] += (np.asarray(e["dtMatches"][0])[kept] > 0).sum()  # matched at IoU 0.5
         n_pred[k] += kept.sum()
         n_gt[k] += (np.asarray(e["gtIgnore"]) == 0).sum()
 
     s = _prf(tp, n_pred, n_gt)
     s.update(
-        ap50=ap[0][has_gt].mean(), map=ap[:, has_gt].mean(),
-        ap50_per_class=ap[0], map_per_class=ap.mean(axis=0),
-        pr_recall=ev.params.recThrs, pr_precision=prec[0][:, has_gt].clip(min=0).mean(axis=1),
+        ap50=ap[0][has_gt].mean(),
+        map=ap[:, has_gt].mean(),
+        ap50_per_class=ap[0],
+        map_per_class=ap.mean(axis=0),
+        pr_recall=ev.params.recThrs,
+        pr_precision=prec[0][:, has_gt].clip(min=0).mean(axis=1),
     )
     s["score"] = 0.2 * s["ap50"] + 0.5 * s["map"] + 0.3 * s["f1_macro"]
     return s
@@ -113,7 +123,9 @@ def segmentation_scores(ev, threshold=0.0):
 def sweep(score_at, thresholds=THRESHOLDS):
     """Macro P, R and F1 at every threshold. score_at(t) returns a scores dict."""
     rows = [score_at(t) for t in thresholds]
-    return {k: np.array([r[k] for r in rows]) for k in ("p_macro", "r_macro", "f1_macro")}
+    return {
+        k: np.array([r[k] for r in rows]) for k in ("p_macro", "r_macro", "f1_macro")
+    }
 
 
 def best_threshold(curves, thresholds=THRESHOLDS):

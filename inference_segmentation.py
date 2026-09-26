@@ -9,7 +9,7 @@ but a checkpoint. That is why the taxonomy below is duplicated.
 Usage:
     python inference_segmentation.py \
         --checkpoint checkpoints/best_segment.ckpt \
-        --images     <directory of test board images> \
+        --images     <folder that the annotation file_name paths are relative to> \
         --annotations <COCO json with instance masks for those boards> \
         --out        results/segmentation \
         [--threshold 0.5] [--device cuda] [--no-eval]
@@ -28,6 +28,7 @@ import pathlib
 import sys
 
 # Canonical 25-class taxonomy and palette, from the assignment.
+# fmt: off
 TAXONOMY = [
     (1,  "R",   "Resistor",             "#E53935"),
     (2,  "C",   "Capacitor",            "#1E88E5"),
@@ -55,6 +56,7 @@ TAXONOMY = [
     (24, "QA",  "QA",                   "#C2185B"),
     (25, "JP",  "Jumper Link",          "#F9A825"),
 ]
+# fmt: on
 NUM_CLASSES = len(TAXONOMY)
 ID_TO_ABBREV = {cid: ab for cid, ab, _, _ in TAXONOMY}
 ID_TO_HEX = {cid: hx for cid, _, _, hx in TAXONOMY}
@@ -76,16 +78,26 @@ def parse_args(argv=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument("--checkpoint", default="checkpoints/best_segment.ckpt")
-    p.add_argument("--images", required=True, help="directory of test board images")
+    p.add_argument(
+        "--images",
+        required=True,
+        help="folder the annotation file_name paths are relative to",
+    )
     p.add_argument("--annotations", required=True, help="COCO json with instance masks")
     p.add_argument("--out", default="results/segmentation")
-    p.add_argument("--threshold", type=float, default=None,
-                   help="confidence t*; defaults to the value frozen in the checkpoint")
+    p.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="confidence t*; defaults to the value frozen in the checkpoint",
+    )
     p.add_argument("--device", default="cuda")
     p.add_argument("--alpha", type=float, default=0.45, help="mask overlay opacity")
     p.add_argument("--tile", type=int, default=1024, help="tile size for large boards")
     p.add_argument("--overlap", type=int, default=256, help="tile overlap in pixels")
-    p.add_argument("--nms-iou", type=float, default=0.6, help="IoU for merging across tiles")
+    p.add_argument(
+        "--nms-iou", type=float, default=0.6, help="IoU for merging across tiles"
+    )
     p.add_argument("--no-eval", action="store_true", help="predict and visualize only")
     return p.parse_args(argv)
 

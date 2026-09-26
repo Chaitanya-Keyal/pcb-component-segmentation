@@ -74,7 +74,10 @@ def scan_graph_f(root: pathlib.Path) -> dict:
             for count, color in rgb.getcolors(1 << 24) or []:
                 pixels[color] += count
                 boards_per_color[color].add(path.stem)
-        print(f"  [{i:3d}/{len(masks)}] {path.name}  colors so far: {len(pixels)}", file=sys.stderr)
+        print(
+            f"  [{i:3d}/{len(masks)}] {path.name}  colors so far: {len(pixels)}",
+            file=sys.stderr,
+        )
 
     return {
         "source": "Graph-F (FPIC-component), color-coded semantic masks, no instance ids",
@@ -84,7 +87,7 @@ def scan_graph_f(root: pathlib.Path) -> dict:
         "colors": [
             {
                 "rgb": list(color),
-                "hex": "#%02X%02X%02X" % color,
+                "hex": "#{:02X}{:02X}{:02X}".format(*color),
                 "pixels": n,
                 "boards": len(boards_per_color[color]),
             }
@@ -109,7 +112,9 @@ def main() -> None:
     if not args.skip_masks:
         print("Graph-F", file=sys.stderr)
         f = scan_graph_f(args.raw)
-        (args.out / "source_labels_graph_f.json").write_text(json.dumps(f, indent=2) + "\n")
+        (args.out / "source_labels_graph_f.json").write_text(
+            json.dumps(f, indent=2) + "\n"
+        )
         print(f"  {f['n_distinct_colors']} colors", file=sys.stderr)
 
 

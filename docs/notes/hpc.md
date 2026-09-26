@@ -3,8 +3,8 @@
 ## uv
 
 Python package manager. `pyproject.toml` lists dependencies, `uv.lock` pins exact versions so
-anyone gets the same environment. PyTorch is pinned to CPU builds locally because the GPU build
-is about 6 GB.
+anyone gets the same environment. PyTorch comes as two extras: `cpu` for laptops (about 200 MB)
+and `cu130` for the HPC GPU; the default PyPI build bundles CUDA and is about 6 GB.
 
 ## The HPC (Slurm)
 
@@ -12,9 +12,10 @@ is about 6 GB.
 - You submit a **job** with `sbatch`, describing what resources you need. **Slurm** queues it and
   runs it on a GPU node when resources free up.
 - Our limits: half of one RTX Pro 6000 (shared via **MPS**, which splits one GPU between users),
-  4 CPU cores, 80 GB RAM, one job at a time, max 2 days per job, default 30 minutes if you
-  forget `--time`.
-- `/scratch/csisdl_04` is large fast storage for data and checkpoints.
+  4 CPU cores, 80 GB RAM, one job at a time, 12 hours per GPU job by policy (Slurm itself
+  allows 2 days), default 30 minutes if you forget `--time`.
+- Our working copy lives in `~/CSF425_2026_04` (home: backed up, never purged). `/scratch`
+  only holds uv's download cache, since it is wiped 15 days after files last change.
 - The account is shared by all six of us: same Linux user, same key. File permissions protect us
   from other groups (our dirs are 700/750) but not from each other. So no personal credentials
   live on the HPC, the GitHub deploy key is read-only, and important checkpoints get copied off.

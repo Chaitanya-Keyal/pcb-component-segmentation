@@ -16,11 +16,11 @@ README.md                    M    src/common/            taxonomy, palette, stat
 config.yml                   M    src/data/              instance recovery from raw sources
 data_mapping.json            M    src/classification/    Exercise 1
 classification_stats.json    M    src/segmentation/      Exercise 2
-segmentation_stats.json      M    scripts/               data fetch, annotation build
+segmentation_stats.json      M    scripts/               data fetch, annotations, split, crops, tiles, checks
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
 inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
 run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
-run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/, notes/
+run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/
 pyproject.toml, uv.lock           tests/                 scoring checks against hand-worked answers
 ```
 
@@ -30,13 +30,19 @@ pyproject.toml, uv.lock           tests/                 scoring checks against 
 uv sync --extra cpu      # laptop: PyTorch CPU build, about 200 MB
 uv sync --extra cu130    # HPC: PyTorch CUDA 13.0 build for the RTX PRO 6000 (Blackwell)
 uv sync --group data     # adds the kaggle CLI, for scripts/fetch_data.sh
-uv sync --group dev      # adds pytest; run the tests with: python -m pytest tests
+uv sync --group dev      # adds pytest and ruff (see below)
 ```
 
 `pyproject.toml` declares the dependencies and `uv.lock` pins exact versions. Both extras
 resolve to the same PyTorch version (2.14.0, torchvision 0.29.0), so a checkpoint trained on
 the HPC behaves the same when evaluated on a laptop. Both builds come from the PyTorch indexes
 rather than PyPI, whose default wheels bundle CUDA and pull roughly 6 GB.
+
+Code is linted and formatted with ruff (settings in `pyproject.toml`); before a PR:
+
+```bash
+uv run ruff format . && uv run ruff check . && uv run python -m pytest tests
+```
 
 _TBD: resolved versions and per-run hardware, before submission._
 
@@ -76,7 +82,7 @@ the assignment; model logits are 0-indexed, converted with `to_model_index` and
 | Graph-F, from FPIC-component | 115 | 47 | color-coded semantic masks |
 
 The GraphPCB GitHub repo has only `*.pt` graph tensors; the images and annotations are
-in the Kaggle release. `./scripts/fetch_data.sh` pulls both.
+in the Kaggle release, which `uv run ./scripts/fetch_data.sh` downloads (about 6 GB).
 
 Graph-F: its 25 non-background mask colors match the FPIC-component palette exactly, and
 FPIC's abbreviations match the assignment's, so the mapping is a bijection. Instances
@@ -97,6 +103,51 @@ and QA have no test instances at all) are in [docs/DATA_AUDIT.md](docs/DATA_AUDI
 python -m src.common.make_data_mapping     # regenerate data_mapping.json
 python -m scripts.build_annotations        # raw sources to COCO instance annotations
 ```
+
+### Label mapping tables
+
+Generated from `src/common/source_maps.py`; the same maps are in `data_mapping.json`.
+
+Graph-F mask colour to class (FPIC-component palette):
+
+| | | | | |
+|---|---|---|---|---|
+| `#FF0000` R | `#FFFF00` C | `#00EAFF` U | `#AA00FF` Q | `#FF7F00` J |
+| `#BFFF00` L | `#0095FF` RA | `#6AFF00` D | `#0040FF` RN | `#EDB9B9` TP |
+| `#B9D7ED` IC | `#E7E9B9` P | `#DCB9ED` CR | `#B9EDE0` M | `#8F2323` BTN |
+| `#23628F` FB | `#8F6A23` CRA | `#6B238F` SW | `#4F8F23` T | `#737373` F |
+| `#CCCCCC` V | `#F58230` LED | `#DCBEFF` S | `#AAFFC3` QA | `#FFFAC8` JP |
+
+Background `#000000` is not a class.
+
+Graph-W annotation type to class. Where a type spans several classes, the part number's
+prefix decides; otherwise the type's class applies.
+
+| Graph-W type | Class | By designator |
+|---|---|---|
+| resistor | R |  |
+| capacitor | C |  |
+| electrolytic capacitor | C |  |
+| inductor | L |  |
+| diode | D |  |
+| zener diode | D |  |
+| diode zener array | D |  |
+| transistor | Q |  |
+| led | LED |  |
+| test point | TP |  |
+| resistor network | RN |  |
+| button | BTN |  |
+| fuse | F |  |
+| transformer | T |  |
+| ferrite bead | FB |  |
+| resistor jumper | JP |  |
+| capacitor jumper | JP |  |
+| ic | U | IC* -> IC, U* -> U, FPGA* -> U |
+| switch | SW | S* -> S, SW* -> SW, DSW* -> SW, DIP* -> SW |
+| connector | J | J* -> J, CN* -> J, X* -> J, P* -> P, JP* -> JP, TP* -> TP |
+| jumper | JP | JP* -> JP, J* -> JP, P* -> P |
+
+Void (ignored): text, component text, pads, pins, unknown, clock, emi filter, potentiometer, display, heatsink, battery, buzzer.
 
 ### Splits and the no-leakage rule
 
@@ -156,7 +207,7 @@ E_i = clip(1 + 0.05 * [log10(P_med) - log10(P_i)], 0.90, 1.10).
 
 ```bash
 uv sync --extra cu130 --group data
-./scripts/fetch_data.sh                    # 1. data
+uv run ./scripts/fetch_data.sh             # 1. data
 python -m src.common.make_data_mapping     # 2. label map
 python -m scripts.build_annotations        # 3. COCO annotations
 python -m scripts.make_val_split           # 4. validation boards (already committed)
@@ -193,7 +244,18 @@ _TBD: pretrained weights and adapted third-party code, before submission._
 - [ ] README has full reproduction instructions, versions and parameter counts
 - [ ] External data, pretrained weights and third-party code cited
 - [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key, no dataset and no `docs/notes/`
-- [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment
+- [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment (or a Drive
+      link to it if the archive is too large to attach)
 
-Plan and open risks: [docs/PLAN.md](docs/PLAN.md). Study notes on the concepts behind each step:
-[docs/notes/](docs/notes/README.md).
+### Packaging the archive
+
+Build it from tracked files only (`git archive`) plus the two checkpoints, so nothing untracked
+can slip in: `.venv/`, `data/raw/`, `data/interim/`, SSH keys and API tokens are never committed.
+Then remove:
+
+- `docs/notes/` (study notes for the group, not part of the deliverable)
+
+Before sending, unzip into an empty folder and check that it holds no `csisdl_*`, `kaggle*`,
+`*.npz` or raw board images, and that both `run_*.sh` scripts work from there.
+
+Plan and open risks: [docs/PLAN.md](docs/PLAN.md).

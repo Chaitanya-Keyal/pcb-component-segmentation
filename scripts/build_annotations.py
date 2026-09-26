@@ -39,7 +39,9 @@ MIN_POLYGON_POINTS = 3
 def mask_to_polygons(mask: np.ndarray, x0: int, y0: int) -> list[list[float]]:
     """Contour polygons of a bbox-cropped mask, offset into board coordinates."""
     contours, _ = cv2.findContours(
-        np.ascontiguousarray(mask.astype(np.uint8)), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        np.ascontiguousarray(mask.astype(np.uint8)),
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE,
     )
     polygons = []
     for contour in contours:
@@ -53,8 +55,18 @@ def mask_to_polygons(mask: np.ndarray, x0: int, y0: int) -> list[list[float]]:
 
 
 def rect_polygon(x: int, y: int, w: int, h: int) -> list[list[float]]:
-    return [[float(x), float(y), float(x + w), float(y),
-             float(x + w), float(y + h), float(x), float(y + h)]]
+    return [
+        [
+            float(x),
+            float(y),
+            float(x + w),
+            float(y),
+            float(x + w),
+            float(y + h),
+            float(x),
+            float(y + h),
+        ]
+    ]
 
 
 def coco_skeleton() -> dict:
@@ -88,7 +100,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw", default="data/raw/graphpcb", type=pathlib.Path)
     parser.add_argument("--out", default="data/interim", type=pathlib.Path)
-    parser.add_argument("--splits", default="data/official_splits.json", type=pathlib.Path)
+    parser.add_argument(
+        "--splits", default="data/official_splits.json", type=pathlib.Path
+    )
     parser.add_argument("--min-area", type=int, default=16)
     parser.add_argument(
         "--report-merges",
@@ -120,16 +134,29 @@ def main() -> None:
 
         image_id += 1
         docs[("Graph-W", split)]["images"].append(
-            {"id": image_id, "file_name": f"Graph-W/image_dir/{board}.jpg",
-             "width": width, "height": height, "source": "Graph-W", "board": board}
+            {
+                "id": image_id,
+                "file_name": f"Graph-W/image_dir/{board}.jpg",
+                "width": width,
+                "height": height,
+                "source": "Graph-W",
+                "board": board,
+            }
         )
         for instance in instances:
             x, y, w, h = instance.bbox
             annotation_id += 1
             docs[("Graph-W", split)]["annotations"].append(
-                {"id": annotation_id, "image_id": image_id, "category_id": instance.class_id,
-                 "bbox": [x, y, w, h], "area": instance.area, "iscrowd": 0,
-                 "segmentation": rect_polygon(x, y, w, h), "has_true_mask": False}
+                {
+                    "id": annotation_id,
+                    "image_id": image_id,
+                    "category_id": instance.class_id,
+                    "bbox": [x, y, w, h],
+                    "area": instance.area,
+                    "iscrowd": 0,
+                    "segmentation": rect_polygon(x, y, w, h),
+                    "has_true_mask": False,
+                }
             )
             counts[("Graph-W", split)][instance.class_id] += 1
             areas[instance.class_id].append(instance.area)
@@ -149,8 +176,14 @@ def main() -> None:
 
         image_id += 1
         docs[("Graph-F", split)]["images"].append(
-            {"id": image_id, "file_name": f"Graph-F/image_dir/{board}_image.png",
-             "width": width, "height": height, "source": "Graph-F", "board": board}
+            {
+                "id": image_id,
+                "file_name": f"Graph-F/image_dir/{board}_image.png",
+                "width": width,
+                "height": height,
+                "source": "Graph-F",
+                "board": board,
+            }
         )
         for instance in instances:
             x, y, w, h = instance.bbox
@@ -159,18 +192,30 @@ def main() -> None:
                 continue
             annotation_id += 1
             docs[("Graph-F", split)]["annotations"].append(
-                {"id": annotation_id, "image_id": image_id, "category_id": instance.class_id,
-                 "bbox": [x, y, w, h], "area": instance.area, "iscrowd": 0,
-                 "segmentation": polygons, "has_true_mask": True}
+                {
+                    "id": annotation_id,
+                    "image_id": image_id,
+                    "category_id": instance.class_id,
+                    "bbox": [x, y, w, h],
+                    "area": instance.area,
+                    "iscrowd": 0,
+                    "segmentation": polygons,
+                    "has_true_mask": True,
+                }
             )
             counts[("Graph-F", split)][instance.class_id] += 1
             areas[instance.class_id].append(instance.area)
-        print(f"  [{i:3d}/{len(masks)}] {board:24s} {len(instances):5d} instances", file=sys.stderr)
+        print(
+            f"  [{i:3d}/{len(masks)}] {board:24s} {len(instances):5d} instances",
+            file=sys.stderr,
+        )
 
     for (source, split), doc in docs.items():
         path = args.out / f"{source.lower().replace('-', '_')}_{split}.json"
         path.write_text(json.dumps(doc))
-        print(f"wrote {path}  images={len(doc['images'])} anns={len(doc['annotations'])}")
+        print(
+            f"wrote {path}  images={len(doc['images'])} anns={len(doc['annotations'])}"
+        )
 
     for split in ("train", "test"):
         merged = coco_skeleton()
@@ -181,26 +226,31 @@ def main() -> None:
                 merged["annotations"] += doc["annotations"]
         path = args.out / f"combined_{split}.json"
         path.write_text(json.dumps(merged))
-        print(f"wrote {path}  images={len(merged['images'])} anns={len(merged['annotations'])}")
+        print(
+            f"wrote {path}  images={len(merged['images'])} anns={len(merged['annotations'])}"
+        )
 
     print(f"\nbuilt in {time.time() - started:.0f}s", file=sys.stderr)
     if missing_split:
-        print(f"WARNING boards with no official split ({len(missing_split)}): {missing_split[:5]}")
+        print(
+            f"WARNING boards with no official split ({len(missing_split)}): {missing_split[:5]}"
+        )
     if unknown_colors:
         print(f"WARNING masks with unmapped colors: {unknown_colors}")
-    print(f"\nGraph-W ignored objects: {sum(ignored_total.values())} {dict(ignored_total.most_common())}")
+    n_ignored = sum(ignored_total.values())
+    print(f"\nGraph-W ignored objects: {n_ignored} {dict(ignored_total.most_common())}")
 
-    print(f"\n{'id':>2s} {'cls':4s} {'GW-tr':>6s} {'GW-te':>6s} {'GF-tr':>6s} {'GF-te':>6s} {'TOTAL':>7s}")
+    columns = [(s, sp) for s in ("Graph-W", "Graph-F") for sp in ("train", "test")]
+    print("\nid cls   GW-tr  GW-te  GF-tr  GF-te   TOTAL")
     totals: collections.Counter = collections.Counter()
     for cid, ab, _, _ in TAXONOMY:
-        row = [counts[("Graph-W", "train")][cid], counts[("Graph-W", "test")][cid],
-               counts[("Graph-F", "train")][cid], counts[("Graph-F", "test")][cid]]
+        row = [counts[c][cid] for c in columns]
         totals[cid] = sum(row)
-        print(f"{cid:2d} {ab:4s} {row[0]:6d} {row[1]:6d} {row[2]:6d} {row[3]:6d} {sum(row):7d}")
-    print(f"{'':2s} {'ALL':4s} "
-          f"{sum(counts[('Graph-W', 'train')].values()):6d} {sum(counts[('Graph-W', 'test')].values()):6d} "
-          f"{sum(counts[('Graph-F', 'train')].values()):6d} {sum(counts[('Graph-F', 'test')].values()):6d} "
-          f"{sum(totals.values()):7d}")
+        print(
+            f"{cid:2d} {ab:4s}" + "".join(f" {n:6d}" for n in row) + f" {sum(row):7d}"
+        )
+    row = [sum(counts[c].values()) for c in columns]
+    print("   ALL " + "".join(f" {n:6d}" for n in row) + f" {sum(totals.values()):7d}")
 
     stats = {
         "per_class_total": {ID_TO_ABBREV[c]: n for c, n in sorted(totals.items())},
@@ -219,14 +269,18 @@ def main() -> None:
             median = statistics.median(values)
             big = sum(1 for v in values if v > 5 * median)
             merges[ID_TO_ABBREV[cid]] = {
-                "n": len(values), "median_area": median,
-                "gt_5x_median": big, "pct": round(100 * big / len(values), 1),
+                "n": len(values),
+                "median_area": median,
+                "gt_5x_median": big,
+                "pct": round(100 * big / len(values), 1),
             }
         stats["possible_cc_merges_heuristic"] = merges
         print("\npossible connected-component merges, area above 5x the class median:")
         for ab, m in sorted(merges.items(), key=lambda kv: -kv[1]["pct"])[:10]:
-            print(f"  {ab:4s} {m['gt_5x_median']:5d}/{m['n']:6d}  ({m['pct']:4.1f}%)  "
-                  f"median area {m['median_area']:.0f}px")
+            print(
+                f"  {ab:4s} {m['gt_5x_median']:5d}/{m['n']:6d}  ({m['pct']:4.1f}%)  "
+                f"median area {m['median_area']:.0f}px"
+            )
 
     (args.out / "annotation_stats.json").write_text(json.dumps(stats, indent=2))
     print(f"\nwrote {args.out / 'annotation_stats.json'}")

@@ -14,13 +14,27 @@ import sys
 
 import yaml
 
-from src.common.viz import add_legend, draw_boxes, draw_masks, fit_image, load_image, save_image
+from src.common.viz import (
+    add_legend,
+    draw_boxes,
+    draw_masks,
+    fit_image,
+    load_image,
+    save_image,
+)
 
 INTERIM = pathlib.Path("data/interim")
 IMAGES = pathlib.Path("data/raw/graphpcb/GraphPCB")
 OUT = INTERIM / "gt_preview"
 # Two small Graph-W boards, plus four Graph-F boards that together hold all 25 classes.
-DEFAULT = ["ACM-109_Top", "ArduinoMega_Top", "pcb_4f_cc_2", "pcb_8f_cc_2", "pcb_7f_cc_2", "pcb_1f_cc_2"]
+DEFAULT = [
+    "ACM-109_Top",
+    "ArduinoMega_Top",
+    "pcb_4f_cc_2",
+    "pcb_8f_cc_2",
+    "pcb_7f_cc_2",
+    "pcb_1f_cc_2",
+]
 
 
 def load_boards():
@@ -35,7 +49,7 @@ def load_boards():
 
 
 def main():
-    vis = yaml.safe_load(open("config.yml"))["visualization"]
+    vis = yaml.safe_load(pathlib.Path("config.yml").read_text())["visualization"]
     boards = load_boards()
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or DEFAULT:
@@ -47,8 +61,21 @@ def main():
         if any(outline_only):
             notes.append("Unfilled = box only, no true mask")
 
-        boxes = draw_boxes(image, [a["bbox"] for a in anns], ids, scale=scale, thickness=vis["box_thickness"])
-        masks = draw_masks(image, [a["segmentation"] for a in anns], ids, vis["overlay_alpha"], scale, outline_only)
+        boxes = draw_boxes(
+            image,
+            [a["bbox"] for a in anns],
+            ids,
+            scale=scale,
+            thickness=vis["box_thickness"],
+        )
+        masks = draw_masks(
+            image,
+            [a["segmentation"] for a in anns],
+            ids,
+            vis["overlay_alpha"],
+            scale,
+            outline_only,
+        )
         save_image(OUT / f"{name}_boxes.png", add_legend(boxes, ids, notes))
         save_image(OUT / f"{name}_masks.png", add_legend(masks, ids, notes))
         print(f"{name}: {len(anns)} instances")

@@ -1,4 +1,4 @@
-# ---- secrets: never commit HPC keys (assignment Sec. 2) -------------------
+# HPC keys and API tokens never enter the repo (assignment Sec. 2).
 csisdl_*
 *.pem
 id_rsa*
@@ -6,42 +6,23 @@ id_ed25519*
 *.key
 .kaggle/
 kaggle.json
-.env
 
-# ---- datasets: never commit raw data or archives (assignment Sec. 1) ------
+# Raw data, derived data and archives stay local (assignment Sec. 1).
 data/raw/
 data/interim/
-data/external/
 *.zip
 *.tar
 *.tar.gz
 *.7z
 
-# ---- checkpoints ----------------------------------------------------------
-# Only the two checkpoints the assignment names are tracked; everything else
-# (epoch snapshots, ablation runs) stays local.
+# Only the two checkpoints the assignment names are tracked.
 checkpoints/*
 !checkpoints/.gitkeep
 !checkpoints/best_classification.ckpt
 !checkpoints/best_segment.ckpt
-*.pth
 *.pt
-runs/
-wandb/
-lightning_logs/
+*.pth
 
-# ---- python ---------------------------------------------------------------
 __pycache__/
-*.py[cod]
 .venv/
-venv/
-*.egg-info/
-.ipynb_checkpoints/
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# ---- os / editor ----------------------------------------------------------
-.DS_Store
-.idea/
-.vscode/

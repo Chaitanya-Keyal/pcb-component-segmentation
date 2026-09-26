@@ -12,6 +12,7 @@ group assignments near the target fraction, keep the best one by, in order:
 
 import collections
 import json
+import pathlib
 import random
 import re
 
@@ -19,27 +20,31 @@ import yaml
 
 from src.common.taxonomy import ID_TO_ABBREV
 
-SOURCES = {"Graph-W": "data/interim/graph_w_train.json", "Graph-F": "data/interim/graph_f_train.json"}
+SOURCES = {
+    "Graph-W": "data/interim/graph_w_train.json",
+    "Graph-F": "data/interim/graph_f_train.json",
+}
 TRIALS = 5000
 
 
 def physical_board(source, board):
     if source == "Graph-F":
-        return re.match(r"pcb_\d+", board).group()          # pcb_8f_cc_3 -> pcb_8
-    return re.sub(r"_(Top|Bottom)\d*$", "", board)          # ML450_Top2 -> ML450
+        return re.match(r"pcb_\d+", board).group()  # pcb_8f_cc_3 -> pcb_8
+    return re.sub(r"_(Top|Bottom)\d*$", "", board)  # ML450_Top2 -> ML450
 
 
 def split_source(source, path, fraction, rng):
-    coco = json.load(open(path))
+    coco = json.loads(pathlib.Path(path).read_text())
     board_of = {im["id"]: im["board"] for im in coco["images"]}
-    groups = collections.defaultdict(collections.Counter)    # group -> class counts
-    members = collections.defaultdict(set)                   # group -> boards
+    groups = collections.defaultdict(collections.Counter)  # group -> class counts
+    members = collections.defaultdict(set)  # group -> boards
     for ann in coco["annotations"]:
         board = board_of[ann["image_id"]]
         g = physical_board(source, board)
         groups[g][ann["category_id"]] += 1
         members[g].add(board)
-    total = sum(sum(c.values()) for c in groups.values())
+    all_c = sum(groups.values(), collections.Counter())
+    total = sum(all_c.values())
 
     best = None
     for _ in range(TRIALS):
@@ -52,10 +57,11 @@ def split_source(source, path, fraction, rng):
             val.append(g)
             n += sum(groups[g].values())
         val_c = sum((groups[g] for g in val), collections.Counter())
-        all_c = sum(groups.values(), collections.Counter())
         both = [c for c in all_c if 0 < val_c[c] < all_c[c]]
         train_complete = all(val_c[c] < all_c[c] for c in all_c)
-        drift = sum(abs(val_c[c] / all_c[c] - fraction) for c in both) / max(len(both), 1)
+        drift = sum(abs(val_c[c] / all_c[c] - fraction) for c in both) / max(
+            len(both), 1
+        )
         score = (train_complete, len(both), -drift)
         if best is None or score > best[0]:
             best = (score, sorted(val))
@@ -76,21 +82,29 @@ def split_source(source, path, fraction, rng):
 
 
 def main():
-    cfg = yaml.safe_load(open("config.yml"))["data"]
+    cfg = yaml.safe_load(pathlib.Path("config.yml").read_text())["data"]
     rng = random.Random(cfg["val_seed"])
     out = {
-        "note": "Validation boards carved from the official train split, grouped by physical board.",
+        "note": (
+            "Validation boards carved from the official train split, grouped by physical board."
+        ),
         "val_fraction": cfg["val_fraction"],
         "seed": cfg["val_seed"],
-        "sources": {s: split_source(s, p, cfg["val_fraction"], rng) for s, p in SOURCES.items()},
+        "sources": {
+            s: split_source(s, p, cfg["val_fraction"], rng) for s, p in SOURCES.items()
+        },
     }
-    json.dump(out, open("data/val_split.json", "w"), indent=2)
+    pathlib.Path("data/val_split.json").write_text(json.dumps(out, indent=2))
     for s, r in out["sources"].items():
-        print(f"{s}: {len(r['val_groups'])} val groups, {len(r['val_boards'])} val boards, "
-              f"{r['val_instance_fraction']:.1%} of instances")
+        print(
+            f"{s}: {len(r['val_groups'])} val groups, {len(r['val_boards'])} val boards, "
+            f"{r['val_instance_fraction']:.1%} of instances"
+        )
         print("  class  train  val")
         for ab, (tr, va) in r["class_counts"].items():
-            print(f"  {ab:5s} {tr:6d} {va:4d}" + ("   <- not in val" if va == 0 else ""))
+            print(
+                f"  {ab:5s} {tr:6d} {va:4d}" + ("   <- not in val" if va == 0 else "")
+            )
 
 
 if __name__ == "__main__":
