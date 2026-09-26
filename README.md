@@ -151,6 +151,7 @@ python -m scripts.build_annotations        # 3. COCO annotations
 python -m scripts.make_val_split           # 4. validation boards (already committed)
 python -m scripts.build_crops              # 5. Exercise 1 crops
 python -m scripts.build_tiles              # 6. Exercise 2 tiles
+python -m scripts.check_data               #    verify all of the above (needs the full dataset)
 #                                            7. training, 8. evaluation: TBD
 ./run_classification.sh                    # 9. standalone inference, Exercise 1
 ./run_segmentation.sh                      #    standalone inference, Exercise 2
