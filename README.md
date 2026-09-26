@@ -20,7 +20,7 @@ segmentation_stats.json      M    scripts/               data fetch, annotation 
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
 inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
 run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
-run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/
+run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/, notes/
 pyproject.toml, uv.lock
 ```
 
@@ -181,7 +181,8 @@ _TBD: pretrained weights and adapted third-party code, before submission._
 - [ ] Plots and overlays use the required colors; JSON valid and consistent across ablations
 - [ ] README has full reproduction instructions, versions and parameter counts
 - [ ] External data, pretrained weights and third-party code cited
-- [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key and no dataset
+- [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key, no dataset and no `docs/notes/`
 - [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment
 
-Plan and open risks: [docs/PLAN.md](docs/PLAN.md).
+Plan and open risks: [docs/PLAN.md](docs/PLAN.md). Study notes on the concepts behind each step:
+[docs/notes/](docs/notes/README.md).
