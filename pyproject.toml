@@ -5,7 +5,7 @@ description = "CS F425 Project Assignment I - PCB component classification and i
 requires-python = ">=3.11"
 
 # Data prep, evaluation, plotting and the standalone inference scripts.
-# torch is deliberately NOT here - see [project.optional-dependencies].
+# PyTorch is an extra, see below.
 dependencies = [
     "numpy>=1.26",
     "pillow>=10.2",
@@ -19,39 +19,41 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# CPU wheels (~200 MB). Enough to build models, count parameters and run CPU
-# inference. This is what you want on a laptop.
-#     uv sync --extra torch
-torch = ["torch>=2.2", "torchvision>=0.17"]
+# PyTorch comes in two builds, picked per machine:
+#   uv sync --extra cpu     laptops, about 200 MB
+#   uv sync --extra cu130   the HPC (RTX PRO 6000 Blackwell, driver 580)
+# The default PyPI wheels bundle CUDA and pull about 6 GB, so both builds come from
+# the PyTorch indexes below instead. Blackwell needs a CUDA 12.8 or newer build;
+# cu130 is the newest the driver supports and carries the same torch version as cpu.
+cpu = ["torch>=2.7", "torchvision>=0.22"]
+cu130 = ["torch>=2.7", "torchvision>=0.22"]
 
 [dependency-groups]
 # Dataset fetch tooling; not needed to run or grade the submission.
 data = ["kaggle>=1.8.0"]
 
-# ---------------------------------------------------------------------------
-# Force CPU-only PyTorch wheels by default.
-#
-# The default PyPI wheels bundle CUDA and pull ~6 GB of nvidia-* packages. Nobody
-# on this project needs that locally: training runs on Kaggle and the HPC, whose
-# images already ship a CUDA build of torch. Pinning the CPU index here keeps a
-# fresh `uv sync` at a few hundred MB instead of ~6 GB, which matters on metered
-# connections.
-#
-# On a GPU machine, install the CUDA build directly instead of syncing this extra:
-#     uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-# ---------------------------------------------------------------------------
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
-torchvision = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu130", extra = "cu130" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu130", extra = "cu130" },
+]
 
 [tool.uv]
-# This repo is run in place (`python -m src.common.make_data_mapping` from the root),
-# not installed as a distribution, so uv should resolve dependencies without trying
-# to build the project itself.
+# The repo is run in place, not installed as a package.
 package = false
 default-groups = []
+conflicts = [[{ extra = "cpu" }, { extra = "cu130" }]]
