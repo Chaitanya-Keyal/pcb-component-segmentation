@@ -27,19 +27,15 @@ pyproject.toml, uv.lock
 ## 2. Environment
 
 ```bash
-uv sync                  # data prep, evaluation, plotting, inference
-uv sync --extra torch    # adds PyTorch (CPU wheels, about 200 MB)
+uv sync --extra cpu      # laptop: PyTorch CPU build, about 200 MB
+uv sync --extra cu130    # HPC: PyTorch CUDA 13.0 build for the RTX PRO 6000 (Blackwell)
 uv sync --group data     # adds the kaggle CLI, for scripts/fetch_data.sh
 ```
 
-`pyproject.toml` declares the dependencies and `uv.lock` pins exact versions per
-platform. PyTorch is pinned to the CPU index: the default wheels bundle CUDA and pull
-roughly 6 GB of `nvidia-*` packages that nothing here needs locally, because training
-runs on Kaggle and the HPC and both images already ship a CUDA build. On a GPU machine:
-
-```bash
-uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-```
+`pyproject.toml` declares the dependencies and `uv.lock` pins exact versions. Both extras
+resolve to the same PyTorch version (2.14.0, torchvision 0.29.0), so a checkpoint trained on
+the HPC behaves the same when evaluated on a laptop. Both builds come from the PyTorch indexes
+rather than PyPI, whose default wheels bundle CUDA and pull roughly 6 GB.
 
 _TBD: resolved versions and per-run hardware, before submission._
 
@@ -148,7 +144,7 @@ E_i = clip(1 + 0.05 * [log10(P_med) - log10(P_i)], 0.90, 1.10).
 ## 8. Reproduction
 
 ```bash
-uv sync --extra torch --group data
+uv sync --extra cu130 --group data
 ./scripts/fetch_data.sh                    # 1. data
 python -m src.common.make_data_mapping     # 2. label map
 python scripts/build_annotations.py        # 3. COCO annotations
