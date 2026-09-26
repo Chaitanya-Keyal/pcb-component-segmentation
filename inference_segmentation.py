@@ -79,7 +79,9 @@ def parse_args(argv=None):
     )
     p.add_argument("--checkpoint", default="checkpoints/best_segment.ckpt")
     p.add_argument(
-        "--images", required=True, help="folder the annotation file_name paths are relative to"
+        "--images",
+        required=True,
+        help="folder the annotation file_name paths are relative to",
     )
     p.add_argument("--annotations", required=True, help="COCO json with instance masks")
     p.add_argument("--out", default="results/segmentation")
@@ -93,7 +95,9 @@ def parse_args(argv=None):
     p.add_argument("--alpha", type=float, default=0.45, help="mask overlay opacity")
     p.add_argument("--tile", type=int, default=1024, help="tile size for large boards")
     p.add_argument("--overlap", type=int, default=256, help="tile overlap in pixels")
-    p.add_argument("--nms-iou", type=float, default=0.6, help="IoU for merging across tiles")
+    p.add_argument(
+        "--nms-iou", type=float, default=0.6, help="IoU for merging across tiles"
+    )
     p.add_argument("--no-eval", action="store_true", help="predict and visualize only")
     return p.parse_args(argv)
 

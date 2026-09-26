@@ -78,9 +78,13 @@ def parse_args(argv=None):
     )
     p.add_argument("--checkpoint", default="checkpoints/best_classification.ckpt")
     p.add_argument(
-        "--images", required=True, help="folder the annotation file_name paths are relative to"
+        "--images",
+        required=True,
+        help="folder the annotation file_name paths are relative to",
     )
-    p.add_argument("--annotations", required=True, help="COCO json with component boxes")
+    p.add_argument(
+        "--annotations", required=True, help="COCO json with component boxes"
+    )
     p.add_argument("--out", default="results/classification")
     p.add_argument(
         "--threshold",

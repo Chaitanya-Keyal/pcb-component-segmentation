@@ -14,7 +14,14 @@ import sys
 
 import yaml
 
-from src.common.viz import add_legend, draw_boxes, draw_masks, fit_image, load_image, save_image
+from src.common.viz import (
+    add_legend,
+    draw_boxes,
+    draw_masks,
+    fit_image,
+    load_image,
+    save_image,
+)
 
 INTERIM = pathlib.Path("data/interim")
 IMAGES = pathlib.Path("data/raw/graphpcb/GraphPCB")
@@ -42,7 +49,7 @@ def load_boards():
 
 
 def main():
-    vis = yaml.safe_load(open("config.yml"))["visualization"]
+    vis = yaml.safe_load(pathlib.Path("config.yml").read_text())["visualization"]
     boards = load_boards()
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or DEFAULT:
@@ -55,10 +62,19 @@ def main():
             notes.append("Unfilled = box only, no true mask")
 
         boxes = draw_boxes(
-            image, [a["bbox"] for a in anns], ids, scale=scale, thickness=vis["box_thickness"]
+            image,
+            [a["bbox"] for a in anns],
+            ids,
+            scale=scale,
+            thickness=vis["box_thickness"],
         )
         masks = draw_masks(
-            image, [a["segmentation"] for a in anns], ids, vis["overlay_alpha"], scale, outline_only
+            image,
+            [a["segmentation"] for a in anns],
+            ids,
+            vis["overlay_alpha"],
+            scale,
+            outline_only,
         )
         save_image(OUT / f"{name}_boxes.png", add_legend(boxes, ids, notes))
         save_image(OUT / f"{name}_masks.png", add_legend(masks, ids, notes))

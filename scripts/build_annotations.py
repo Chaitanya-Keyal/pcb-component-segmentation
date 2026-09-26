@@ -39,7 +39,9 @@ MIN_POLYGON_POINTS = 3
 def mask_to_polygons(mask: np.ndarray, x0: int, y0: int) -> list[list[float]]:
     """Contour polygons of a bbox-cropped mask, offset into board coordinates."""
     contours, _ = cv2.findContours(
-        np.ascontiguousarray(mask.astype(np.uint8)), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        np.ascontiguousarray(mask.astype(np.uint8)),
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE,
     )
     polygons = []
     for contour in contours:
@@ -74,7 +76,9 @@ def coco_skeleton() -> dict:
             "source_repo": "CSF425_2026_04",
         },
         "licenses": [{"id": 1, "name": "MIT (GraphPCB Kaggle release)"}],
-        "categories": [{"id": cid, "name": ab, "supercategory": nm} for cid, ab, nm, _ in TAXONOMY],
+        "categories": [
+            {"id": cid, "name": ab, "supercategory": nm} for cid, ab, nm, _ in TAXONOMY
+        ],
         "images": [],
         "annotations": [],
     }
@@ -96,7 +100,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw", default="data/raw/graphpcb", type=pathlib.Path)
     parser.add_argument("--out", default="data/interim", type=pathlib.Path)
-    parser.add_argument("--splits", default="data/official_splits.json", type=pathlib.Path)
+    parser.add_argument(
+        "--splits", default="data/official_splits.json", type=pathlib.Path
+    )
     parser.add_argument("--min-area", type=int, default=16)
     parser.add_argument(
         "--report-merges",
@@ -199,12 +205,17 @@ def main() -> None:
             )
             counts[("Graph-F", split)][instance.class_id] += 1
             areas[instance.class_id].append(instance.area)
-        print(f"  [{i:3d}/{len(masks)}] {board:24s} {len(instances):5d} instances", file=sys.stderr)
+        print(
+            f"  [{i:3d}/{len(masks)}] {board:24s} {len(instances):5d} instances",
+            file=sys.stderr,
+        )
 
     for (source, split), doc in docs.items():
         path = args.out / f"{source.lower().replace('-', '_')}_{split}.json"
         path.write_text(json.dumps(doc))
-        print(f"wrote {path}  images={len(doc['images'])} anns={len(doc['annotations'])}")
+        print(
+            f"wrote {path}  images={len(doc['images'])} anns={len(doc['annotations'])}"
+        )
 
     for split in ("train", "test"):
         merged = coco_skeleton()
@@ -215,11 +226,15 @@ def main() -> None:
                 merged["annotations"] += doc["annotations"]
         path = args.out / f"combined_{split}.json"
         path.write_text(json.dumps(merged))
-        print(f"wrote {path}  images={len(merged['images'])} anns={len(merged['annotations'])}")
+        print(
+            f"wrote {path}  images={len(merged['images'])} anns={len(merged['annotations'])}"
+        )
 
     print(f"\nbuilt in {time.time() - started:.0f}s", file=sys.stderr)
     if missing_split:
-        print(f"WARNING boards with no official split ({len(missing_split)}): {missing_split[:5]}")
+        print(
+            f"WARNING boards with no official split ({len(missing_split)}): {missing_split[:5]}"
+        )
     if unknown_colors:
         print(f"WARNING masks with unmapped colors: {unknown_colors}")
     n_ignored = sum(ignored_total.values())
@@ -231,7 +246,9 @@ def main() -> None:
     for cid, ab, _, _ in TAXONOMY:
         row = [counts[c][cid] for c in columns]
         totals[cid] = sum(row)
-        print(f"{cid:2d} {ab:4s}" + "".join(f" {n:6d}" for n in row) + f" {sum(row):7d}")
+        print(
+            f"{cid:2d} {ab:4s}" + "".join(f" {n:6d}" for n in row) + f" {sum(row):7d}"
+        )
     row = [sum(counts[c].values()) for c in columns]
     print("   ALL " + "".join(f" {n:6d}" for n in row) + f" {sum(totals.values()):7d}")
 

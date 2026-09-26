@@ -32,7 +32,9 @@ def test_classification_by_hand():
     np.testing.assert_allclose(s["precision"][:2], [1, 2 / 3])
     np.testing.assert_allclose(s["recall"][:2], [0.5, 1])
     np.testing.assert_allclose(s["f1"][:2], [2 / 3, 0.8])
-    assert s["f1_macro"] == pytest.approx((2 / 3 + 0.8) / 25)  # averaged over all 25 classes
+    assert s["f1_macro"] == pytest.approx(
+        (2 / 3 + 0.8) / 25
+    )  # averaged over all 25 classes
     assert s["f1_macro_present"] == pytest.approx((2 / 3 + 0.8) / 2)
     assert s["score"] == pytest.approx(
         0.2 * s["p_macro"] + 0.2 * s["r_macro"] + 0.6 * s["f1_macro"]
@@ -108,7 +110,9 @@ def pred(cid, seg, score):
 
 def test_perfect_segmentation():
     s = metrics.segmentation_scores(
-        metrics.coco_eval(GT, [pred(1, square(10, 10), 0.9), pred(2, square(50, 50), 0.9)])
+        metrics.coco_eval(
+            GT, [pred(1, square(10, 10), 0.9), pred(2, square(50, 50), 0.9)]
+        )
     )
     assert s["ap50"] == pytest.approx(1) and s["map"] == pytest.approx(1)
     assert s["f1_macro_present"] == pytest.approx(1)
@@ -118,17 +122,25 @@ def test_shifted_mask():
     # Shifted 2 px: overlap 80, union 120, IoU 0.667. It counts at IoU cutoffs 0.50 to 0.65
     # (4 of the 10), so class 1 gets AP50 1 and mAP 0.4.
     s = metrics.segmentation_scores(
-        metrics.coco_eval(GT, [pred(1, square(12, 10), 0.9), pred(2, square(50, 50), 0.9)])
+        metrics.coco_eval(
+            GT, [pred(1, square(12, 10), 0.9), pred(2, square(50, 50), 0.9)]
+        )
     )
     assert s["ap50_per_class"][0] == pytest.approx(1)
     assert s["map_per_class"][0] == pytest.approx(0.4)
-    assert s["map"] == pytest.approx((0.4 + 1) / 2)  # only classes with ground truth count
+    assert s["map"] == pytest.approx(
+        (0.4 + 1) / 2
+    )  # only classes with ground truth count
 
 
 def test_false_positive_and_threshold():
     ev = metrics.coco_eval(
         GT,
-        [pred(1, square(10, 10), 0.9), pred(1, square(80, 80), 0.5), pred(2, square(50, 50), 0.9)],
+        [
+            pred(1, square(10, 10), 0.9),
+            pred(1, square(80, 80), 0.5),
+            pred(2, square(50, 50), 0.9),
+        ],
     )
     # The ranked list reaches full recall before the low-score miss, so AP is untouched.
     assert metrics.segmentation_scores(ev)["ap50"] == pytest.approx(1)

@@ -12,6 +12,7 @@ group assignments near the target fraction, keep the best one by, in order:
 
 import collections
 import json
+import pathlib
 import random
 import re
 
@@ -33,7 +34,7 @@ def physical_board(source, board):
 
 
 def split_source(source, path, fraction, rng):
-    coco = json.load(open(path))
+    coco = json.loads(pathlib.Path(path).read_text())
     board_of = {im["id"]: im["board"] for im in coco["images"]}
     groups = collections.defaultdict(collections.Counter)  # group -> class counts
     members = collections.defaultdict(set)  # group -> boards
@@ -58,7 +59,9 @@ def split_source(source, path, fraction, rng):
         val_c = sum((groups[g] for g in val), collections.Counter())
         both = [c for c in all_c if 0 < val_c[c] < all_c[c]]
         train_complete = all(val_c[c] < all_c[c] for c in all_c)
-        drift = sum(abs(val_c[c] / all_c[c] - fraction) for c in both) / max(len(both), 1)
+        drift = sum(abs(val_c[c] / all_c[c] - fraction) for c in both) / max(
+            len(both), 1
+        )
         score = (train_complete, len(both), -drift)
         if best is None or score > best[0]:
             best = (score, sorted(val))
@@ -79,7 +82,7 @@ def split_source(source, path, fraction, rng):
 
 
 def main():
-    cfg = yaml.safe_load(open("config.yml"))["data"]
+    cfg = yaml.safe_load(pathlib.Path("config.yml").read_text())["data"]
     rng = random.Random(cfg["val_seed"])
     out = {
         "note": (
@@ -87,9 +90,11 @@ def main():
         ),
         "val_fraction": cfg["val_fraction"],
         "seed": cfg["val_seed"],
-        "sources": {s: split_source(s, p, cfg["val_fraction"], rng) for s, p in SOURCES.items()},
+        "sources": {
+            s: split_source(s, p, cfg["val_fraction"], rng) for s, p in SOURCES.items()
+        },
     }
-    json.dump(out, open("data/val_split.json", "w"), indent=2)
+    pathlib.Path("data/val_split.json").write_text(json.dumps(out, indent=2))
     for s, r in out["sources"].items():
         print(
             f"{s}: {len(r['val_groups'])} val groups, {len(r['val_boards'])} val boards, "
@@ -97,7 +102,9 @@ def main():
         )
         print("  class  train  val")
         for ab, (tr, va) in r["class_counts"].items():
-            print(f"  {ab:5s} {tr:6d} {va:4d}" + ("   <- not in val" if va == 0 else ""))
+            print(
+                f"  {ab:5s} {tr:6d} {va:4d}" + ("   <- not in val" if va == 0 else "")
+            )
 
 
 if __name__ == "__main__":

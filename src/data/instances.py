@@ -87,7 +87,11 @@ def graph_f_instances(
     out: list[Instance] = []
 
     for hex_color, class_id in GRAPH_F_COLOR_TO_ID.items():
-        r, g, b = int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16)
+        r, g, b = (
+            int(hex_color[1:3], 16),
+            int(hex_color[3:5], 16),
+            int(hex_color[5:7], 16),
+        )
         binary = (packed == ((r << 16) | (g << 8) | b)).astype(np.uint8)
         if not binary.any():
             continue
@@ -115,7 +119,10 @@ def graph_f_instances(
 def graph_f_unknown_colors(mask_path: str | pathlib.Path) -> set[str]:
     """Colors in a mask that the canonical map does not cover. Should be empty."""
     with Image.open(pathlib.Path(mask_path)) as im:
-        colors = {"#{:02X}{:02X}{:02X}".format(*c) for _, c in im.convert("RGB").getcolors(1 << 24)}
+        colors = {
+            "#{:02X}{:02X}{:02X}".format(*c)
+            for _, c in im.convert("RGB").getcolors(1 << 24)
+        }
     return colors - set(GRAPH_F_COLOR_TO_ID) - {GRAPH_F_BACKGROUND}
 
 
@@ -170,7 +177,9 @@ def board_size(image_or_xml: str | pathlib.Path) -> tuple[int, int]:
 
 
 def iter_masks(root: str | pathlib.Path) -> Iterator[pathlib.Path]:
-    yield from sorted(pathlib.Path(root, "GraphPCB/Graph-F/mask_dir").glob("*_mask.png"))
+    yield from sorted(
+        pathlib.Path(root, "GraphPCB/Graph-F/mask_dir").glob("*_mask.png")
+    )
 
 
 def iter_xmls(root: str | pathlib.Path) -> Iterator[pathlib.Path]:

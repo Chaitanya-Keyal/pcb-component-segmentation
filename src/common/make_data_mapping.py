@@ -30,12 +30,14 @@ def build() -> dict:
         "ignore_id": IGNORE_ID,
         "num_classes": len(TAXONOMY),
         "classes": [
-            {"id": cid, "abbrev": ab, "name": nm, "color": hx} for cid, ab, nm, hx in TAXONOMY
+            {"id": cid, "abbrev": ab, "name": nm, "color": hx}
+            for cid, ab, nm, hx in TAXONOMY
         ],
         "sources": source_maps.SOURCES,
         "label_maps": source_maps.LABEL_MAPS,
         "graph_w_designator_overrides": {
-            f"{t}|{pre}": cid for (t, pre), cid in source_maps.GRAPH_W_DESIGNATOR_OVERRIDES.items()
+            f"{t}|{pre}": cid
+            for (t, pre), cid in source_maps.GRAPH_W_DESIGNATOR_OVERRIDES.items()
         },
         "graph_w_notes": source_maps.GRAPH_W_NOTES,
         "graph_f_background_color": source_maps.GRAPH_F_BACKGROUND,

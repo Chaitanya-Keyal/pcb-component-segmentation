@@ -59,7 +59,9 @@ def classification_scores(labels, probs, threshold=0.0):
     labels = np.asarray(labels)
     pred = probs.argmax(axis=1) + 1
     kept = probs.max(axis=1) >= threshold
-    s = _prf(_count(labels[kept & (pred == labels)]), _count(pred[kept]), _count(labels))
+    s = _prf(
+        _count(labels[kept & (pred == labels)]), _count(pred[kept]), _count(labels)
+    )
     s["score"] = 0.2 * s["p_macro"] + 0.2 * s["r_macro"] + 0.6 * s["f1_macro"]
     return s
 
@@ -121,7 +123,9 @@ def segmentation_scores(ev, threshold=0.0):
 def sweep(score_at, thresholds=THRESHOLDS):
     """Macro P, R and F1 at every threshold. score_at(t) returns a scores dict."""
     rows = [score_at(t) for t in thresholds]
-    return {k: np.array([r[k] for r in rows]) for k in ("p_macro", "r_macro", "f1_macro")}
+    return {
+        k: np.array([r[k] for r in rows]) for k in ("p_macro", "r_macro", "f1_macro")
+    }
 
 
 def best_threshold(curves, thresholds=THRESHOLDS):

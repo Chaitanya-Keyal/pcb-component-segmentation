@@ -42,7 +42,10 @@ def fit_image(image, max_side):
 def rle_to_polygons(rle):
     """COCO RLE to COCO polygons, so every mask can be drawn the same way."""
     rle = dict(
-        rle, counts=rle["counts"].encode() if isinstance(rle["counts"], str) else rle["counts"]
+        rle,
+        counts=rle["counts"].encode()
+        if isinstance(rle["counts"], str)
+        else rle["counts"],
     )
     contours, _ = cv2.findContours(
         mask_utils.decode(rle), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
@@ -57,14 +60,20 @@ def _label(image, text, x, y, rgb):
     cv2.putText(image, text, (x, y - base), FONT, 0.4, (255, 255, 255), 1, cv2.LINE_AA)
 
 
-def draw_boxes(image, boxes, class_ids, scores=None, scale=1.0, thickness=2, labels=True):
+def draw_boxes(
+    image, boxes, class_ids, scores=None, scale=1.0, thickness=2, labels=True
+):
     """[x, y, w, h] boxes in class colors, optionally tagged with class and score."""
     out = image.copy()
     for i, (box, cid) in enumerate(zip(boxes, class_ids, strict=True)):
         x, y, w, h = (round(v * scale) for v in box)
         cv2.rectangle(out, (x, y), (x + w, y + h), color(cid), thickness)
         if labels:
-            text = ID_TO_ABBREV[cid] if scores is None else f"{ID_TO_ABBREV[cid]} {scores[i]:.2f}"
+            text = (
+                ID_TO_ABBREV[cid]
+                if scores is None
+                else f"{ID_TO_ABBREV[cid]} {scores[i]:.2f}"
+            )
             _label(out, text, x, y, color(cid))
     return out
 
@@ -105,6 +114,13 @@ def add_legend(image, class_ids, notes=()):
         cv2.putText(panel, text, (30, y + 12), FONT, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
     for k, note in enumerate(notes):
         cv2.putText(
-            panel, note, (8, 30 + 20 * (len(lines) + k)), FONT, 0.4, (0, 0, 0), 1, cv2.LINE_AA
+            panel,
+            note,
+            (8, 30 + 20 * (len(lines) + k)),
+            FONT,
+            0.4,
+            (0, 0, 0),
+            1,
+            cv2.LINE_AA,
         )
     return np.hstack([image, panel])

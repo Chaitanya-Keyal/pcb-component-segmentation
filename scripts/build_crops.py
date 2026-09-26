@@ -35,7 +35,9 @@ def build_split(split, size, pad):
             if not path.exists():
                 skipped += 1
                 continue
-            board = load_board(path)  # decode once per board; Graph-F PNGs take seconds each
+            board = load_board(
+                path
+            )  # decode once per board; Graph-F PNGs take seconds each
             for a in anns[im["id"]]:
                 rows["images"].append(crop_instance(board, a["bbox"], size, pad))
                 rows["labels"].append(a["category_id"])
@@ -49,7 +51,9 @@ def build_split(split, size, pad):
 
 
 def main():
-    crop = yaml.safe_load(open("config.yml"))["classification"]["crop"]
+    crop = yaml.safe_load(pathlib.Path("config.yml").read_text())["classification"][
+        "crop"
+    ]
     OUT.mkdir(parents=True, exist_ok=True)
     for split in ("train", "test"):
         arrays, skipped = build_split(split, crop["size"], crop["context_pad"])
@@ -58,7 +62,9 @@ def main():
         print(f"{split}: {len(arrays['labels'])} crops, {skipped} boards skipped")
         print(f"  per class {dict(sorted(counts.items()))}")
         if split == "train":
-            preview_grid(arrays["images"], arrays["labels"]).save(OUT / "preview_grid.png")
+            preview_grid(arrays["images"], arrays["labels"]).save(
+                OUT / "preview_grid.png"
+            )
 
 
 if __name__ == "__main__":

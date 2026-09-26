@@ -4,10 +4,10 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
 
-from src.common.taxonomy import ABBREVS, COLORS_HEX  # noqa: E402
+from src.common.taxonomy import ABBREVS, COLORS_HEX
 
 
 def _save(fig, path):
@@ -19,7 +19,11 @@ def _save(fig, path):
 def threshold_curves(thresholds, curves, chosen, path, title):
     """P(t), R(t) and F1(t) from metrics.sweep, with the chosen threshold marked."""
     fig, ax = plt.subplots(figsize=(6, 4))
-    for key, label in (("p_macro", "Precision"), ("r_macro", "Recall"), ("f1_macro", "F1")):
+    for key, label in (
+        ("p_macro", "Precision"),
+        ("r_macro", "Recall"),
+        ("f1_macro", "F1"),
+    ):
         ax.plot(thresholds, curves[key], label=label)
     ax.axvline(chosen, color="gray", linestyle="--", label=f"t* = {chosen:.2f}")
     ax.set(
@@ -36,7 +40,9 @@ def threshold_curves(thresholds, curves, chosen, path, title):
 def pr_curve(recall, precision, path, title):
     fig, ax = plt.subplots(figsize=(5, 4))
     ax.plot(recall, precision)
-    ax.set(xlabel="recall", ylabel="precision", title=title, xlim=(0, 1), ylim=(0, 1.02))
+    ax.set(
+        xlabel="recall", ylabel="precision", title=title, xlim=(0, 1), ylim=(0, 1.02)
+    )
     _save(fig, path)
 
 
@@ -52,7 +58,9 @@ def loss_curves(history, path, title):
 
 def per_class(values, path, title):
     """values: {metric name: 25 per-class values}. One row of class-colored bars per metric."""
-    fig, axes = plt.subplots(len(values), 1, figsize=(10, 2.2 * len(values)), squeeze=False)
+    fig, axes = plt.subplots(
+        len(values), 1, figsize=(10, 2.2 * len(values)), squeeze=False
+    )
     for ax, (name, v) in zip(axes[:, 0], values.items(), strict=True):
         ax.bar(ABBREVS, v, color=COLORS_HEX, edgecolor="black", linewidth=0.3)
         ax.set(ylabel=name, ylim=(0, 1.02))
