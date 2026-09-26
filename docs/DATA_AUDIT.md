@@ -174,3 +174,17 @@ using it. t* is still chosen on validation alone.
 4. Instance recovery from semantic masks is a core preprocessing step, and its quality
    caps what Exercise 2 can reach.
 5. Boards up to 8291x4968 make tiling mandatory for Exercise 2.
+
+## Scoring Graph-W test boards
+
+Graph-W's only ground truth is its boxes, so on its 10 test boards a mask prediction is
+compared against the box rectangle, and a well-outlined component loses a little for not being
+rectangular. The assignment requires the entire test split and forbids modifying test
+annotations, so:
+
+1. The reported numbers use the entire test split exactly as annotated, rectangles included.
+2. A per-source breakdown (Graph-F only, Graph-W only) is reported alongside, clearly labelled,
+   so the loss is visible and explained.
+
+Every group faces the same ground truth, so relative grading is unaffected.
+

@@ -86,17 +86,25 @@ test, and a rendered ground-truth overlay that looks right.
 
 ### Stage 3, Exercise 1, classification
 
-At least three trials, with trainable_params logged for each.
+At least three trials, with trainable_params logged for each. The candidates double as those
+trials: each is trained with the same recipe on the same crops, and validation picks the winner.
 
-| Trial | Model | Parameters | Purpose |
+| Model | Params | ImageNet top-1 | Why it is here |
 |---|---|---|---|
-| cls_a_tinycnn | PcbSegClassNet-style CNN from scratch | about 0.2 M | efficiency anchor |
-| cls_b_mnv3s | MobileNetV3-Small, ImageNet pretrained | about 1.6 M | pretrained baseline |
-| cls_c_best | winner of A/B plus imbalance handling and geometry features | - | submission candidate |
+| Small CNN from scratch | ~0.2 M | - | designed for 64 px crops; ~10x fewer params is worth +5% on E |
+| MobileNetV3-Small | 2.5 M | 67.7% | smallest pretrained option |
+| RegNetY-400MF | 4.3 M | 75.8% | best accuracy per parameter in torchvision's small models |
+| EfficientNet-B0 | 5.3 M | 77.7% | strongest candidate under ~5 M |
+
+ResNet18 is left out: 11.7 M params and 69.8%, bigger and worse than the two above. The
+pretrained models were trained on 224 px images, so they also get tried on enlarged crops.
+The third trial is the winner plus imbalance handling and the original box size as an extra
+input.
 
 Ablations, which are where the methodology marks are: loss (cross-entropy, weighted
 cross-entropy, class-balanced focal), sampler (none, sqrt inverse frequency), input size
-(32 vs 64), context padding (0.0 vs 0.15), and frozen vs fully fine-tuned backbone.
+(64 vs 128), context padding (0.0 vs 0.15), box size as an extra input, and frozen vs fully
+fine-tuned backbone.
 
 Crops are small and axis-aligned, so horizontal flip, vertical flip and 90-degree
 rotation are label-safe. The tail classes are what macro-F1 depends on.
@@ -109,11 +117,15 @@ macro-F1 and is frozen into the checkpoint.
 Can run in parallel with Stage 3 once Stage 2 lands; the two share only the evaluation
 library.
 
-| Trial | Model | Parameters | Purpose |
+| Model | Params | COCO mask AP | Why it is here |
 |---|---|---|---|
-| seg_a_maskrcnn_r50 | Mask R-CNN with ResNet50-FPN | about 44 M | strong reference |
-| seg_b_maskrcnn_mnv3 | Mask R-CNN with MobileNetV3-Large-FPN | about 19 M | mid-size |
-| seg_c_yolo_seg_n | YOLO nano segmentation | about 3.4 M | efficiency |
+| Mask R-CNN v2 (torchvision) | 46.4 M | 41.8 | +7 mask AP over the original Mask R-CNN (34.6) for 2 M more params; Graph-W mask loss is easy to switch off |
+| YOLO26s-seg / YOLO26m-seg (Ultralytics) | 10.4 / 23.6 M | 40.0 / 44.1 | YOLO26m beats Mask R-CNN v2 at half the params |
+
+Torchvision has no pretrained small-backbone Mask R-CNN, so that trial was dropped. YOLO's
+built-in training loop cannot switch off the mask loss per annotation, so for YOLO Graph-W is
+either left out or its rectangles are used as masks; validation decides. Ultralytics is
+AGPL-3.0 and gets cited. The third trial is the winning family plus its most important change.
 
 Ablations: tile size 768/1024/1280, overlap 128/256, anchor or stride tuning for very
 small components, mask head resolution, scale jitter, NMS IoU for cross-tile merging, and
@@ -126,8 +138,10 @@ visually check the stitcher before trusting any number.
 
 ### Stage 5, evaluation, plots, overlays
 
-One evaluation library used by training, test evaluation and the standalone inference
-files, so a number cannot differ between them.
+Scoring and plotting are done (`src/common/metrics.py`, `src/common/plots.py`, tested in
+`tests/`); what remains is running them on real models. One evaluation library is used by
+training, test evaluation and the standalone inference files, so a number cannot differ
+between them.
 
 - Classification: P(t), R(t), F1(t), train and validation loss, accuracy, confusion
   matrix, per-class table.
@@ -149,6 +163,12 @@ README complete with versions, hardware, parameter counts, citations and reprodu
 steps. Checkpoints in place, checklist green, archive CSF425_2026_04_Assignment-I.zip
 built by script and verified to contain no csisdl_* key and no dataset dump. One email,
 subject exactly [CSF425_2026_04_Assignment-I].
+
+### Choosing the winner
+
+Marks scale with score x efficiency, and E = 1 + 0.05 * log10(P_med / P). So a model with 10x
+the trainable parameters must score about 5% higher (relative) on validation to be worth it.
+Every candidate is trained; this rule picks the one that goes to test.
 
 ## Open risks
 
