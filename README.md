@@ -181,7 +181,7 @@ _TBD: pretrained weights and adapted third-party code, before submission._
 - [ ] Plots and overlays use the required colors; JSON valid and consistent across ablations
 - [ ] README has full reproduction instructions, versions and parameter counts
 - [ ] External data, pretrained weights and third-party code cited
-- [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key and no dataset
+- [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key, no dataset and no `docs/notes/`
 - [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment
 
 Plan and open risks: [docs/PLAN.md](docs/PLAN.md). Study notes on the concepts behind each step:
