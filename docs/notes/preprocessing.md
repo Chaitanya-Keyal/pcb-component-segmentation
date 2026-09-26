@@ -28,8 +28,7 @@
 The dataset does not contain separate component pictures. It has full board photos plus a list
 of rectangles (class, x, y, width, height) saying where each component is. A crop is just those
 pixels copied out. Graph-W gives the rectangles directly; for Graph-F we derived them from the
-mask blobs (smallest box around each blob). See img/crop_example.jpg: left is the board with
-three rectangles, right is what comes out.
+mask blobs (smallest box around each blob).
 
 We cut crops ourselves instead of downloading FPIC's ready-made ones so that every crop stays in
 the same split (train or test) as its board.
