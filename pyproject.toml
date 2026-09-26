@@ -31,6 +31,8 @@ cu130 = ["torch>=2.7", "torchvision>=0.22"]
 [dependency-groups]
 # Dataset fetch tooling; not needed to run or grade the submission.
 data = ["kaggle>=1.8.0"]
+# Tests; not needed to run or grade the submission.
+dev = ["pytest>=8"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

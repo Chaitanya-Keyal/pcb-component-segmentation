@@ -12,7 +12,7 @@ Nine files sit at the root because the assignment names them exactly (Sec. 7) an
 grader looks for them there. They are marked M.
 
 ```
-README.md                    M    src/common/            taxonomy, palette, stats, label maps
+README.md                    M    src/common/            taxonomy, palette, stats, label maps, scoring, plots
 config.yml                   M    src/data/              instance recovery from raw sources
 data_mapping.json            M    src/classification/    Exercise 1
 classification_stats.json    M    src/segmentation/      Exercise 2
@@ -21,7 +21,7 @@ inference_classification.py  M    checkpoints/           M  best_classification.
 inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
 run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
 run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/, notes/
-pyproject.toml, uv.lock
+pyproject.toml, uv.lock           tests/                 scoring checks against hand-worked answers
 ```
 
 ## 2. Environment
@@ -30,6 +30,7 @@ pyproject.toml, uv.lock
 uv sync --extra cpu      # laptop: PyTorch CPU build, about 200 MB
 uv sync --extra cu130    # HPC: PyTorch CUDA 13.0 build for the RTX PRO 6000 (Blackwell)
 uv sync --group data     # adds the kaggle CLI, for scripts/fetch_data.sh
+uv sync --group dev      # adds pytest; run the tests with: python -m pytest tests
 ```
 
 `pyproject.toml` declares the dependencies and `uv.lock` pins exact versions. Both extras
@@ -115,12 +116,22 @@ trainable parameter counts.
 
 S_cls = 0.20 * P_macro + 0.20 * R_macro + 0.60 * F1_macro
 
+Scored by `src/common/metrics.py`. A crop gets its top class when that class's probability
+reaches t, and no prediction otherwise; macro averages run over all 25 classes, with 0 for a
+class that has no predictions or no instances.
+
 ## 6. Exercise 2, instance segmentation
 
 _TBD._ Per trial: AP50, mAP@[0.50:0.95], mask F1, class-wise AP and F1, PR behaviour and
 F1(t), loss terms, and parameter counts.
 
 S_seg = 0.20 * AP50 + 0.50 * mAP@[.50:.95] + 0.30 * F1_mask
+
+AP50 and mAP come from pycocotools' mask evaluation, with the per-image detection cap raised
+from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 counts COCO's matches
+at IoU 0.5 for predictions scoring at least t. Reported on the entire test split, plus a
+per-source breakdown, since Graph-W's test ground truth is box rectangles (see
+docs/DATA_AUDIT.md).
 
 Graph-W has no ground-truth masks, so its annotations carry `has_true_mask: false` and a
 box rectangle. The default `box_only_supervision: both_mask_loss_gated` trains detection
