@@ -94,7 +94,7 @@ and QA have no test instances at all) are in [docs/DATA_AUDIT.md](docs/DATA_AUDI
 
 ```bash
 python -m src.common.make_data_mapping     # regenerate data_mapping.json
-python scripts/build_annotations.py        # raw sources to COCO instance annotations
+python -m scripts.build_annotations        # raw sources to COCO instance annotations
 ```
 
 ### Splits and the no-leakage rule
@@ -147,9 +147,12 @@ E_i = clip(1 + 0.05 * [log10(P_med) - log10(P_i)], 0.90, 1.10).
 uv sync --extra cu130 --group data
 ./scripts/fetch_data.sh                    # 1. data
 python -m src.common.make_data_mapping     # 2. label map
-python scripts/build_annotations.py        # 3. COCO annotations
-#                                            4. training, 5. evaluation: TBD
-./run_classification.sh                    # 6. standalone inference, Exercise 1
+python -m scripts.build_annotations        # 3. COCO annotations
+python -m scripts.make_val_split           # 4. validation boards (already committed)
+python -m scripts.build_crops              # 5. Exercise 1 crops
+python -m scripts.build_tiles              # 6. Exercise 2 tiles
+#                                            7. training, 8. evaluation: TBD
+./run_classification.sh                    # 9. standalone inference, Exercise 1
 ./run_segmentation.sh                      #    standalone inference, Exercise 2
 ```
 
