@@ -1,0 +1,11 @@
+# Study notes
+
+The concepts behind each part of the project, written as we built it. Not part of the
+submission: the final zip leaves docs/notes/ out.
+
+- [assignment.md](assignment.md): the two tasks, the grading metrics, how marks are computed,
+  and how the submission works
+- [data.md](data.md): where the data comes from, its formats, the label mapping, and its quirks
+- [preprocessing.md](preprocessing.md): validation split, crops, tiles, and the data checks
+- [models.md](models.md): deep learning basics, CNNs, Mask R-CNN, pretraining, model choice
+- [hpc.md](hpc.md): the cluster, its rules, Slurm, CUDA, and checkpoints

@@ -185,4 +185,4 @@ _TBD: pretrained weights and adapted third-party code, before submission._
 - [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment
 
 Plan and open risks: [docs/PLAN.md](docs/PLAN.md). Study notes on the concepts behind each step:
-[docs/notes/concepts.md](docs/notes/concepts.md).
+[docs/notes/](docs/notes/README.md).

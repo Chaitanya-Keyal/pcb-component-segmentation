@@ -1,0 +1,66 @@
+# Compute: HPC, Slurm, CUDA
+
+## uv
+
+Python package manager. `pyproject.toml` lists dependencies, `uv.lock` pins exact versions so
+anyone gets the same environment. PyTorch is pinned to CPU builds locally because the GPU build
+is about 6 GB.
+
+## The HPC (Slurm)
+
+- You log in to a **login node**. It has no GPU. Never train there.
+- You submit a **job** with `sbatch`, describing what resources you need. **Slurm** queues it and
+  runs it on a GPU node when resources free up.
+- Our limits: half of one RTX Pro 6000 (shared via **MPS**, which splits one GPU between users),
+  4 CPU cores, 80 GB RAM, one job at a time, max 2 days per job, default 30 minutes if you
+  forget `--time`.
+- `/scratch/csisdl_04` is large fast storage for data and checkpoints.
+- The account is shared by all six of us: same Linux user, same key. File permissions protect us
+  from other groups (our dirs are 700/750) but not from each other. So no personal credentials
+  live on the HPC, the GitHub deploy key is read-only, and important checkpoints get copied off.
+
+## CUDA, and why the PyTorch build matters
+
+- **CUDA** is NVIDIA's layer that lets programs run maths on the GPU. PyTorch has to be compiled
+  against a CUDA version, and that version has to support your GPU.
+- Our GPU is a **Blackwell** (RTX PRO 6000), a new architecture. Only PyTorch builds for CUDA
+  12.8 or newer know how to use it. An older build installs fine and then fails or silently runs
+  on CPU.
+- The **driver** on the machine sets the ceiling: driver 580 supports up to CUDA 13.0. We use
+  the cu130 build, which also has the same PyTorch version (2.14) as the laptop CPU build, so a
+  model behaves the same on both.
+
+## What "half a GPU" means in practice (MPS)
+
+MPS lets several jobs share one GPU. Ours is capped at:
+
+- **50% of the compute units**: training runs roughly half as fast as on a whole GPU.
+- **47 GB of GPU memory**: this limits **batch size**, the number of images processed together
+  in one step. Bigger batches train faster and more stably but need more memory. 47 GB is
+  generous for our models, so memory is not the constraint; compute and CPUs are.
+
+## Checkpoints
+
+A saved copy of the model's weights. Save regularly so a killed job can **resume**, and keep the
+**best** one by validation score so a run that later gets worse does not lose the good version.
+
+## Slurm jobs
+
+A **Slurm job** is a request to the HPC scheduler to run a script with given resources (CPUs,
+GPU share, memory, time limit) on a compute node. `srun` waits for the result; `sbatch` submits
+it to run on its own, even after you log out.
+
+## HPC rules (from the Sharanga usage policy and FAQs)
+
+- **No code on the login node**: "Codes running on login nodes will be terminated automatically."
+  Installing packages and transferring files are fine there; anything that computes goes
+  through Slurm. This is why the first dataset download died.
+- **GPU jobs: 12 hours max** by policy (Slurm itself would allow 2 days). Training must save
+  checkpoints and resume.
+- **/home**: 40 GiB, backed up daily, kept 30 days. Check with `usertools quota info`.
+- **/scratch**: unlimited but deleted 15 days after last modification, no backups.
+- CPU jobs use at least 4 cores, in multiples of 4.
+- No Docker (Apptainer instead), no GUI or X forwarding to compute nodes.
+- Acknowledgement text if HPC use is cited: "The authors gratefully acknowledge the computing
+  time provided on the high performance computing facility, Sharanga, at the Birla Institute of
+  Technology and Science - Pilani, Hyderabad Campus."
