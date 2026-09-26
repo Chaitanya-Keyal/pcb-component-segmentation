@@ -9,7 +9,7 @@ but a checkpoint. That is why the taxonomy below is duplicated.
 Usage:
     python inference_classification.py \
         --checkpoint checkpoints/best_classification.ckpt \
-        --images     <directory of test board images> \
+        --images     <folder that the annotation file_name paths are relative to> \
         --annotations <COCO json with component boxes for those boards> \
         --out        results/classification \
         [--threshold 0.5] [--device cuda] [--no-eval]
@@ -75,7 +75,7 @@ def parse_args(argv=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument("--checkpoint", default="checkpoints/best_classification.ckpt")
-    p.add_argument("--images", required=True, help="directory of test board images")
+    p.add_argument("--images", required=True, help="folder the annotation file_name paths are relative to")
     p.add_argument("--annotations", required=True, help="COCO json with component boxes")
     p.add_argument("--out", default="results/classification")
     p.add_argument("--threshold", type=float, default=None,

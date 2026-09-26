@@ -96,6 +96,5 @@ def main():
             save_image(OUT / "preview.png", preview(doc, cfg["visualization"]["overlay_alpha"]))
 
 
-
 if __name__ == "__main__":
     main()

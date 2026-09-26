@@ -16,7 +16,7 @@ README.md                    M    src/common/            taxonomy, palette, stat
 config.yml                   M    src/data/              instance recovery from raw sources
 data_mapping.json            M    src/classification/    Exercise 1
 classification_stats.json    M    src/segmentation/      Exercise 2
-segmentation_stats.json      M    scripts/               data fetch, annotation build
+segmentation_stats.json      M    scripts/               data fetch, annotations, split, crops, tiles, checks
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
 inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
 run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
@@ -76,7 +76,7 @@ the assignment; model logits are 0-indexed, converted with `to_model_index` and
 | Graph-F, from FPIC-component | 115 | 47 | color-coded semantic masks |
 
 The GraphPCB GitHub repo has only `*.pt` graph tensors; the images and annotations are
-in the Kaggle release. `./scripts/fetch_data.sh` pulls both.
+in the Kaggle release, which `uv run ./scripts/fetch_data.sh` downloads (about 6 GB).
 
 Graph-F: its 25 non-background mask colors match the FPIC-component palette exactly, and
 FPIC's abbreviations match the assignment's, so the mapping is a bijection. Instances
@@ -156,7 +156,7 @@ E_i = clip(1 + 0.05 * [log10(P_med) - log10(P_i)], 0.90, 1.10).
 
 ```bash
 uv sync --extra cu130 --group data
-./scripts/fetch_data.sh                    # 1. data
+uv run ./scripts/fetch_data.sh             # 1. data
 python -m src.common.make_data_mapping     # 2. label map
 python -m scripts.build_annotations        # 3. COCO annotations
 python -m scripts.make_val_split           # 4. validation boards (already committed)

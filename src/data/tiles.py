@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 from pycocotools import mask as mask_utils
 
+
 def grid_starts(length, tile, overlap):
     """Tile offsets along one axis; the last tile is pulled back to end at the edge."""
     if length <= tile:
@@ -44,7 +45,7 @@ class BoardMask:
     area: int          # full area, the denominator of visible_fraction
 
 
-def rasterise(ann: dict, width: int, height: int) -> BoardMask:
+def rasterise(ann, width, height):
     """Rasterise a board-level COCO annotation.
 
     Box-only annotations are filled from the bbox: their polygon has exclusive
@@ -65,13 +66,13 @@ def rasterise(ann: dict, width: int, height: int) -> BoardMask:
     return BoardMask(ann, int(x1), int(y1), mask, int(mask.sum()))
 
 
-def board_boxes(masks: list[BoardMask]) -> np.ndarray:
+def board_boxes(masks):
     """[x1, y1, x2, y2] per board mask."""
     boxes = [[m.x, m.y, m.x + m.mask.shape[1], m.y + m.mask.shape[0]] for m in masks]
     return np.array(boxes, dtype=np.int64).reshape(-1, 4)
 
 
-def encode_rle(part: np.ndarray, x: int, y: int, buffer: np.ndarray) -> dict:
+def encode_rle(part, x, y, buffer):
     """COCO RLE of `part` placed at (x, y) in a tile-sized frame.
 
     `buffer` is a reused Fortran-order uint8 tile of zeros; it is cleared again
@@ -85,15 +86,7 @@ def encode_rle(part: np.ndarray, x: int, y: int, buffer: np.ndarray) -> dict:
     return rle
 
 
-def tile_annotations(
-    masks: list[BoardMask],
-    boxes: np.ndarray,
-    x0: int,
-    y0: int,
-    tile: int,
-    min_area: int,
-    buffer: np.ndarray,
-):
+def tile_annotations(masks, boxes, x0, y0, tile, min_area, buffer):
     """Annotation fields, in tile coordinates, for every instance visible in a tile."""
     hit = np.flatnonzero((boxes[:, 0] < x0 + tile) & (boxes[:, 2] > x0)
                          & (boxes[:, 1] < y0 + tile) & (boxes[:, 3] > y0))

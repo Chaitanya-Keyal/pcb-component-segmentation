@@ -67,22 +67,13 @@ data_mapping.json, and the Graph-W class distribution over the official split is
 computed. About 323 MB was pulled locally: all annotations, all 47 Graph-W images, and 9
 Graph-F boards chosen by greedy set cover so that all 25 mask colors appear.
 
-### Stage 2, preprocessing (in progress)
+### Stage 2, preprocessing (done)
 
-Done: both sources unified into COCO instance annotations, 33,445 instances, validated
-exactly against GraphPCB's published counts.
-
-Remaining:
-
-- Classification crops: every annotated instance cut out with 0.15 context padding and
-  letterboxed to 64x64, written as shards with board and split provenance.
-- Segmentation tiles: boards cut into 1024 px tiles with 256 px overlap, instance ids
-  kept stable across tiles for stitching.
-- A board-level train/val split, frozen once and shared by both exercises.
-- Visual verification of ground-truth boxes and masks in the canonical palette.
-
-Exit criterion: loaders with a test asserting zero board overlap between train, val and
-test, and a rendered ground-truth overlay that looks right.
+Both sources unified into COCO instance annotations (33,445 instances, validated exactly
+against GraphPCB's published counts), a validation split grouped by physical board, 64x64
+crops for Exercise 1 and 1024 px tiles with 256 px overlap for Exercise 2. All of it passes
+`scripts/check_data.py` on the full dataset, and ground-truth overlays on train and test
+boards were checked by eye.
 
 ### Stage 3, Exercise 1, classification
 
@@ -178,13 +169,11 @@ Every candidate is trained; this rule picks the one that goes to test.
 | Graph-F masks are semantic, not instance | touching same-class components merge into one blob, which caps Exercise 2 | per-color connected components, validated against GraphPCB's counts; still needs visual checking |
 | Six classes exist only in Graph-F, and T has one instance, in test | macro-F1 averages over 25 classes, so the tail decides the score | Graph-F is mandatory for both exercises; tail-aware loss and sampling from the first trial |
 | CRA, V and QA have no test instances | caps macro-F1 at 22/25 for everyone before any modelling | report the 25-class metric as primary and a 22-class figure as a labelled diagnostic |
-| No local GPU | all training is remote | Kaggle (T4 x2, 30 h/week); HPC when the csisdl_04 key arrives |
+| No local GPU, one shared HPC job slot | all training is remote and queues | HPC for long runs (12 h cap per job, so runs checkpoint and resume); Kaggle (T4 x2, 30 h/week) for parallel experiments |
 | Extreme class imbalance | macro-F1 is dominated by the tail | class-balanced focal loss, sqrt inverse frequency sampling, per-class reporting from the first trial |
 | Tile-border double counting | quietly destroys AP | visually verify the stitcher on a full board before trusting metrics |
 | Large boards make inference slow | the grader reruns our scripts | keep tiled inference batched and bounded, and document expected runtime |
 
 ## Not blocking, but needed
 
-- HPC: the csisdl_04 key has not arrived. Once it does, chmod 600 csisdl_04 and
-  ssh -X -i ./csisdl_04 csisdl_04@hpc.bits-hyderabad.ac.in. The key never enters the repo.
 - GitHub usernames of the other five members, to add as collaborators.

@@ -1,8 +1,8 @@
 # Data audit
 
-Every claim here is reproducible. `python scripts/enumerate_source_labels.py` writes
+Every claim here is reproducible. `python -m scripts.enumerate_source_labels` writes
 `docs/evidence/source_labels_graph_w.json` and `docs/evidence/source_labels_graph_f.json`,
-and `python scripts/build_annotations.py` produces the instance counts.
+and `python -m scripts.build_annotations` produces the instance counts.
 
 ## Where the data is
 

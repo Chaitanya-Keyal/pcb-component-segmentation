@@ -39,7 +39,8 @@ def split_source(source, path, fraction, rng):
         g = physical_board(source, board)
         groups[g][ann["category_id"]] += 1
         members[g].add(board)
-    total = sum(sum(c.values()) for c in groups.values())
+    all_c = sum(groups.values(), collections.Counter())
+    total = sum(all_c.values())
 
     best = None
     for _ in range(TRIALS):
@@ -52,7 +53,6 @@ def split_source(source, path, fraction, rng):
             val.append(g)
             n += sum(groups[g].values())
         val_c = sum((groups[g] for g in val), collections.Counter())
-        all_c = sum(groups.values(), collections.Counter())
         both = [c for c in all_c if 0 < val_c[c] < all_c[c]]
         train_complete = all(val_c[c] < all_c[c] for c in all_c)
         drift = sum(abs(val_c[c] / all_c[c] - fraction) for c in both) / max(len(both), 1)
