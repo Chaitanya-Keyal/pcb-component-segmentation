@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
 """Enumerate the raw label vocabulary of each GraphPCB source.
 
-    python scripts/enumerate_source_labels.py --raw data/raw/graphpcb --out docs/evidence
+    python -m scripts.enumerate_source_labels --raw data/raw/graphpcb --out docs/evidence
 
 Graph-W's vocabulary is a set of type strings taken from VOC object names.
 Graph-F's is a set of RGB colors, since its masks encode class by color.
@@ -19,9 +18,7 @@ import xml.etree.ElementTree as ET
 
 from PIL import Image
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-
-from src.data.instances import split_object_name  # noqa: E402
+from src.data.instances import split_object_name
 
 Image.MAX_IMAGE_PIXELS = None
 

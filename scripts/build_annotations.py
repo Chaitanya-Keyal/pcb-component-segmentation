@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
 """Build COCO instance annotations for both GraphPCB sources.
 
-    python scripts/build_annotations.py --raw data/raw/graphpcb --out data/interim
+    python -m scripts.build_annotations --raw data/raw/graphpcb --out data/interim
 
 Writes one COCO file per (source, split) plus a combined file per split, using
 canonical class ids 1-25. Each annotation carries has_true_mask: True for
@@ -24,10 +23,8 @@ import time
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-
-from src.common.taxonomy import ID_TO_ABBREV, TAXONOMY  # noqa: E402
-from src.data.instances import (  # noqa: E402
+from src.common.taxonomy import ID_TO_ABBREV, TAXONOMY
+from src.data.instances import (
     board_size,
     graph_f_instances,
     graph_f_unknown_colors,

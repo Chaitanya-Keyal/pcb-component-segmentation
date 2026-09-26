@@ -1,0 +1,247 @@
+{
+  "note": "Validation boards carved from the official train split, grouped by physical board.",
+  "val_fraction": 0.2,
+  "seed": 7,
+  "sources": {
+    "Graph-W": {
+      "val_groups": [
+        "ML450",
+        "RPI3B",
+        "STK644",
+        "Spartan6",
+        "Spartan6Redux",
+        "XLVDSproSupply",
+        "Zedboard"
+      ],
+      "val_boards": [
+        "ML450_Bottom1",
+        "ML450_Bottom2",
+        "ML450_Top2",
+        "RPI3B_Bottom",
+        "STK644",
+        "Spartan6Redux_Bottom",
+        "Spartan6_Bottom",
+        "Spartan6_Top",
+        "XLVDSproSupply_Bottom1",
+        "XLVDSproSupply_Bottom2",
+        "Zedboard"
+      ],
+      "val_instance_fraction": 0.223,
+      "class_counts": {
+        "R": [
+          1285,
+          195
+        ],
+        "C": [
+          1387,
+          596
+        ],
+        "U": [
+          166,
+          31
+        ],
+        "Q": [
+          35,
+          8
+        ],
+        "J": [
+          305,
+          76
+        ],
+        "L": [
+          38,
+          9
+        ],
+        "D": [
+          51,
+          2
+        ],
+        "RN": [
+          44,
+          9
+        ],
+        "TP": [
+          146,
+          57
+        ],
+        "IC": [
+          39,
+          11
+        ],
+        "P": [
+          60,
+          28
+        ],
+        "BTN": [
+          49,
+          20
+        ],
+        "FB": [
+          19,
+          3
+        ],
+        "SW": [
+          32,
+          12
+        ],
+        "F": [
+          1,
+          1
+        ],
+        "LED": [
+          131,
+          27
+        ],
+        "S": [
+          2,
+          0
+        ],
+        "JP": [
+          76,
+          23
+        ]
+      }
+    },
+    "Graph-F": {
+      "val_groups": [
+        "pcb_100",
+        "pcb_105",
+        "pcb_107",
+        "pcb_11",
+        "pcb_14",
+        "pcb_21",
+        "pcb_32",
+        "pcb_37",
+        "pcb_44",
+        "pcb_70",
+        "pcb_83",
+        "pcb_88",
+        "pcb_90",
+        "pcb_92",
+        "pcb_99"
+      ],
+      "val_boards": [
+        "pcb_100f_cc_34",
+        "pcb_105f_cc_33",
+        "pcb_107b_cc_34",
+        "pcb_11f_cc_11",
+        "pcb_14b_cc_11",
+        "pcb_14f_cc_11",
+        "pcb_21f_cc_12",
+        "pcb_32b_cc_12",
+        "pcb_37f_cc_11",
+        "pcb_44f_cc_16",
+        "pcb_70f_cc_32",
+        "pcb_83f_cc_34",
+        "pcb_88b_cc_34",
+        "pcb_90f_cc_34",
+        "pcb_92b_cc_33",
+        "pcb_92f_cc_33",
+        "pcb_99f_cc_35"
+      ],
+      "val_instance_fraction": 0.208,
+      "class_counts": {
+        "R": [
+          7115,
+          1998
+        ],
+        "C": [
+          6044,
+          1758
+        ],
+        "U": [
+          630,
+          158
+        ],
+        "Q": [
+          616,
+          152
+        ],
+        "J": [
+          543,
+          89
+        ],
+        "L": [
+          489,
+          148
+        ],
+        "RA": [
+          404,
+          29
+        ],
+        "D": [
+          339,
+          82
+        ],
+        "RN": [
+          302,
+          37
+        ],
+        "TP": [
+          247,
+          25
+        ],
+        "IC": [
+          228,
+          43
+        ],
+        "P": [
+          182,
+          68
+        ],
+        "CR": [
+          197,
+          27
+        ],
+        "M": [
+          9,
+          5
+        ],
+        "BTN": [
+          72,
+          0
+        ],
+        "FB": [
+          69,
+          32
+        ],
+        "CRA": [
+          54,
+          0
+        ],
+        "SW": [
+          46,
+          3
+        ],
+        "T": [
+          40,
+          9
+        ],
+        "F": [
+          42,
+          14
+        ],
+        "V": [
+          41,
+          0
+        ],
+        "LED": [
+          42,
+          2
+        ],
+        "S": [
+          35,
+          1
+        ],
+        "QA": [
+          36,
+          1
+        ],
+        "JP": [
+          118,
+          26
+        ]
+      }
+    }
+  }
+}
