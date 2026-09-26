@@ -84,7 +84,7 @@ def scan_graph_f(root: pathlib.Path) -> dict:
         "colors": [
             {
                 "rgb": list(color),
-                "hex": "#%02X%02X%02X" % color,
+                "hex": "#{:02X}{:02X}{:02X}".format(*color),
                 "pixels": n,
                 "boards": len(boards_per_color[color]),
             }

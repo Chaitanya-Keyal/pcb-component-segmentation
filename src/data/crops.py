@@ -66,7 +66,9 @@ def preview_grid(images, labels, per_class=8, seed=0):
     classes = np.unique(labels)
     tile, gap, label_w = images.shape[1] * 2, 4, 64
 
-    grid = Image.new("RGB", (label_w + per_class * (tile + gap), len(classes) * (tile + gap)), "white")
+    grid = Image.new(
+        "RGB", (label_w + per_class * (tile + gap), len(classes) * (tile + gap)), "white"
+    )
     draw = ImageDraw.Draw(grid)
     for row, cid in enumerate(classes):
         idx = np.flatnonzero(labels == cid)

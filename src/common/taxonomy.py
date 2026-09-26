@@ -5,6 +5,7 @@ the assignment; model outputs are 0-indexed, so index i is class i + 1.
 """
 
 # (class_id, abbreviation, name, hex color), from the assignment table.
+# fmt: off
 TAXONOMY = [
     (1,  "R",   "Resistor",              "#E53935"),
     (2,  "C",   "Capacitor",             "#1E88E5"),
@@ -32,6 +33,7 @@ TAXONOMY = [
     (24, "QA",  "QA",                    "#C2185B"),
     (25, "JP",  "Jumper Link",           "#F9A825"),
 ]
+# fmt: on
 
 NUM_CLASSES = len(TAXONOMY)
 IGNORE_ID = 255

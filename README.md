@@ -30,13 +30,19 @@ pyproject.toml, uv.lock           tests/                 scoring checks against 
 uv sync --extra cpu      # laptop: PyTorch CPU build, about 200 MB
 uv sync --extra cu130    # HPC: PyTorch CUDA 13.0 build for the RTX PRO 6000 (Blackwell)
 uv sync --group data     # adds the kaggle CLI, for scripts/fetch_data.sh
-uv sync --group dev      # adds pytest; run the tests with: python -m pytest tests
+uv sync --group dev      # adds pytest and ruff (see below)
 ```
 
 `pyproject.toml` declares the dependencies and `uv.lock` pins exact versions. Both extras
 resolve to the same PyTorch version (2.14.0, torchvision 0.29.0), so a checkpoint trained on
 the HPC behaves the same when evaluated on a laptop. Both builds come from the PyTorch indexes
 rather than PyPI, whose default wheels bundle CUDA and pull roughly 6 GB.
+
+Code is linted and formatted with ruff (settings in `pyproject.toml`); before a PR:
+
+```bash
+uv run ruff format . && uv run ruff check . && uv run python -m pytest tests
+```
 
 _TBD: resolved versions and per-run hardware, before submission._
 

@@ -55,7 +55,8 @@ def main():
         arrays, skipped = build_split(split, crop["size"], crop["context_pad"])
         save_crops(OUT / f"crops_{split}.npz", arrays)
         counts = collections.Counter(arrays["labels"].tolist())
-        print(f"{split}: {len(arrays['labels'])} crops, {skipped} boards skipped, per class {dict(sorted(counts.items()))}")
+        print(f"{split}: {len(arrays['labels'])} crops, {skipped} boards skipped")
+        print(f"  per class {dict(sorted(counts.items()))}")
         if split == "train":
             preview_grid(arrays["images"], arrays["labels"]).save(OUT / "preview_grid.png")
 

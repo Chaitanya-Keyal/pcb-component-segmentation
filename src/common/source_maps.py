@@ -18,7 +18,6 @@ type-level default. The judgement calls are listed in GRAPH_W_NOTES.
 from __future__ import annotations
 
 import re
-from typing import Dict, Tuple
 
 from src.common.taxonomy import ABBREV_TO_ID, IGNORE_ID
 
@@ -46,14 +45,17 @@ SOURCES = {
         "name": "FPIC-component",
         "role": "Canonical label taxonomy; source behind Graph-F.",
         "url": "https://datasetninja.com/fpic-component",
-        "palette_source": "https://github.com/dataset-ninja/fpic-component, stats/classes_treemap.json",
+        "palette_source": (
+            "https://github.com/dataset-ninja/fpic-component, stats/classes_treemap.json"
+        ),
         "annotation_format": "color-coded semantic mask PNG, 25 classes plus black background",
         "observed": "162 boards, 25 non-background colors, sizes 2266x3210 to 8291x4968",
     },
 }
 
 # Graph-F mask color to canonical class id.
-GRAPH_F_COLOR_TO_ABBREV: Dict[str, str] = {
+# fmt: off
+GRAPH_F_COLOR_TO_ABBREV: dict[str, str] = {
     "#8F2323": "BTN", "#FFFF00": "C",   "#DCB9ED": "CR",  "#8F6A23": "CRA",
     "#6AFF00": "D",   "#737373": "F",   "#23628F": "FB",  "#B9D7ED": "IC",
     "#FF7F00": "J",   "#FFFAC8": "JP",  "#BFFF00": "L",   "#F58230": "LED",
@@ -62,16 +64,18 @@ GRAPH_F_COLOR_TO_ABBREV: Dict[str, str] = {
     "#6B238F": "SW",  "#4F8F23": "T",   "#EDB9B9": "TP",  "#00EAFF": "U",
     "#CCCCCC": "V",
 }
+# fmt: on
 GRAPH_F_BACKGROUND = "#000000"
 
-GRAPH_F_COLOR_TO_ID: Dict[str, int] = {
+GRAPH_F_COLOR_TO_ID: dict[str, int] = {
     hx: ABBREV_TO_ID[ab] for hx, ab in GRAPH_F_COLOR_TO_ABBREV.items()
 }
 
 _I = IGNORE_ID
 
 # Graph-W type to canonical class id. IGNORE_ID means the type has no canonical class.
-GRAPH_W_TYPE_TO_ID: Dict[str, int] = {
+# fmt: off
+GRAPH_W_TYPE_TO_ID: dict[str, int] = {
     "resistor":               ABBREV_TO_ID["R"],
     "capacitor":              ABBREV_TO_ID["C"],
     "electrolytic capacitor": ABBREV_TO_ID["C"],
@@ -112,9 +116,11 @@ GRAPH_W_TYPE_TO_ID: Dict[str, int] = {
     "battery":        _I,
     "buzzer":         _I,
 }
+# fmt: on
 
 # (type, uppercase designator prefix) -> class id. Checked before the type default.
-GRAPH_W_DESIGNATOR_OVERRIDES: Dict[Tuple[str, str], int] = {
+# fmt: off
+GRAPH_W_DESIGNATOR_OVERRIDES: dict[tuple[str, str], int] = {
     ("ic", "IC"):        ABBREV_TO_ID["IC"],
     ("ic", "U"):         ABBREV_TO_ID["U"],
     ("ic", "FPGA"):      ABBREV_TO_ID["U"],
@@ -132,6 +138,7 @@ GRAPH_W_DESIGNATOR_OVERRIDES: Dict[Tuple[str, str], int] = {
     ("jumper", "J"):     ABBREV_TO_ID["JP"],
     ("jumper", "P"):     ABBREV_TO_ID["P"],
 }
+# fmt: on
 
 GRAPH_W_NOTES = {
     "no_masks": (
@@ -164,7 +171,7 @@ GRAPH_W_NOTES = {
     ),
 }
 
-LABEL_MAPS: Dict[str, Dict[str, int]] = {
+LABEL_MAPS: dict[str, dict[str, int]] = {
     "fpic_component": GRAPH_F_COLOR_TO_ID,
     "wacv2019_pcb": GRAPH_W_TYPE_TO_ID,
 }

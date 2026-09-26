@@ -19,21 +19,24 @@ import yaml
 
 from src.common.taxonomy import ID_TO_ABBREV
 
-SOURCES = {"Graph-W": "data/interim/graph_w_train.json", "Graph-F": "data/interim/graph_f_train.json"}
+SOURCES = {
+    "Graph-W": "data/interim/graph_w_train.json",
+    "Graph-F": "data/interim/graph_f_train.json",
+}
 TRIALS = 5000
 
 
 def physical_board(source, board):
     if source == "Graph-F":
-        return re.match(r"pcb_\d+", board).group()          # pcb_8f_cc_3 -> pcb_8
-    return re.sub(r"_(Top|Bottom)\d*$", "", board)          # ML450_Top2 -> ML450
+        return re.match(r"pcb_\d+", board).group()  # pcb_8f_cc_3 -> pcb_8
+    return re.sub(r"_(Top|Bottom)\d*$", "", board)  # ML450_Top2 -> ML450
 
 
 def split_source(source, path, fraction, rng):
     coco = json.load(open(path))
     board_of = {im["id"]: im["board"] for im in coco["images"]}
-    groups = collections.defaultdict(collections.Counter)    # group -> class counts
-    members = collections.defaultdict(set)                   # group -> boards
+    groups = collections.defaultdict(collections.Counter)  # group -> class counts
+    members = collections.defaultdict(set)  # group -> boards
     for ann in coco["annotations"]:
         board = board_of[ann["image_id"]]
         g = physical_board(source, board)
@@ -79,15 +82,19 @@ def main():
     cfg = yaml.safe_load(open("config.yml"))["data"]
     rng = random.Random(cfg["val_seed"])
     out = {
-        "note": "Validation boards carved from the official train split, grouped by physical board.",
+        "note": (
+            "Validation boards carved from the official train split, grouped by physical board."
+        ),
         "val_fraction": cfg["val_fraction"],
         "seed": cfg["val_seed"],
         "sources": {s: split_source(s, p, cfg["val_fraction"], rng) for s, p in SOURCES.items()},
     }
     json.dump(out, open("data/val_split.json", "w"), indent=2)
     for s, r in out["sources"].items():
-        print(f"{s}: {len(r['val_groups'])} val groups, {len(r['val_boards'])} val boards, "
-              f"{r['val_instance_fraction']:.1%} of instances")
+        print(
+            f"{s}: {len(r['val_groups'])} val groups, {len(r['val_boards'])} val boards, "
+            f"{r['val_instance_fraction']:.1%} of instances"
+        )
         print("  class  train  val")
         for ab, (tr, va) in r["class_counts"].items():
             print(f"  {ab:5s} {tr:6d} {va:4d}" + ("   <- not in val" if va == 0 else ""))

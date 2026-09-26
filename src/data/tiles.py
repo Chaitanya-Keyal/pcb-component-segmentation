@@ -20,9 +20,11 @@ def grid_starts(length, tile, overlap):
 
 def tile_grid(width, height, tile, overlap):
     """(x0, y0) of every tile covering a board, row by row."""
-    return [(x0, y0)
-            for y0 in grid_starts(height, tile, overlap)
-            for x0 in grid_starts(width, tile, overlap)]
+    return [
+        (x0, y0)
+        for y0 in grid_starts(height, tile, overlap)
+        for x0 in grid_starts(width, tile, overlap)
+    ]
 
 
 def cut_tile(image, x0, y0, tile):
@@ -41,8 +43,8 @@ class BoardMask:
     ann: dict
     x: int
     y: int
-    mask: np.ndarray   # bool, (h, w)
-    area: int          # full area, the denominator of visible_fraction
+    mask: np.ndarray  # bool, (h, w)
+    area: int  # full area, the denominator of visible_fraction
 
 
 def rasterise(ann, width, height):
@@ -88,8 +90,12 @@ def encode_rle(part, x, y, buffer):
 
 def tile_annotations(masks, boxes, x0, y0, tile, min_area, buffer):
     """Annotation fields, in tile coordinates, for every instance visible in a tile."""
-    hit = np.flatnonzero((boxes[:, 0] < x0 + tile) & (boxes[:, 2] > x0)
-                         & (boxes[:, 1] < y0 + tile) & (boxes[:, 3] > y0))
+    hit = np.flatnonzero(
+        (boxes[:, 0] < x0 + tile)
+        & (boxes[:, 2] > x0)
+        & (boxes[:, 1] < y0 + tile)
+        & (boxes[:, 3] > y0)
+    )
     for i in hit:
         bm = masks[i]
         ix1, iy1 = max(bm.x, x0), max(bm.y, y0)
@@ -103,8 +109,12 @@ def tile_annotations(masks, boxes, x0, y0, tile, min_area, buffer):
         x, y = ix1 - x0, iy1 - y0
         yield {
             "category_id": bm.ann["category_id"],
-            "bbox": [x + int(cols[0]), y + int(rows[0]),
-                     int(cols[-1] - cols[0] + 1), int(rows[-1] - rows[0] + 1)],
+            "bbox": [
+                x + int(cols[0]),
+                y + int(rows[0]),
+                int(cols[-1] - cols[0] + 1),
+                int(rows[-1] - rows[0] + 1),
+            ],
             "area": area,
             "iscrowd": 0,
             "segmentation": encode_rle(part, x, y, buffer),

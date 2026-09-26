@@ -14,7 +14,7 @@ import dataclasses
 import pathlib
 import re
 import xml.etree.ElementTree as ET
-from typing import Iterator, List
+from collections.abc import Iterator
 
 import cv2
 import numpy as np
@@ -47,10 +47,10 @@ class Instance:
     """One component instance, in its board's pixel coordinates."""
 
     class_id: int
-    bbox: tuple[int, int, int, int]   # x, y, w, h
-    area: int                         # mask area, or box area when has_true_mask is False
+    bbox: tuple[int, int, int, int]  # x, y, w, h
+    area: int  # mask area, or box area when has_true_mask is False
     has_true_mask: bool
-    mask: np.ndarray | None = None    # bool array cropped to bbox
+    mask: np.ndarray | None = None  # bool array cropped to bbox
     source: str = ""
     board: str = ""
 
@@ -67,7 +67,7 @@ def graph_f_instances(
     mask_path: str | pathlib.Path,
     min_area: int = 16,
     connectivity: int = 8,
-) -> List[Instance]:
+) -> list[Instance]:
     """Split a color-coded semantic mask into instances.
 
     One connected component of one class color becomes one instance. Two
@@ -84,14 +84,16 @@ def graph_f_instances(
         | (rgb[:, :, 1].astype(np.uint32) << 8)
         | rgb[:, :, 2]
     )
-    out: List[Instance] = []
+    out: list[Instance] = []
 
     for hex_color, class_id in GRAPH_F_COLOR_TO_ID.items():
         r, g, b = int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16)
         binary = (packed == ((r << 16) | (g << 8) | b)).astype(np.uint8)
         if not binary.any():
             continue
-        count, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=connectivity)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(
+            binary, connectivity=connectivity
+        )
         for i in range(1, count):  # label 0 is background
             x, y, w, h, area = (int(v) for v in stats[i])
             if area < min_area:
@@ -113,18 +115,18 @@ def graph_f_instances(
 def graph_f_unknown_colors(mask_path: str | pathlib.Path) -> set[str]:
     """Colors in a mask that the canonical map does not cover. Should be empty."""
     with Image.open(pathlib.Path(mask_path)) as im:
-        colors = {"#%02X%02X%02X" % c for _, c in (im.convert("RGB").getcolors(1 << 24) or [])}
+        colors = {"#{:02X}{:02X}{:02X}".format(*c) for _, c in im.convert("RGB").getcolors(1 << 24)}
     return colors - set(GRAPH_F_COLOR_TO_ID) - {GRAPH_F_BACKGROUND}
 
 
-def graph_w_instances(xml_path: str | pathlib.Path) -> tuple[List[Instance], dict]:
+def graph_w_instances(xml_path: str | pathlib.Path) -> tuple[list[Instance], dict]:
     """Parse one Graph-W VOC file into (kept instances, ignored counts by type)."""
     path = pathlib.Path(xml_path)
     root = ET.parse(path).getroot()
     size = root.find("size")
     width, height = int(size.findtext("width")), int(size.findtext("height"))
 
-    out: List[Instance] = []
+    out: list[Instance] = []
     ignored: dict[str, int] = {}
     for obj in root.iter("object"):
         type_name, designator = split_object_name(obj.findtext("name", ""))

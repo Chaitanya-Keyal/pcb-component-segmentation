@@ -31,8 +31,8 @@ cu130 = ["torch>=2.7", "torchvision>=0.22"]
 [dependency-groups]
 # Dataset fetch tooling; not needed to run or grade the submission.
 data = ["kaggle>=1.8.0"]
-# Tests; not needed to run or grade the submission.
-dev = ["pytest>=8"]
+# Tests, lint and formatting; not needed to run or grade the submission.
+dev = ["pytest>=8", "ruff>=0.6"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -59,3 +59,11 @@ torchvision = [
 package = false
 default-groups = []
 conflicts = [[{ extra = "cpu" }, { extra = "cu130" }]]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, pyupgrade, bugbear
+select = ["E", "W", "F", "I", "UP", "B"]

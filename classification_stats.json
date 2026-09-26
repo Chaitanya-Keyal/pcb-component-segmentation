@@ -10,7 +10,7 @@
     "trainable_params": "parameters with requires_grad=True; this is P_i in the efficiency term",
     "train_loss": "per-epoch mean training loss",
     "val_loss": "per-epoch mean validation loss",
-    "val_metrics": "metrics on the held-out validation split, used for model and threshold selection",
+    "val_metrics": "metrics on the validation split, used for model and threshold selection",
     "test_metrics": "metrics on the official test partition, computed once after freezing",
     "threshold": "t*, selected on validation and frozen before test evaluation",
     "data_ratio": "r_i = N_distinct_train_data_used / N_official_train",

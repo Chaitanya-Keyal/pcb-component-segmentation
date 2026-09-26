@@ -1,6 +1,6 @@
 """Scoring checks against answers worked out by hand.
 
-    python -m pytest tests
+python -m pytest tests
 """
 
 import numpy as np
@@ -15,7 +15,7 @@ from src.common.taxonomy import NUM_CLASSES, TAXONOMY
 def probs_for(top_classes, top_probs):
     """One row per crop: the given probability on the given class, the rest spread evenly."""
     rows = np.full((len(top_classes), NUM_CLASSES), 0.0)
-    for row, cid, p in zip(rows, top_classes, top_probs):
+    for row, cid, p in zip(rows, top_classes, top_probs, strict=True):
         row[:] = (1 - p) / (NUM_CLASSES - 1)
         row[cid - 1] = p
     return rows
@@ -32,9 +32,11 @@ def test_classification_by_hand():
     np.testing.assert_allclose(s["precision"][:2], [1, 2 / 3])
     np.testing.assert_allclose(s["recall"][:2], [0.5, 1])
     np.testing.assert_allclose(s["f1"][:2], [2 / 3, 0.8])
-    assert s["f1_macro"] == pytest.approx((2 / 3 + 0.8) / 25)   # averaged over all 25 classes
+    assert s["f1_macro"] == pytest.approx((2 / 3 + 0.8) / 25)  # averaged over all 25 classes
     assert s["f1_macro_present"] == pytest.approx((2 / 3 + 0.8) / 2)
-    assert s["score"] == pytest.approx(0.2 * s["p_macro"] + 0.2 * s["r_macro"] + 0.6 * s["f1_macro"])
+    assert s["score"] == pytest.approx(
+        0.2 * s["p_macro"] + 0.2 * s["r_macro"] + 0.6 * s["f1_macro"]
+    )
 
 
 def test_threshold_abstains():
@@ -57,7 +59,8 @@ def test_matches_sklearn():
     probs = rng.dirichlet(np.ones(NUM_CLASSES), 500)
     s = metrics.classification_scores(labels, probs)
     p, r, f1, _ = precision_recall_fscore_support(
-        labels, probs.argmax(1) + 1, labels=range(1, NUM_CLASSES + 1), zero_division=0)
+        labels, probs.argmax(1) + 1, labels=range(1, NUM_CLASSES + 1), zero_division=0
+    )
     np.testing.assert_allclose([s["precision"], s["recall"], s["f1"]], [p, r, f1])
 
 
@@ -77,10 +80,24 @@ GT = {
     "images": [{"id": 1, "width": 100, "height": 100}],
     "categories": [{"id": cid, "name": ab} for cid, ab, _, _ in TAXONOMY],
     "annotations": [
-        {"id": 1, "image_id": 1, "category_id": 1, "segmentation": square(10, 10),
-         "area": 100, "bbox": [10, 10, 10, 10], "iscrowd": 0},
-        {"id": 2, "image_id": 1, "category_id": 2, "segmentation": square(50, 50),
-         "area": 100, "bbox": [50, 50, 10, 10], "iscrowd": 0},
+        {
+            "id": 1,
+            "image_id": 1,
+            "category_id": 1,
+            "segmentation": square(10, 10),
+            "area": 100,
+            "bbox": [10, 10, 10, 10],
+            "iscrowd": 0,
+        },
+        {
+            "id": 2,
+            "image_id": 1,
+            "category_id": 2,
+            "segmentation": square(50, 50),
+            "area": 100,
+            "bbox": [50, 50, 10, 10],
+            "iscrowd": 0,
+        },
     ],
 }
 
@@ -90,8 +107,9 @@ def pred(cid, seg, score):
 
 
 def test_perfect_segmentation():
-    s = metrics.segmentation_scores(metrics.coco_eval(GT, [pred(1, square(10, 10), 0.9),
-                                                           pred(2, square(50, 50), 0.9)]))
+    s = metrics.segmentation_scores(
+        metrics.coco_eval(GT, [pred(1, square(10, 10), 0.9), pred(2, square(50, 50), 0.9)])
+    )
     assert s["ap50"] == pytest.approx(1) and s["map"] == pytest.approx(1)
     assert s["f1_macro_present"] == pytest.approx(1)
 
@@ -99,16 +117,19 @@ def test_perfect_segmentation():
 def test_shifted_mask():
     # Shifted 2 px: overlap 80, union 120, IoU 0.667. It counts at IoU cutoffs 0.50 to 0.65
     # (4 of the 10), so class 1 gets AP50 1 and mAP 0.4.
-    s = metrics.segmentation_scores(metrics.coco_eval(GT, [pred(1, square(12, 10), 0.9),
-                                                           pred(2, square(50, 50), 0.9)]))
+    s = metrics.segmentation_scores(
+        metrics.coco_eval(GT, [pred(1, square(12, 10), 0.9), pred(2, square(50, 50), 0.9)])
+    )
     assert s["ap50_per_class"][0] == pytest.approx(1)
     assert s["map_per_class"][0] == pytest.approx(0.4)
-    assert s["map"] == pytest.approx((0.4 + 1) / 2)   # only classes with ground truth count
+    assert s["map"] == pytest.approx((0.4 + 1) / 2)  # only classes with ground truth count
 
 
 def test_false_positive_and_threshold():
-    ev = metrics.coco_eval(GT, [pred(1, square(10, 10), 0.9), pred(1, square(80, 80), 0.5),
-                                pred(2, square(50, 50), 0.9)])
+    ev = metrics.coco_eval(
+        GT,
+        [pred(1, square(10, 10), 0.9), pred(1, square(80, 80), 0.5), pred(2, square(50, 50), 0.9)],
+    )
     # The ranked list reaches full recall before the low-score miss, so AP is untouched.
     assert metrics.segmentation_scores(ev)["ap50"] == pytest.approx(1)
     # Mask F1 is not: at t = 0, class 1 has P 0.5, R 1, F1 0.667; above 0.5 the miss is dropped.

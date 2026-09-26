@@ -28,6 +28,7 @@ import pathlib
 import sys
 
 # Canonical 25-class taxonomy and palette, from the assignment.
+# fmt: off
 TAXONOMY = [
     (1,  "R",   "Resistor",             "#E53935"),
     (2,  "C",   "Capacitor",            "#1E88E5"),
@@ -55,6 +56,7 @@ TAXONOMY = [
     (24, "QA",  "QA",                   "#C2185B"),
     (25, "JP",  "Jumper Link",          "#F9A825"),
 ]
+# fmt: on
 NUM_CLASSES = len(TAXONOMY)
 ID_TO_ABBREV = {cid: ab for cid, ab, _, _ in TAXONOMY}
 ID_TO_HEX = {cid: hx for cid, _, _, hx in TAXONOMY}
@@ -75,11 +77,17 @@ def parse_args(argv=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument("--checkpoint", default="checkpoints/best_classification.ckpt")
-    p.add_argument("--images", required=True, help="folder the annotation file_name paths are relative to")
+    p.add_argument(
+        "--images", required=True, help="folder the annotation file_name paths are relative to"
+    )
     p.add_argument("--annotations", required=True, help="COCO json with component boxes")
     p.add_argument("--out", default="results/classification")
-    p.add_argument("--threshold", type=float, default=None,
-                   help="confidence t*; defaults to the value frozen in the checkpoint")
+    p.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="confidence t*; defaults to the value frozen in the checkpoint",
+    )
     p.add_argument("--device", default="cuda")
     p.add_argument("--batch-size", type=int, default=256)
     p.add_argument("--no-eval", action="store_true", help="predict and visualize only")

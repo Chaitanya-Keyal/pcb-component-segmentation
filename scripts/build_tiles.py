@@ -43,9 +43,13 @@ def preview(doc, alpha):
     entry = doc["images"][busiest - 1]
     anns = [a for a in doc["annotations"] if a["image_id"] == busiest]
     image = cv2.cvtColor(cv2.imread(str(OUT / "train" / entry["file_name"])), cv2.COLOR_BGR2RGB)
-    return draw_masks(image, [rle_to_polygons(a["segmentation"]) for a in anns],
-                      [a["category_id"] for a in anns], alpha,
-                      outline_only=[not a["has_true_mask"] for a in anns])
+    return draw_masks(
+        image,
+        [rle_to_polygons(a["segmentation"]) for a in anns],
+        [a["category_id"] for a in anns],
+        alpha,
+        outline_only=[not a["has_true_mask"] for a in anns],
+    )
 
 
 def main():
@@ -78,12 +82,22 @@ def main():
                     stats["empty dropped"] += 1
                     continue
                 name = f"{board['board']}__x{x0}_y{y0}.jpg"
-                cv2.imwrite(str(OUT / split / "images" / name), cut_tile(image, x0, y0, tile),
-                            [cv2.IMWRITE_JPEG_QUALITY, 95])
+                cv2.imwrite(
+                    str(OUT / split / "images" / name),
+                    cut_tile(image, x0, y0, tile),
+                    [cv2.IMWRITE_JPEG_QUALITY, 95],
+                )
                 entry = {
-                    "id": len(doc["images"]) + 1, "file_name": f"images/{name}",
-                    "width": tile, "height": tile, "source": board["source"], "board": board["board"],
-                    "x0": x0, "y0": y0, "board_width": width, "board_height": height,
+                    "id": len(doc["images"]) + 1,
+                    "file_name": f"images/{name}",
+                    "width": tile,
+                    "height": tile,
+                    "source": board["source"],
+                    "board": board["board"],
+                    "x0": x0,
+                    "y0": y0,
+                    "board_width": width,
+                    "board_height": height,
                 }
                 doc["images"].append(entry)
                 for a in tile_anns:
@@ -91,7 +105,8 @@ def main():
                     doc["annotations"].append(a)
 
         (OUT / split / "annotations.json").write_text(json.dumps(doc))
-        print(f"{split}: {len(doc['images'])} tiles, {len(doc['annotations'])} instances, {dict(stats)}")
+        n_tiles, n_anns = len(doc["images"]), len(doc["annotations"])
+        print(f"{split}: {n_tiles} tiles, {n_anns} instances, {dict(stats)}")
         if split == "train":
             save_image(OUT / "preview.png", preview(doc, cfg["visualization"]["overlay_alpha"]))
 
