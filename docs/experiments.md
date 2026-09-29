@@ -56,8 +56,44 @@ would need about 0.412 to tie.
 Validation is only about 35 boards, with 1 to 30 crops in many rare classes, so a single
 validation split is a noisy judge between close configurations.
 
+### 4. Kaggle attempt (Kaggle kernel, failed twice, no results)
+
+Test-time augmentation (3 seeds), 224 px input and a no-TTA control, on a Kaggle T4. The first
+push failed because the dataset is mounted at `/kaggle/input/datasets/irislan/graphpcb`, not
+where assumed (fixed: the kernel now searches for it, and `build_annotations` stops when it finds
+no boards). The second built the data but every run failed downloading ImageNet weights: the
+account's kernels have no internet until its phone number is verified. The same runs were moved
+to the HPC (7).
+
+### 5. Cross-validation (HPC job 372244)
+
+Is EfficientNet (128 px + size) really ahead of RegNet? 5 board folds each. Running.
+
+### 6. Decoupled head retraining, cRT (HPC jobs 372244, failed, and 372249)
+
+From each EfficientNet seed's best checkpoint, retrain only the last layer for 10 epochs with
+every class sampled equally (lr 1e-3). The first attempt failed before training: `--set lr=1e-3`
+was read as text, since YAML only reads `1.0e-3` as a number (fixed). Queued.
+
+### 7. Test-time augmentation and 224 px input (HPC job 372254)
+
+The winning configuration with predictions averaged over the 8 flips and turns (`tta`), and with
+224 px input, 3 seeds each. Queued.
+
 ## Exercise 2, segmentation
 
 ### 1. Mask R-CNN v2 baseline (HPC job 372193)
 
-Default settings: gated mask loss for Graph-W, 12 epochs, tiles at 1024 px. Running.
+Default settings: gated mask loss for Graph-W, 12 epochs, tiles at 1024 px, 45.8M trainable
+parameters. 29 minutes (2 min per epoch, 30 s per whole-board validation).
+
+| | S_seg | AP50 | mAP | mask F1 |
+|---|---|---|---|---|
+| Validation (best epoch 10) | 0.276 | 0.325 | 0.224 | 0.328 |
+| Test | 0.171 | 0.211 | 0.128 | 0.217 |
+| Test, Graph-W / Graph-F | 0.196 / 0.141 | 0.287 / 0.173 | 0.136 / 0.127 | |
+
+Validation S rose every validated epoch (0.221, 0.256, 0.259, 0.271, 0.276, then 0.272 at 12), so
+longer training may help. Strong classes: R, C, RN, LED, BTN, U. Near zero: test points (tiny),
+IC, D, FB and the rare classes. The drop from validation to test is large even for R and C (AP50
+0.90 to 0.73), to be investigated.

@@ -167,6 +167,26 @@ depend on one particular orientation. It is allowed: it adds no parameters, no t
 and never looks at test labels. It is part of prediction, so the standalone inference script does
 it too, and it costs 8x the prediction time. It is kept only if it helps on validation.
 
+## Decoupled head retraining (cRT)
+
+A long-tail trick (Kang et al., 2020): the feature extractor learns best from the natural mix of
+classes, but the last layer, which turns features into class scores, ends up biased toward common
+classes. So training runs in two stages: first the whole model as usual, then only the last layer
+again for a few epochs, with every class sampled equally (`init_from` a finished run's best.pt,
+`head_only: true`, `class_balance: 1`). The frozen features also keep their BatchNorm statistics.
+Every weight was trained at some stage, so the trainable parameter count reported (P_i in the
+efficiency term) is still the full model's.
+
+## Cross-validation by board
+
+One validation split of about 35 boards has only 1 to 30 crops for many rare classes, so a
+difference of 0.01 between two configurations can be luck. **K-fold cross-validation**:
+`scripts/make_cv_folds.py` splits the official train boards into 5 folds of about 5,500
+components, keeping front and back of a physical board together. A configuration is trained 5
+times (`fold: k`), each time validating on a different fold and training on the other four, and
+the 5 validation scores are averaged. Every training board is validated on exactly once. Test
+boards are never involved. `summarize_trials` shows the folds as one `<name>_cv` row.
+
 ## Kaggle as a second GPU
 
 `scripts/kaggle/push.sh <username>` uploads the committed code as a private Kaggle dataset and
