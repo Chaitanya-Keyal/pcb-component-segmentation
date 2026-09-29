@@ -48,6 +48,7 @@ classification:
     regnet_y_400mf:     {input_size: 128}
     efficientnet_b0:    {input_size: 128}
     efficientnet_b2:    {input_size: 128}
+    convnext_tiny:      {input_size: 224, lr: 2.0e-4}   # bigger model; smaller steps
 
 segmentation:
   tiling:

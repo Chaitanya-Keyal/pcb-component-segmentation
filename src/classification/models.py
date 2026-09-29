@@ -17,6 +17,7 @@ PRETRAINED = (
     "regnet_y_400mf",
     "efficientnet_b0",
     "efficientnet_b2",
+    "convnext_tiny",
 )
 MODELS = ("small_cnn", *PRETRAINED)
 SIZE_DIM = 32
@@ -47,7 +48,7 @@ def torchvision_features(name, pretrained):
     model = getattr(torchvision.models, name)(weights="DEFAULT" if pretrained else None)
     if hasattr(model, "fc"):  # RegNet
         dim, model.fc = model.fc.in_features, nn.Identity()
-    else:  # MobileNet, EfficientNet
+    else:  # MobileNet, EfficientNet, ConvNeXt
         dim, model.classifier[-1] = model.classifier[-1].in_features, nn.Identity()
     return model, dim
 

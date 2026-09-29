@@ -279,7 +279,7 @@ candidates, both kinds of means and the choice are written to
 **1. Load the pretrained network.**
 
 ```python
-model = torchvision.models.efficientnet_b0(weights="DEFAULT")   # ImageNet weights
+model = torchvision.models.efficientnet_b0(weights="DEFAULT")  # ImageNet weights
 ```
 
 Its last layer is `model.classifier[-1] = Linear(1280, 1000)`: 1,280 features in, one score per
@@ -298,14 +298,17 @@ last layer in `model.fc` instead, hence the `hasattr(model, "fc")` branch.
 **3. Add our own parts on top** (the `Classifier` module):
 
 ```python
-self.features = features                                              # the network from step 2
-self.size = nn.Sequential(nn.BatchNorm1d(2), nn.Linear(2, 32), nn.ReLU())   # use_size only
-self.head = nn.Linear(1280 + 32, 25)                                  # our 25 classes
+self.features = features  # the network from step 2
+self.size = nn.Sequential(
+    nn.BatchNorm1d(2), nn.Linear(2, 32), nn.ReLU()
+)  # use_size only
+self.head = nn.Linear(1280 + 32, 25)  # our 25 classes
+
 
 def forward(self, x, size):
-    f = self.features(x)                            # (batch, 1280) image features
-    f = torch.cat([f, self.size(size)], dim=1)      # (batch, 1312) with 32 size features
-    return self.head(f)                             # (batch, 25) class scores
+    f = self.features(x)  # (batch, 1280) image features
+    f = torch.cat([f, self.size(size)], dim=1)  # (batch, 1312) with 32 size features
+    return self.head(f)  # (batch, 25) class scores
 ```
 
 The size branch turns the box's 2 log side lengths into 32 numbers: BatchNorm1d has 2 x 2 = 4
@@ -317,7 +320,9 @@ Both start random; everything in `features` keeps its ImageNet weights.
 ```python
 def count_params(model):
     params = list(model.parameters())
-    return sum(p.numel() for p in params), sum(p.numel() for p in params if p.requires_grad)
+    return sum(p.numel() for p in params), sum(
+        p.numel() for p in params if p.requires_grad
+    )
 ```
 
 `numel()` is the number of values in a weight tensor; `requires_grad` says whether training updates
