@@ -59,18 +59,18 @@ def autocast(device):
 
 
 @torch.no_grad()
-def predict(model, images, labels, size, label_smoothing):
+def predict(model, split, input_size, label_smoothing):
     """Class probabilities (N x 25, numpy) and the mean loss, without augmentation."""
     model.eval()
     probs, loss = [], 0.0
-    for x, y in predict_batches(images, labels):
-        with autocast(images.device):
-            logits = model(prepare(x, size)).float()
+    for x, y, box in predict_batches(split):
+        with autocast(x.device):
+            logits = model(prepare(x, input_size), box).float()
         loss += F.cross_entropy(
             logits, y, label_smoothing=label_smoothing, reduction="sum"
         ).item()
         probs.append(logits.softmax(dim=1).cpu())
-    return torch.cat(probs).numpy(), loss / len(labels)
+    return torch.cat(probs).numpy(), loss / len(split[1])
 
 
 def sweep(labels, probs):
@@ -133,23 +133,24 @@ def main():
     torch.manual_seed(seed)
     np.random.seed(seed)
     device = torch.device(args.device)
-    (train_x, train_y), (val_x, val_y) = load_split(
-        CROPS / "crops_train.npz", VAL_SPLIT, device
+    train, val = load_split(
+        CROPS / f"crops_train_{s['crop_size']}.npz", VAL_SPLIT, device
     )
-    val_labels = val_y.cpu().numpy() + 1  # back to class ids 1..25 for scoring
-    size, ls = s["input_size"], s["label_smoothing"]
+    val_labels = val[1].cpu().numpy() + 1  # back to class ids 1..25 for scoring
+    input_size, ls = s["input_size"], s["label_smoothing"]
 
-    model = build(args.model, s["pretrained"]).to(device)
+    model = build(args.model, s["pretrained"], s["use_size"]).to(device)
     total_params, trainable_params = count_params(model)
     print(
         f"{run}: {total_params:,} params ({trainable_params:,} trainable), "
-        f"{len(train_y)} train / {len(val_y)} val crops, input {size}px, {device}"
+        f"{len(train[1])} train / {len(val[1])} val crops, "
+        f"{s['crop_size']}px crops at {input_size}px, {device}"
     )
 
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=s["lr"], weight_decay=s["weight_decay"]
     )
-    steps_per_epoch = math.ceil(len(train_y) / s["batch_size"])
+    steps_per_epoch = math.ceil(len(train[1]) / s["batch_size"])
     scheduler = warmup_cosine(
         optimizer, s["warmup_epochs"] * steps_per_epoch, s["epochs"] * steps_per_epoch
     )
@@ -176,24 +177,21 @@ def main():
         started = time.time()
         model.train()
         loss_sum = torch.zeros((), device=device)
-        for x, y in train_batches(
-            train_x, train_y, s["batch_size"], s["class_balance"]
-        ):
+        for x, y, box in train_batches(train, s["batch_size"], s["class_balance"]):
             with autocast(device):
-                loss = F.cross_entropy(
-                    model(prepare(x, size, s["augment"])), y, label_smoothing=ls
-                )
+                logits = model(prepare(x, input_size, s["augment"]), box)
+                loss = F.cross_entropy(logits, y, label_smoothing=ls)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
             scheduler.step()
             loss_sum += loss.detach() * len(y)
 
-        probs, val_loss = predict(model, val_x, val_y, size, ls)
+        probs, val_loss = predict(model, val, input_size, ls)
         val_score = float(sweep(val_labels, probs)["score"].max())
         state["train_seconds"] += time.time() - started
         state["epoch"] = epoch
-        state["train_loss"].append(round(loss_sum.item() / len(train_y), 5))
+        state["train_loss"].append(round(loss_sum.item() / len(train[1]), 5))
         state["val_loss"].append(round(val_loss, 5))
         state["val_score"].append(round(val_score, 5))
         if val_score > state["best_score"]:
@@ -201,7 +199,7 @@ def main():
             torch.save(
                 {
                     "model": args.model,
-                    "input_size": size,
+                    "input_size": input_size,
                     "settings": s,
                     "epoch": epoch,
                     "state_dict": model.state_dict(),
@@ -229,16 +227,16 @@ def main():
     started = time.time()
     chosen = torch.load(best, map_location=device, weights_only=False)
     model.load_state_dict(chosen["state_dict"])
-    val_probs, _ = predict(model, val_x, val_y, size, ls)
+    val_probs, _ = predict(model, val, input_size, ls)
     val_curves = sweep(val_labels, val_probs)
     t_star = round(metrics.best_threshold(val_curves), 2)
     chosen["threshold"] = t_star
     torch.save(chosen, best)
 
     # The only place the test split is read.
-    test_x, test_y = to_tensors(load_crops(CROPS / "crops_test.npz"), device)
-    test_labels = test_y.cpu().numpy() + 1
-    test_probs, _ = predict(model, test_x, test_y, size, ls)
+    test = to_tensors(load_crops(CROPS / f"crops_test_{s['crop_size']}.npz"), device)
+    test_labels = test[1].cpu().numpy() + 1
+    test_probs, _ = predict(model, test, input_size, ls)
     np.savez_compressed(ckpt_dir / "probs.npz", val=val_probs, test=test_probs)
 
     val_s = metrics.classification_scores(val_labels, val_probs, t_star)

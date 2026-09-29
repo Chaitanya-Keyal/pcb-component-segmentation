@@ -129,6 +129,35 @@ where things are. Input size is an ablation.
 - **Dropout (0.2)**: during training, zeroes a random 20% of those 128 numbers each step, so the
   classifier cannot depend on any single one.
 
+## First comparison and what it showed
+
+| Model | Trainable params | Val S | Val accuracy |
+|---|---|---|---|
+| small_cnn | 0.30M | 0.385 | 84.8% |
+| mobilenet_v3_small | 1.54M | 0.394 | 86.6% |
+| regnet_y_400mf | 3.91M | 0.428 | 87.3% |
+| efficientnet_b0 | 4.04M | 0.418 | 86.7% |
+
+Accuracy is high because R and C, 80% of all crops, score F1 0.95+. S is low because it is a
+**macro** average: each of the 25 classes counts 4%, the two classes absent from validation
+count 0, and several classes have almost no training crops (M: 9).
+
+Where the rare classes go on validation (RegNet): RA -> RN 26 of 29, IC -> U 39 of 54,
+P -> TP 51 of 96, FB -> C 23 of 35, L -> R 68 of 157. Each is mistaken for a common
+look-alike. Correcting the probabilities for class frequency did not help (0.428 before and
+after), so the model is not just biased toward common classes: it cannot tell these pairs
+apart from what it is shown. Two things it is missing:
+
+- **Size.** Every crop is resized to one square, so a 20 px inductor and a 300 px one look the
+  same, and so do a ferrite bead and a capacitor. `use_size` feeds the box's longer and shorter
+  side (log scale, so it survives rotation) into the last layer beside the image features.
+  BatchNorm scales them first, so no statistics need saving.
+- **Resolution.** Big parts (ICs, connectors) were shrunk to 64 px. Crops are now also stored at
+  128 px (`crop_size`), and `input_size` still sets what the model sees: the small CNN downsizes
+  128 px crops to 64 (with antialiasing, which averages pixels so fine patterns do not alias).
+
+The diagnosis used validation predictions only; test numbers are never used to choose.
+
 ## Mixed precision (bfloat16)
 
 On the GPU the forward pass runs in bfloat16, a 16-bit number format, instead of 32-bit floats.

@@ -185,6 +185,10 @@ one warmup epoch then cosine decay, 30 epochs (60 for `small_cnn`), batch 256, l
 GPU. Classes are sampled with weight n_class^-0.5 against the imbalance, and train crops get
 random 90-degree rotations, flips, brightness and contrast.
 
+Crops are stored at 64 and 128 px (`crop_size` picks one; the model sees `input_size`). With
+`use_size: true` the box's longer and shorter side (log scale) are fed into the last layer
+beside the image features, since resizing every crop to one square hides a component's size.
+
 After every epoch the model is scored on validation at its best threshold, and the best epoch is
 kept. That epoch's t* is picked on validation and saved in the checkpoint; the test split is then
 scored once at t*. Each run writes `checkpoints/cls/<run>/`, plots in
@@ -252,7 +256,7 @@ uv run ./scripts/fetch_data.sh             # 1. data
 python -m src.common.make_data_mapping     # 2. label map
 python -m scripts.build_annotations        # 3. COCO annotations
 python -m scripts.make_val_split           # 4. validation boards (already committed)
-python -m scripts.build_crops              # 5. Exercise 1 crops
+python -m scripts.build_crops              # 5. Exercise 1 crops, at 64 and 128 px
 python -m scripts.build_tiles              # 6. Exercise 2 tiles
 python -m scripts.check_stitching          #    stitch the ground-truth tiles back into boards
 python -m scripts.check_data               #    verify all of the above (needs the full dataset)

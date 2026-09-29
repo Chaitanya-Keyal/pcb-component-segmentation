@@ -2,8 +2,8 @@
 
     python -m scripts.build_crops
 
-Writes crops_train.npz, crops_test.npz and preview_grid.png to
-data/interim/crops. Settings come from classification.crop in config.yml. Every
+Writes crops_<split>_<size>.npz for every size in classification.crop.sizes (config.yml),
+plus preview_grid.png, to data/interim/crops. Every
 row keeps its board and source, so the loader can split by board. Boards whose
 image is not on disk are skipped, since only part of Graph-F exists off the cluster.
 """
@@ -55,16 +55,19 @@ def main():
         "crop"
     ]
     OUT.mkdir(parents=True, exist_ok=True)
-    for split in ("train", "test"):
-        arrays, skipped = build_split(split, crop["size"], crop["context_pad"])
-        save_crops(OUT / f"crops_{split}.npz", arrays)
-        counts = collections.Counter(arrays["labels"].tolist())
-        print(f"{split}: {len(arrays['labels'])} crops, {skipped} boards skipped")
-        print(f"  per class {dict(sorted(counts.items()))}")
-        if split == "train":
-            preview_grid(arrays["images"], arrays["labels"]).save(
-                OUT / "preview_grid.png"
+    for size in crop["sizes"]:
+        for split in ("train", "test"):
+            arrays, skipped = build_split(split, size, crop["context_pad"])
+            save_crops(OUT / f"crops_{split}_{size}.npz", arrays)
+            counts = collections.Counter(arrays["labels"].tolist())
+            print(
+                f"{split} {size}px: {len(arrays['labels'])} crops, {skipped} boards skipped"
             )
+            print(f"  per class {dict(sorted(counts.items()))}")
+            if split == "train" and size == crop["sizes"][0]:
+                preview_grid(arrays["images"], arrays["labels"]).save(
+                    OUT / "preview_grid.png"
+                )
 
 
 if __name__ == "__main__":

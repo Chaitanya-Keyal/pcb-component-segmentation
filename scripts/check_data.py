@@ -73,10 +73,11 @@ def check_splits():
 
 
 def check_crops(anns):
-    for split in ("train", "test"):
-        c = load_crops(INTERIM / "crops" / f"crops_{split}.npz")
+    for path in sorted((INTERIM / "crops").glob("crops_*.npz")):
+        split = path.stem.split("_")[1]
+        c = load_crops(path)
         assert len(c["labels"]) == len(anns[split]), (
-            f"{split}: {len(c['labels'])} crops for {len(anns[split])} annotations"
+            f"{path.name}: {len(c['labels'])} crops for {len(anns[split])} annotations"
         )
         for ann_id, label, board in zip(
             c["ann_id"], c["labels"], c["board"], strict=True
@@ -85,7 +86,7 @@ def check_crops(anns):
                 f"crop {ann_id} does not match its annotation"
             )
         flat = c["images"].reshape(len(c["images"]), -1).std(axis=1)
-        assert (flat > 0).all(), f"{split}: {(flat == 0).sum()} blank crops"
+        assert (flat > 0).all(), f"{path.name}: {(flat == 0).sum()} blank crops"
     print("ok  one crop per annotation, labels and boards match, no blank crops")
 
 

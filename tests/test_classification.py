@@ -11,9 +11,10 @@ from src.classification.models import MODELS, build
 
 
 @pytest.mark.parametrize("name", MODELS)
-def test_models_give_25_scores(name):
-    model = build(name, pretrained=False).eval()
-    assert model(torch.zeros(2, 3, 64, 64)).shape == (2, 25)
+@pytest.mark.parametrize("use_size", [False, True])
+def test_models_give_25_scores(name, use_size):
+    model = build(name, pretrained=False, use_size=use_size).eval()
+    assert model(torch.zeros(2, 3, 64, 64), torch.ones(2, 2)).shape == (2, 25)
 
 
 @pytest.mark.parametrize(
@@ -28,7 +29,7 @@ def test_class_balance(class_balance, rare_share):
         [
             y
             for _ in range(20)
-            for _, y in train_batches(labels, labels, 256, class_balance)
+            for _, y in train_batches((labels, labels), 256, class_balance)
         ]
     )
     assert drawn.float().mean().item() == pytest.approx(rare_share, abs=0.02)

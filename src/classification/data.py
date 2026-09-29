@@ -1,7 +1,8 @@
 """Crops as GPU tensors, with class-balanced batching and augmentation done on the GPU.
 
-All crops fit in GPU memory (27,621 x 64 x 64 x 3 bytes, about 340 MB), so there is no
-DataLoader: each batch is an index into one tensor, which keeps the GPU busy with 4 CPUs.
+All crops fit in GPU memory (27,621 crops take 340 MB at 64 px, 1.4 GB at 128 px), so
+there is no DataLoader: each batch is an index into one tensor, which keeps the GPU busy
+with 4 CPUs. A split is (images, labels, sizes).
 """
 
 import json
@@ -20,10 +21,18 @@ STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
 
 
 def to_tensors(arrays, device):
-    """uint8 images as N x 3 x H x W, and labels shifted to 0..24 for the loss."""
+    """uint8 images as N x 3 x H x W, labels shifted to 0..24 for the loss, and box sizes.
+
+    The size is the log of the box's longer and shorter side, so it does not change when
+    augmentation rotates the crop.
+    """
     images = torch.from_numpy(arrays["images"]).permute(0, 3, 1, 2).contiguous()
     labels = torch.from_numpy(arrays["labels"].astype(np.int64)) - 1
-    return images.to(device), labels.to(device)
+    wh = np.maximum(arrays["bbox"][:, 2:], 1)
+    sizes = torch.from_numpy(
+        np.log(np.stack([wh.max(1), wh.min(1)], 1)).astype(np.float32)
+    )
+    return images.to(device), labels.to(device), sizes.to(device)
 
 
 def load_split(crops_path, val_split_path, device):
@@ -37,12 +46,13 @@ def load_split(crops_path, val_split_path, device):
     return to_tensors(train, device), to_tensors(val, device)
 
 
-def train_batches(images, labels, batch_size, class_balance):
+def train_batches(split, batch_size, class_balance):
     """One epoch of random batches, each crop drawn with weight n_class ** -class_balance.
 
     0 keeps the natural class mix, 1 makes every class equally likely, and 0.5 sits between,
     so rare classes are seen more often without repeating their few crops too much.
     """
+    labels = split[1]
     if class_balance:
         counts = torch.bincount(labels, minlength=NUM_CLASSES).float()
         weights = counts[labels] ** -class_balance
@@ -51,13 +61,13 @@ def train_batches(images, labels, batch_size, class_balance):
         order = torch.randperm(len(labels), device=labels.device)
     for i in range(0, len(order), batch_size):
         idx = order[i : i + batch_size]
-        yield images[idx], labels[idx]
+        yield tuple(t[idx] for t in split)
 
 
-def predict_batches(images, labels, batch_size=1024):
+def predict_batches(split, batch_size=1024):
     """The crops in order, in fixed-size batches."""
-    for i in range(0, len(labels), batch_size):
-        yield images[i : i + batch_size], labels[i : i + batch_size]
+    for i in range(0, len(split[1]), batch_size):
+        yield tuple(t[i : i + batch_size] for t in split)
 
 
 def augment(x):
@@ -84,5 +94,7 @@ def prepare(images, size, do_augment=False):
     if do_augment:
         x = augment(x)
     if x.shape[-1] != size:
-        x = F.interpolate(x, size=(size, size), mode="bilinear", align_corners=False)
+        x = F.interpolate(
+            x, size=(size, size), mode="bilinear", align_corners=False, antialias=True
+        )
     return (x - MEAN.to(x.device)) / STD.to(x.device)
