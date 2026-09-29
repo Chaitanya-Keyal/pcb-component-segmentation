@@ -21,7 +21,7 @@ inference_classification.py  M    checkpoints/           M  best_classification.
 inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
 run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
 run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/
-pyproject.toml, uv.lock           tests/                 scoring checks against hand-worked answers
+pyproject.toml, uv.lock           tests/                 scoring and stitching checks
 ```
 
 ## 2. Environment
@@ -190,6 +190,21 @@ and classification on both sources but applies the mask loss only to Graph-F, so
 teaches localisation without teaching the mask head that components are rectangles.
 `both_naive` and `graph_f_only` are kept as ablations.
 
+### Stitching
+
+The model predicts on overlapping 1024 px tiles, and `src/segmentation/stitch.py` turns those
+predictions back into whole-board instances. Predictions from two tiles are the same component
+when their masks reach IoU >= 0.5 inside the area the two tiles share; joined predictions become
+one instance with the union of their masks and the class and score of the most confident one.
+This removes the duplicates the overlap creates and rebuilds components bigger than a tile.
+`python -m scripts.check_stitching` feeds the ground-truth tiles through the stitcher as if they
+were predictions: the rebuilt boards score AP50 0.9996 and mAP 0.9996 against the board ground
+truth (1.0000 on Graph-F), against 0.58 and 0.57 for the unstitched tiles.
+
+Graph-F masks are stored as COCO RLE, which keeps the exact pixels. A polygon traced through
+pixel centres comes out about half a pixel smaller when COCO fills it, which lowered small
+components' IoU against their own true mask by up to 10%.
+
 ## 7. Trial log schema
 
 `classification_stats.json` and `segmentation_stats.json` share one key schema, enforced
@@ -213,6 +228,7 @@ python -m scripts.build_annotations        # 3. COCO annotations
 python -m scripts.make_val_split           # 4. validation boards (already committed)
 python -m scripts.build_crops              # 5. Exercise 1 crops
 python -m scripts.build_tiles              # 6. Exercise 2 tiles
+python -m scripts.check_stitching          #    stitch the ground-truth tiles back into boards
 python -m scripts.check_data               #    verify all of the above (needs the full dataset)
 #                                            7. training, 8. evaluation: TBD
 ./run_classification.sh                    # 9. standalone inference, Exercise 1

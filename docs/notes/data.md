@@ -49,7 +49,14 @@ The standard JSON format for "where are the objects in this image". Three lists 
 - `categories`: the 25 classes
 - `images`: one entry per board (filename, width, height)
 - `annotations`: one entry per object, with `image_id`, `category_id`, `bbox` [x, y, w, h],
-  `segmentation` (polygon outline) and `area`
+  `segmentation` (the mask) and `area`
+
+The mask can be written two ways. A **polygon** is an outline, a list of corner points. **RLE**
+(run-length encoding) reads the mask column by column and stores the lengths of alternating
+runs of background and object pixels, so "0 0 0 1 1 0" becomes "3 2 1". RLE is exact; a polygon
+traced through pixel centres comes out about half a pixel smaller when COCO fills it, which
+cost small components up to 10% IoU against their own true mask. So Graph-F masks are stored
+as RLE, and Graph-W boxes as 4-corner polygons (a box is drawn exactly either way).
 
 We converted both datasets into it so every later step reads one format, and because
 `pycocotools` computes AP and mAP directly from it.
