@@ -23,6 +23,12 @@ and `classification.models` in `config.yml`.
 One **epoch** is enough batches to cover as many crops as the train split has (about 86 steps of
 256 for 21,800 crops). After each epoch the model is scored on validation.
 
+**How many epochs.** 30 for the pretrained models, which only adapt features they already have and
+usually level off within 10 to 20. 60 for the small CNN, which starts from random weights and
+keeps improving for longer. Training too long is safe, because the best validation epoch is kept.
+Training too short shows up as a validation score still rising at the last epoch
+(`score_per_epoch` in the stats row), and then the run is repeated with more epochs.
+
 ## Softmax and cross-entropy
 
 **Softmax** turns 25 logits into 25 probabilities that sum to 1: exponentiate each, divide by the

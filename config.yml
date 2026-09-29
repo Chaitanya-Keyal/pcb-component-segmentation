@@ -29,7 +29,7 @@ classification:
     pretrained: true           # ImageNet weights for the torchvision models
 
   models:
-    small_cnn:          {input_size: 64, lr: 3.0e-3}
+    small_cnn:          {input_size: 64, lr: 3.0e-3, epochs: 60}   # from scratch, so it needs longer
     mobilenet_v3_small: {input_size: 128}
     regnet_y_400mf:     {input_size: 128}
     efficientnet_b0:    {input_size: 128}

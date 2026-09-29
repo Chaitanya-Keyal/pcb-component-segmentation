@@ -181,7 +181,7 @@ every layer is fine-tuned, so trainable equals total.
 `sbatch scripts/slurm/train_cls.sh --model <name>`). Settings come from
 `classification.train` in `config.yml`, then the model's entry under `classification.models`,
 then `--set key=value`. Defaults: AdamW, lr 5e-4 (3e-3 for `small_cnn`), weight decay 0.05,
-one warmup epoch then cosine decay, 30 epochs, batch 256, label smoothing 0.1, bfloat16 on the
+one warmup epoch then cosine decay, 30 epochs (60 for `small_cnn`), batch 256, label smoothing 0.1, bfloat16 on the
 GPU. Classes are sampled with weight n_class^-0.5 against the imbalance, and train crops get
 random 90-degree rotations, flips, brightness and contrast.
 
