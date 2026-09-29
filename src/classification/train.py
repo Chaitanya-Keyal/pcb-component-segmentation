@@ -173,6 +173,8 @@ def main():
         crop_path(CROPS, "train", s["crop_size"], s["context_pad"]),
         [] if s["final"] else val_boards(s["fold"]),
         device,
+        s["random_val"],
+        s["source"],
     )
     val_labels = val[1].cpu().numpy() + 1  # back to class ids 1..25 for scoring
     input_size, ls = s["input_size"], s["label_smoothing"]

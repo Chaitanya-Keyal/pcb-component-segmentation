@@ -44,10 +44,20 @@ def val_boards(fold=None):
     return json.loads(pathlib.Path("data/cv_folds.json").read_text())["folds"][fold]
 
 
-def load_split(crops_path, held_out, device):
-    """Official train crops split into train and val by board: val is the held_out boards."""
+def load_split(crops_path, held_out, device, random_val=0.0, source=None):
+    """Official train crops split into train and val by board: val is the held_out boards.
+
+    For comparison with papers that split crops at random, random_val > 0 instead holds out
+    that fraction of crops at random (crops of one board can land on both sides), and
+    source keeps only one source's crops. Not used to choose anything.
+    """
     crops = load_crops(crops_path)
-    is_val = np.isin(crops["board"], held_out)
+    if source:
+        crops = {k: v[crops["source"] == source] for k, v in crops.items()}
+    if random_val:
+        is_val = np.random.default_rng(0).random(len(crops["labels"])) < random_val
+    else:
+        is_val = np.isin(crops["board"], held_out)
     train = {k: v[~is_val] for k, v in crops.items()}
     val = {k: v[is_val] for k, v in crops.items()}
     return to_tensors(train, device), to_tensors(val, device)

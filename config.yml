@@ -37,6 +37,8 @@ classification:
     final: false               # train on every official train board, no validation split
     stop_epoch: null           # final: stop at this epoch (the schedule still spans epochs)
     threshold: null            # final: t*, taken from the validated runs
+    random_val: 0.0            # diagnostic only: hold out this fraction of crops at random
+    source: null               # diagnostic only: keep one source's crops, e.g. Graph-F
 
   models:
     small_cnn:          {input_size: 64, lr: 3.0e-3, epochs: 60}   # from scratch, so it needs longer
