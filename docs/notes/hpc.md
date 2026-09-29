@@ -97,7 +97,10 @@ queue again. What we do about it:
    sessions.
 4. **Tight time limits**, about twice the expected runtime: a short job can be slotted into gaps
    before a large job starts (backfill).
-5. **A second GPU source**: Kaggle notebooks, which the assignment allows, run in parallel.
+5. **No CPU-only shortcut.** Every job under our QOS must request `--gres=mps:50`; a CPU-only
+   submission is rejected ("gpu_csis_course jobs must request --gres=mps:50"). So even data
+   preparation waits for a GPU share, and it is chained behind the training jobs.
+6. **A second GPU source**: Kaggle notebooks, which the assignment allows, run in parallel.
 
 Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6_csis_hyd` (the
 whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),
