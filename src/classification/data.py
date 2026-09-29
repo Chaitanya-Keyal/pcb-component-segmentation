@@ -35,12 +35,19 @@ def to_tensors(arrays, device):
     return images.to(device), labels.to(device), sizes.to(device)
 
 
-def load_split(crops_path, val_split_path, device):
-    """Official train crops split into train and val by board, per val_split.json."""
+def val_boards(fold=None):
+    """The validation boards: data/val_split.json, or cross-validation fold `fold` of
+    data/cv_folds.json."""
+    if fold is None:
+        sources = json.loads(pathlib.Path("data/val_split.json").read_text())["sources"]
+        return [b for s in sources.values() for b in s["val_boards"]]
+    return json.loads(pathlib.Path("data/cv_folds.json").read_text())["folds"][fold]
+
+
+def load_split(crops_path, held_out, device):
+    """Official train crops split into train and val by board: val is the held_out boards."""
     crops = load_crops(crops_path)
-    sources = json.loads(pathlib.Path(val_split_path).read_text())["sources"]
-    val_boards = [b for s in sources.values() for b in s["val_boards"]]
-    is_val = np.isin(crops["board"], val_boards)
+    is_val = np.isin(crops["board"], held_out)
     train = {k: v[~is_val] for k, v in crops.items()}
     val = {k: v[is_val] for k, v in crops.items()}
     return to_tensors(train, device), to_tensors(val, device)

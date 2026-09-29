@@ -28,6 +28,7 @@ from src.classification.data import (
     prepare,
     to_tensors,
     train_batches,
+    val_boards,
 )
 from src.classification.models import MODELS, build, count_params
 from src.common import metrics, plots, stats
@@ -36,7 +37,6 @@ from src.common.taxonomy import ABBREVS
 from src.data.crops import load_crops
 
 CROPS = pathlib.Path("data/interim/crops")
-VAL_SPLIT = pathlib.Path("data/val_split.json")
 STATS = pathlib.Path("classification_stats.json")
 
 
@@ -136,6 +136,10 @@ def main():
 
     s, default_seed = settings(args.model, args.set)
     name = args.name or args.model
+    if (
+        s["fold"] is not None
+    ):  # cross-validation runs are grouped by the name before _fold
+        name += f"_fold{s['fold']}"
     seed = default_seed if args.seed is None else args.seed
     run = f"{name}_s{seed}"
     ckpt_dir = pathlib.Path("checkpoints/cls") / run
@@ -150,13 +154,19 @@ def main():
     np.random.seed(seed)
     device = torch.device(args.device)
     train, val = load_split(
-        CROPS / f"crops_train_{s['crop_size']}.npz", VAL_SPLIT, device
+        CROPS / f"crops_train_{s['crop_size']}.npz", val_boards(s["fold"]), device
     )
     val_labels = val[1].cpu().numpy() + 1  # back to class ids 1..25 for scoring
     input_size, ls = s["input_size"], s["label_smoothing"]
 
     model = build(args.model, s["pretrained"], s["use_size"]).to(device)
+    if s["init_from"]:
+        start = torch.load(s["init_from"], map_location=device, weights_only=False)
+        model.load_state_dict(start["state_dict"])
+    # Counted before any freezing: every weight was trained at some stage, so all count.
     total_params, trainable_params = count_params(model)
+    if s["head_only"]:
+        model.features.requires_grad_(False)
     print(
         f"{run}: {total_params:,} params ({trainable_params:,} trainable), "
         f"{len(train[1])} train / {len(val[1])} val crops, "
@@ -164,7 +174,9 @@ def main():
     )
 
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=s["lr"], weight_decay=s["weight_decay"]
+        [p for p in model.parameters() if p.requires_grad],
+        lr=s["lr"],
+        weight_decay=s["weight_decay"],
     )
     steps_per_epoch = math.ceil(len(train[1]) / s["batch_size"])
     scheduler = warmup_cosine(
@@ -198,6 +210,8 @@ def main():
     for epoch in range(state["epoch"] + 1, s["epochs"] + 1):
         started = time.time()
         model.train()
+        if s["head_only"]:
+            model.features.eval()  # frozen features keep their BatchNorm statistics
         loss_sum = torch.zeros((), device=device)
         for x, y, box in train_batches(train, s["batch_size"], s["class_balance"]):
             with autocast(device):

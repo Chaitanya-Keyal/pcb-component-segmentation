@@ -4,6 +4,8 @@
     python -m scripts.summarize_trials classification --merge kaggle_out/classification_stats.json
 
 Seeds of one configuration (same config_name) are averaged: mean +- standard deviation.
+Cross-validation runs (config_name ending _fold<k>) are grouped as <name>_cv, one row
+averaging the folds.
 --merge first adds the trials from another log (e.g. a Kaggle run) into this task's log.
 """
 
@@ -11,6 +13,7 @@ import argparse
 import collections
 import json
 import pathlib
+import re
 
 import numpy as np
 
@@ -40,13 +43,13 @@ def main():
 
     groups = collections.defaultdict(list)
     for t in stats.load(path, args.task)["trials"]:
-        groups[t["config_name"]].append(t)
+        groups[re.sub(r"_fold\d+$", "_cv", t["config_name"])].append(t)
     names = sorted(
         groups, key=lambda n: -np.mean([t["val_metrics"]["score"] for t in groups[n]])
     )
     cols = COLUMNS[args.task]
     print(
-        "| config | seeds | trainable params | "
+        "| config | runs | trainable params | "
         + " | ".join(f"val {c}" for c in cols)
         + " | test score |"
     )
