@@ -103,6 +103,55 @@ as text, since YAML only reads `1.0e-3` as a number (fixed). Result: 0.436 +- 0.
 - **50% context** around each crop: 0.421 +- 0.003 (-0.014). Rejected.
 - **EfficientNet-B2** (7.74M parameters): 0.430 +- 0.001 (-0.005) at 1.9x the size. Rejected.
 
+### 9. Class imbalance: sampling (HPC job 372357, 37 min)
+
+On the 224 px configuration, 3 seeds each:
+
+| Sampling | Val S |
+|---|---|
+| natural class mix | 0.445 +- 0.003 |
+| square-root balancing (default until now) | 0.441 +- 0.004 |
+| every class equally likely | 0.428 +- 0.015 |
+
+With the size input and 224 px, oversampling rare classes no longer helps; full balancing hurts.
+
+### 10. Loss (HPC job 372391, 42 min)
+
+| Loss | Val S |
+|---|---|
+| no label smoothing (square-root sampling) | 0.450 +- 0.010 |
+| class-weighted cross-entropy, weight n^-0.5, natural sampling | 0.442 +- 0.004 |
+| label smoothing 0.1 (default) | 0.441 +- 0.004 |
+
+### 11. Per-board accuracy and repeated captures (no GPU)
+
+Out-of-fold predictions from the cross-validation runs give every training board a prediction
+from a model that never saw it: median board accuracy 84%, 13 of 152 boards under 60%. Board
+accuracy follows the share of resistors and capacitors on the board (correlation 0.62): weak
+boards are the ones full of look-alike or rare classes (e.g. 43 plugs on ML365_Top, 45 resistor
+arrays on pcb_8f). The test boards that look weak are within this range.
+
+Graph-F's 115 training graphs show only 49 board sides: 9 sides were captured 7 to 9 times
+(pcb_1f_cc_2 ... cc_10), so two thirds of Graph-F training crops come from 9 sides. `board_once`
+weights each crop by 1 / (captures of its side). Captures of one side always share a split, so
+this is a weighting question, not leakage.
+
+### 12. Comparison with the reference paper's protocol (diagnostic, HPC job 372391)
+
+PcbSegClassNet reports 95.2% accuracy on FPIC crops, most likely with crops split at random. The
+same model here (224 px, size input), trained on Graph-F crops with a random 20% of crops held
+out: **98.2% accuracy**, S 0.952. On board-held-out validation the same kind of model reaches
+87.4% on Graph-F. The gap is the split: with a random split the held-out crops come from boards,
+often from other captures of the same side, that are in training. Not used for any choice.
+
+### 13. Last ablations and the final run (HPC job 372436, queued)
+
+Natural sampling with board sides counted once; natural sampling without label smoothing; and both,
+3 seeds each. Then `scripts/pick_final.py` applies the rule agreed before these results were
+seen: the 224 px configuration with the highest 3-seed mean validation score wins; the final run
+trains it on all 152 training boards, stopping at the median of its runs' best epochs, with the
+mean of their thresholds.
+
 ## Exercise 2, segmentation
 
 ### 1. Mask R-CNN v2 baseline (HPC job 372193)

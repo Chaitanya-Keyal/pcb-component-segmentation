@@ -85,23 +85,29 @@ queue again. What we do about it:
 
 1. **Several trials per job.** Work inside a running job never re-queues, so one job trains a
    list of models one after another.
-2. **The next job is always queued.** `--dependency=afterany:<job id>` (or `afterok`, which
+2. **Keep the slot inside one job.** When our job ends, its GPU is briefly completely free,
+   and a waiting whole-GPU research job takes it (this cost us a wait of up to 15 hours once).
+   A chained job (`--dependency`) does not prevent that: it only becomes eligible after the
+   first ends, with no age priority. So related work goes into one job, and when a later step
+   depends on earlier results, a rule is agreed in advance and the job applies it
+   (`scripts/pick_final.py`). Chaining is kept for work that genuinely needs a human review.
+3. **The next job is always queued.** `--dependency=afterany:<job id>` (or `afterok`, which
    also needs the first job to succeed) makes a job eligible the moment the previous one ends.
    It still competes for the freed slot, but it is already first in line and nobody has to be
    awake to submit it. Time spent waiting on a dependency does not count toward the job's age
    priority. Only chain a job whose settings do not depend on the previous job's results.
    Otherwise submit it and hold it (`scontrol hold <id>`), then `scontrol release <id>` once the
    results are checked, so bad runs do not spend GPU hours and priority.
-3. **No wasted GPU time.** Priority comes mostly from fairshare, which drops as we use GPU hours,
+4. **No wasted GPU time.** Priority comes mostly from fairshare, which drops as we use GPU hours,
    so bugs are caught on CPU locally before a job is submitted, and there are no idle interactive
    sessions.
-4. **Tight time limits**, about twice the expected runtime: a short job can be slotted into gaps
+5. **Tight time limits**, about twice the expected runtime: a short job can be slotted into gaps
    before a large job starts (backfill).
-5. **Small GPU share for data jobs.** Every job under our QOS must request a GPU share; one
+6. **Small GPU share for data jobs.** Every job under our QOS must request a GPU share; one
    that names the course QOS without `--gres=mps:...` is rejected. Data preparation uses only
    CPUs, so it requests `--gres=mps:10` (a 10% slice), which can fit on a GPU with a little
    room left where a 50% share would not.
-6. **A second GPU source**: Kaggle notebooks, which the assignment allows, run in parallel.
+7. **A second GPU source**: Kaggle notebooks, which the assignment allows, run in parallel.
 
 Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6_csis_hyd` (the
 whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),
