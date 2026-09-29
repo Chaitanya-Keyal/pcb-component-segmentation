@@ -220,6 +220,8 @@ def main():
         "train_loss": [],
         "val_loss": [],
         "val_score": [],
+        "train_accuracy": [],
+        "val_accuracy": [],
     }
     last, best = ckpt_dir / "last.pt", ckpt_dir / "best.pt"
     if last.exists():
@@ -238,6 +240,7 @@ def main():
         if s["head_only"]:
             model.features.eval()  # frozen features keep their BatchNorm statistics
         loss_sum = torch.zeros((), device=device)
+        correct = torch.zeros((), device=device)
         for x, y, box in train_batches(train, s["batch_size"], s["class_balance"]):
             with autocast(device):
                 logits = model(prepare(x, input_size, s["augment"]), box)
@@ -248,6 +251,7 @@ def main():
             scaler.update()
             scheduler.step()
             loss_sum += loss.detach() * len(y)
+            correct += (logits.argmax(dim=1) == y).sum()
 
         val_loss = val_score = None
         if not s["final"]:
@@ -256,6 +260,13 @@ def main():
         state["train_seconds"] += time.time() - started
         state["epoch"] = epoch
         state["train_loss"].append(round(loss_sum.item() / len(train[1]), 5))
+        # On augmented crops as drawn by the sampler, so a rough guide next to val accuracy.
+        state["train_accuracy"].append(round(correct.item() / len(train[1]), 5))
+        state["val_accuracy"].append(
+            None
+            if s["final"]
+            else round(float((probs.argmax(axis=1) + 1 == val_labels).mean()), 5)
+        )
         state["val_loss"].append(None if s["final"] else round(val_loss, 5))
         state["val_score"].append(None if s["final"] else round(val_score, 5))
         if s["final"] or val_score > state["best_score"]:
@@ -330,6 +341,12 @@ def main():
         out_dir / "loss.png",
         f"{run}: loss",
     )
+    plots.loss_curves(
+        {"train accuracy": state["train_accuracy"]}
+        | ({} if s["final"] else {"val accuracy": state["val_accuracy"]}),
+        out_dir / "accuracy.png",
+        f"{run}: accuracy (argmax, no threshold)",
+    )
     for split, curves in [("test", test_curves)] + (
         [] if s["final"] else [("val", val_curves)]
     ):
@@ -384,9 +401,18 @@ def main():
                     **summary(val_s, t_star),
                     "best_epoch": state["best_epoch"],
                     "score_per_epoch": state["val_score"],
+                    "accuracy_per_epoch": state["val_accuracy"],
+                    "accuracy": round(
+                        float((val_probs.argmax(axis=1) + 1 == val_labels).mean()), 4
+                    ),
                 }
             ),
-            "test_metrics": summary(test_s, t_star),
+            "test_metrics": {
+                **summary(test_s, t_star),
+                "accuracy": round(
+                    float((test_probs.argmax(axis=1) + 1 == test_labels).mean()), 4
+                ),
+            },
             "threshold": t_star,
             "data_ratio": EXTERNAL_DATA["data_ratio_r"],
             "runtime": {
