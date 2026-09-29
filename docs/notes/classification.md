@@ -229,6 +229,56 @@ e.g. `crops_train_128_pad50.npz`). EfficientNet-B2 (about 7.7M trainable paramet
 head, 80.6% on ImageNet vs B0's 77.7%) tests whether more capacity helps enough to pay for the
 efficiency term (about -1.4% for 1.9x the parameters).
 
+## Weighting the loss instead of the sampling
+
+Another way to handle rare classes: keep the natural mix of crops, but make mistakes on rare classes
+cost more. **Class-weighted cross-entropy** multiplies each crop's loss by a weight for its class,
+here n_class ^ -0.5 (scaled to average 1), so a mistake on a class with 9 crops counts about 30x
+more than one on a class with 8,400. It is the loss-side twin of square-root sampling
+(`class_weight`, with `class_balance: 0`). Tried as an ablation; see docs/experiments.md.
+
+## Why a random crop split overstates accuracy
+
+Splitting crops at random, rather than by board, puts crops of the same board, and in Graph-F other
+captures of the very same component, on both sides. The held-out crops are then nearly copies of
+training crops, so the score measures recognising parts already seen rather than identifying parts
+on new boards. That is **leakage**. It is why validation here is always split by physical board,
+and why a paper's accuracy on a random split is not comparable with ours: the same model scores
+98.2% on a random split of Graph-F crops and 87-88% on boards it has never seen.
+
+## Repeated captures of a board
+
+Graph-F's 115 training graphs show only 49 board sides: 9 sides were captured 7 to 9 times, so they
+supply about two thirds of Graph-F's training crops. Every capture of a side stays on the same side
+of every split, so this is not leakage, but it tilts training toward those 9 boards.
+`board_once: true` weights each crop by 1 / (captures of its side) so every side counts once in
+total; `board_side()` in data.py decides which images are captures of the same side (`pcb_8f_cc_3`
+and `pcb_8f_cc_5` are both `pcb_8f`; `ML450_Top1` and `ML450_Top2` are both `ML450_Top`).
+
+## Choosing the final configuration
+
+The rule was fixed before the last results came in, and `scripts/pick_final.py` applies it:
+
+1. **Shortlist** every configuration whose 3-seed mean on the fixed 28-board split is within 0.015
+   of the best. 0.015 is the size of the ranking error the fixed split was seen to make (it put
+   EfficientNet 0.012 ahead of RegNet; cross-validation showed them tied), so anything inside it
+   could be the best and anything outside has lost clearly.
+2. **Cross-validate** each shortlisted configuration on the 5 board folds, so it is judged on all
+   152 training boards.
+3. **Pick** the highest 5-fold mean. The final run trains it on every training board, stops at the
+   median of the folds' best epochs and uses the mean of their thresholds.
+
+Everything runs as one HPC job, so the GPU is never released between steps (see hpc.md). The
+candidates, both kinds of means and the choice are written to
+`results/classification/final_choice.json`.
+
+## Parameters
+
+The final classifier (EfficientNet-B0 with the size input) has 4,040,473 parameters, all trainable:
+about 4.0M in the ImageNet-pretrained feature extractor, 100 in the size branch and 32,825 in the new
+last layer. It is smaller than EfficientNet-B0's published 5.3M because the 1,000-class ImageNet
+layer (1.28M weights) is gone. The trainable count is P_i in the efficiency term.
+
 ## How many epochs, checked
 
 Validation score rises for 10 to 16 epochs and then stays flat to epoch 30; training loss reaches
