@@ -26,3 +26,6 @@ checkpoints/*
 __pycache__/
 .venv/
 .pytest_cache/
+
+# Training logs
+logs/

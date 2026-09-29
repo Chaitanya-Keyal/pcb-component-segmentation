@@ -121,13 +121,17 @@ def segmentation_scores(ev, threshold=0.0):
 
 
 def sweep(score_at, thresholds=THRESHOLDS):
-    """Macro P, R and F1 at every threshold. score_at(t) returns a scores dict."""
+    """Macro P, R, F1 and the task score at every threshold. score_at(t) returns a scores dict."""
     rows = [score_at(t) for t in thresholds]
     return {
-        k: np.array([r[k] for r in rows]) for k in ("p_macro", "r_macro", "f1_macro")
+        k: np.array([r[k] for r in rows])
+        for k in ("p_macro", "r_macro", "f1_macro", "score")
     }
 
 
 def best_threshold(curves, thresholds=THRESHOLDS):
-    """The threshold with the highest macro F1; ties go to the lowest threshold."""
-    return float(thresholds[np.argmax(curves["f1_macro"])])
+    """The threshold with the highest task score; ties go to the lowest threshold.
+
+    For segmentation only mask F1 depends on t, so this is also the best-F1 threshold.
+    """
+    return float(thresholds[np.argmax(curves["score"])])

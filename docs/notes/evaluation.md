@@ -15,8 +15,9 @@ hand.
 - Precision, recall and F1 are computed per class and averaged over all 25 classes. A class
   with no predictions, or no instances, counts as 0. That is why precision drops to 0 as t
   approaches 1 on the P(t) curve: the model predicts nothing at all, and every class scores 0.
-- **Sweep**: scores at t = 0.00, 0.01, ..., 1.00. **t\*** is the t with the best macro F1 on
-  validation, and it is frozen before test is read.
+- **Sweep**: scores at t = 0.00, 0.01, ..., 1.00. **t\*** is the t with the best task score on
+  validation (S_cls, or for segmentation mask F1, the only part of S_seg that depends on t),
+  and it is frozen before test is read.
 - **Confusion matrix**: 25x25 grid, rows are the true class, columns the predicted class, each
   row scaled to sum to 1. The diagonal is correct answers; a dark cell off the diagonal means
   "class A is often mistaken for class B".

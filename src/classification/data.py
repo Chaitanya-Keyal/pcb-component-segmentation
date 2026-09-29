@@ -1,0 +1,88 @@
+"""Crops as GPU tensors, with class-balanced batching and augmentation done on the GPU.
+
+All crops fit in GPU memory (27,621 x 64 x 64 x 3 bytes, about 340 MB), so there is no
+DataLoader: each batch is an index into one tensor, which keeps the GPU busy with 4 CPUs.
+"""
+
+import json
+import pathlib
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from src.common.taxonomy import NUM_CLASSES
+from src.data.crops import load_crops
+
+# ImageNet statistics; the pretrained models expect inputs normalised with them.
+MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+
+
+def to_tensors(arrays, device):
+    """uint8 images as N x 3 x H x W, and labels shifted to 0..24 for the loss."""
+    images = torch.from_numpy(arrays["images"]).permute(0, 3, 1, 2).contiguous()
+    labels = torch.from_numpy(arrays["labels"].astype(np.int64)) - 1
+    return images.to(device), labels.to(device)
+
+
+def load_split(crops_path, val_split_path, device):
+    """Official train crops split into train and val by board, per val_split.json."""
+    crops = load_crops(crops_path)
+    sources = json.loads(pathlib.Path(val_split_path).read_text())["sources"]
+    val_boards = [b for s in sources.values() for b in s["val_boards"]]
+    is_val = np.isin(crops["board"], val_boards)
+    train = {k: v[~is_val] for k, v in crops.items()}
+    val = {k: v[is_val] for k, v in crops.items()}
+    return to_tensors(train, device), to_tensors(val, device)
+
+
+def train_batches(images, labels, batch_size, class_balance):
+    """One epoch of random batches, each crop drawn with weight n_class ** -class_balance.
+
+    0 keeps the natural class mix, 1 makes every class equally likely, and 0.5 sits between,
+    so rare classes are seen more often without repeating their few crops too much.
+    """
+    if class_balance:
+        counts = torch.bincount(labels, minlength=NUM_CLASSES).float()
+        weights = counts[labels] ** -class_balance
+        order = torch.multinomial(weights, len(labels), replacement=True)
+    else:
+        order = torch.randperm(len(labels), device=labels.device)
+    for i in range(0, len(order), batch_size):
+        idx = order[i : i + batch_size]
+        yield images[idx], labels[idx]
+
+
+def predict_batches(images, labels, batch_size=1024):
+    """The crops in order, in fixed-size batches."""
+    for i in range(0, len(labels), batch_size):
+        yield images[i : i + batch_size], labels[i : i + batch_size]
+
+
+def augment(x):
+    """Random 90-degree rotation, horizontal flip, brightness and contrast, per crop.
+
+    Components sit on the board at any right angle and either way round, so rotating or
+    flipping a crop leaves its class unchanged. Crops are square, so shapes are kept.
+    """
+    n = len(x)
+    k = torch.randint(4, (n,), device=x.device)
+    for r in (1, 2, 3):
+        x[k == r] = torch.rot90(x[k == r], r, (2, 3))
+    flip = torch.rand(n, device=x.device) < 0.5
+    x[flip] = x[flip].flip(3)
+    brightness = 1 + 0.2 * (2 * torch.rand(n, 1, 1, 1, device=x.device) - 1)
+    contrast = 1 + 0.2 * (2 * torch.rand(n, 1, 1, 1, device=x.device) - 1)
+    mean = x.mean(dim=(1, 2, 3), keepdim=True)
+    return (((x - mean) * contrast + mean) * brightness).clamp(0, 1)
+
+
+def prepare(images, size, do_augment=False):
+    """uint8 crops to normalised float inputs at size x size."""
+    x = images.float() / 255
+    if do_augment:
+        x = augment(x)
+    if x.shape[-1] != size:
+        x = F.interpolate(x, size=(size, size), mode="bilinear", align_corners=False)
+    return (x - MEAN.to(x.device)) / STD.to(x.device)

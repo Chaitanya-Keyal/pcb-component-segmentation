@@ -100,8 +100,8 @@ fine-tuned backbone.
 Crops are small and axis-aligned, so horizontal flip, vertical flip and 90-degree
 rotation are label-safe. The tail classes are what macro-F1 depends on.
 
-P(t), R(t) and F1(t) are swept over max-softmax confidence; t* maximises validation
-macro-F1 and is frozen into the checkpoint.
+P(t), R(t) and F1(t) are swept over max-softmax confidence; t* maximises the validation
+score S_cls and is frozen into the checkpoint.
 
 ### Stage 4, Exercise 2, instance segmentation
 

@@ -1,0 +1,323 @@
+"""Train one Exercise 1 trial, pick t* on validation, then score test once.
+
+    python -m src.classification.train --model efficientnet_b0
+    python -m src.classification.train --model small_cnn --name small_cnn_no_aug --set augment=false
+
+Settings come from classification.train in config.yml, then the model's entry under
+classification.models, then any --set overrides. A run is named <name>_s<seed>:
+    checkpoints/cls/<run>/last.pt   every epoch, so a stopped job resumes where it left off
+    checkpoints/cls/<run>/best.pt   the epoch with the best validation score, plus t*
+    results/classification/<run>/   plots and the resolved settings
+and its row is added to classification_stats.json.
+"""
+
+import argparse
+import json
+import math
+import pathlib
+import time
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+import yaml
+
+from src.classification.data import (
+    load_split,
+    predict_batches,
+    prepare,
+    to_tensors,
+    train_batches,
+)
+from src.classification.models import MODELS, build, count_params
+from src.common import metrics, plots, stats
+from src.common.source_maps import EXTERNAL_DATA
+from src.common.taxonomy import ABBREVS
+from src.data.crops import load_crops
+
+CROPS = pathlib.Path("data/interim/crops")
+VAL_SPLIT = pathlib.Path("data/val_split.json")
+STATS = pathlib.Path("classification_stats.json")
+
+
+def settings(model, overrides):
+    cfg = yaml.safe_load(pathlib.Path("config.yml").read_text())
+    s = {**cfg["classification"]["train"], **cfg["classification"]["models"][model]}
+    for item in overrides:
+        key, value = item.split("=", 1)
+        if key not in s:
+            raise SystemExit(f"unknown setting {key!r}; known: {sorted(s)}")
+        s[key] = yaml.safe_load(value)
+    return s, cfg["project"]["seed"]
+
+
+def autocast(device):
+    """bfloat16 on the GPU: about twice as fast, with no loss scaling needed."""
+    return torch.autocast(
+        device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"
+    )
+
+
+@torch.no_grad()
+def predict(model, images, labels, size, label_smoothing):
+    """Class probabilities (N x 25, numpy) and the mean loss, without augmentation."""
+    model.eval()
+    probs, loss = [], 0.0
+    for x, y in predict_batches(images, labels):
+        with autocast(images.device):
+            logits = model(prepare(x, size)).float()
+        loss += F.cross_entropy(
+            logits, y, label_smoothing=label_smoothing, reduction="sum"
+        ).item()
+        probs.append(logits.softmax(dim=1).cpu())
+    return torch.cat(probs).numpy(), loss / len(labels)
+
+
+def sweep(labels, probs):
+    return metrics.sweep(lambda t: metrics.classification_scores(labels, probs, t))
+
+
+def summary(s, threshold):
+    out = {
+        k: round(float(s[k]), 4)
+        for k in ("score", "p_macro", "r_macro", "f1_macro", "f1_macro_present")
+    }
+    out["threshold"] = threshold
+    out["per_class"] = {
+        ab: {
+            "precision": round(float(s["precision"][i]), 4),
+            "recall": round(float(s["recall"][i]), 4),
+            "f1": round(float(s["f1"][i]), 4),
+            "support": int(s["support"][i]),
+        }
+        for i, ab in enumerate(ABBREVS)
+    }
+    return out
+
+
+def warmup_cosine(optimizer, warmup_steps, total_steps):
+    """Learning rate rises linearly for warmup_steps, then follows a cosine down to 0."""
+
+    def factor(step):
+        if step < warmup_steps:
+            return (step + 1) / warmup_steps
+        progress = (step - warmup_steps) / max(1, total_steps - warmup_steps)
+        return 0.5 * (1 + math.cos(math.pi * progress))
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, factor)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", required=True, choices=MODELS)
+    parser.add_argument("--name", help="trial name, defaults to the model name")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    parser.add_argument(
+        "--device", default="cuda" if torch.cuda.is_available() else "cpu"
+    )
+    args = parser.parse_args()
+
+    s, default_seed = settings(args.model, args.set)
+    name = args.name or args.model
+    seed = default_seed if args.seed is None else args.seed
+    run = f"{name}_s{seed}"
+    ckpt_dir = pathlib.Path("checkpoints/cls") / run
+    out_dir = pathlib.Path("results/classification") / run
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "settings.json").write_text(
+        json.dumps({"model": args.model, "seed": seed, **s}, indent=2) + "\n"
+    )
+
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    device = torch.device(args.device)
+    (train_x, train_y), (val_x, val_y) = load_split(
+        CROPS / "crops_train.npz", VAL_SPLIT, device
+    )
+    val_labels = val_y.cpu().numpy() + 1  # back to class ids 1..25 for scoring
+    size, ls = s["input_size"], s["label_smoothing"]
+
+    model = build(args.model, s["pretrained"]).to(device)
+    total_params, trainable_params = count_params(model)
+    print(
+        f"{run}: {total_params:,} params ({trainable_params:,} trainable), "
+        f"{len(train_y)} train / {len(val_y)} val crops, input {size}px, {device}"
+    )
+
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=s["lr"], weight_decay=s["weight_decay"]
+    )
+    steps_per_epoch = math.ceil(len(train_y) / s["batch_size"])
+    scheduler = warmup_cosine(
+        optimizer, s["warmup_epochs"] * steps_per_epoch, s["epochs"] * steps_per_epoch
+    )
+
+    state = {
+        "epoch": 0,
+        "best_score": -1.0,
+        "best_epoch": 0,
+        "train_seconds": 0.0,
+        "train_loss": [],
+        "val_loss": [],
+        "val_score": [],
+    }
+    last, best = ckpt_dir / "last.pt", ckpt_dir / "best.pt"
+    if last.exists():
+        saved = torch.load(last, map_location=device, weights_only=False)
+        model.load_state_dict(saved["model"])
+        optimizer.load_state_dict(saved["optimizer"])
+        scheduler.load_state_dict(saved["scheduler"])
+        state = saved["state"]
+        print(f"resuming after epoch {state['epoch']}")
+
+    for epoch in range(state["epoch"] + 1, s["epochs"] + 1):
+        started = time.time()
+        model.train()
+        loss_sum = torch.zeros((), device=device)
+        for x, y in train_batches(
+            train_x, train_y, s["batch_size"], s["class_balance"]
+        ):
+            with autocast(device):
+                loss = F.cross_entropy(
+                    model(prepare(x, size, s["augment"])), y, label_smoothing=ls
+                )
+            optimizer.zero_grad(set_to_none=True)
+            loss.backward()
+            optimizer.step()
+            scheduler.step()
+            loss_sum += loss.detach() * len(y)
+
+        probs, val_loss = predict(model, val_x, val_y, size, ls)
+        val_score = float(sweep(val_labels, probs)["score"].max())
+        state["train_seconds"] += time.time() - started
+        state["epoch"] = epoch
+        state["train_loss"].append(round(loss_sum.item() / len(train_y), 5))
+        state["val_loss"].append(round(val_loss, 5))
+        state["val_score"].append(round(val_score, 5))
+        if val_score > state["best_score"]:
+            state["best_score"], state["best_epoch"] = val_score, epoch
+            torch.save(
+                {
+                    "model": args.model,
+                    "input_size": size,
+                    "settings": s,
+                    "epoch": epoch,
+                    "state_dict": model.state_dict(),
+                },
+                best,
+            )
+        torch.save(
+            {
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(),
+                "state": state,
+            },
+            last,
+        )
+        print(
+            f"epoch {epoch:3d}  train loss {state['train_loss'][-1]:.4f}  "
+            f"val loss {val_loss:.4f}  val S {val_score:.4f}"
+            f"{'  *' if state['best_epoch'] == epoch else ''}  "
+            f"{time.time() - started:.0f}s",
+            flush=True,
+        )
+
+    # Freeze the best epoch and its threshold using validation only.
+    started = time.time()
+    chosen = torch.load(best, map_location=device, weights_only=False)
+    model.load_state_dict(chosen["state_dict"])
+    val_probs, _ = predict(model, val_x, val_y, size, ls)
+    val_curves = sweep(val_labels, val_probs)
+    t_star = round(metrics.best_threshold(val_curves), 2)
+    chosen["threshold"] = t_star
+    torch.save(chosen, best)
+
+    # The only place the test split is read.
+    test_x, test_y = to_tensors(load_crops(CROPS / "crops_test.npz"), device)
+    test_labels = test_y.cpu().numpy() + 1
+    test_probs, _ = predict(model, test_x, test_y, size, ls)
+    np.savez_compressed(ckpt_dir / "probs.npz", val=val_probs, test=test_probs)
+
+    val_s = metrics.classification_scores(val_labels, val_probs, t_star)
+    test_s = metrics.classification_scores(test_labels, test_probs, t_star)
+    test_curves = sweep(test_labels, test_probs)
+    eval_seconds = time.time() - started
+
+    plots.loss_curves(
+        {"train loss": state["train_loss"], "val loss": state["val_loss"]},
+        out_dir / "loss.png",
+        f"{run}: loss",
+    )
+    for split, curves in (("val", val_curves), ("test", test_curves)):
+        plots.threshold_curves(
+            metrics.THRESHOLDS,
+            curves,
+            t_star,
+            out_dir / f"threshold_{split}.png",
+            f"{run}: {split} P(t), R(t), F1(t)",
+        )
+    plots.pr_curve(
+        test_curves["r_macro"],
+        test_curves["p_macro"],
+        out_dir / "pr_test.png",
+        f"{run}: test macro P vs R over t",
+    )
+    plots.per_class(
+        {
+            "precision": test_s["precision"],
+            "recall": test_s["recall"],
+            "F1": test_s["f1"],
+        },
+        out_dir / "per_class_test.png",
+        f"{run}: test, t* = {t_star:.2f}",
+    )
+    plots.confusion(
+        metrics.confusion_matrix(test_labels, test_probs.argmax(axis=1) + 1),
+        out_dir / "confusion_test.png",
+        f"{run}: test confusion",
+    )
+
+    stats.append_trial(
+        STATS,
+        "classification",
+        {
+            "config_name": name,
+            "seed": seed,
+            "epochs": state["epoch"],
+            "total_params": total_params,
+            "trainable_params": trainable_params,
+            "train_loss": state["train_loss"],
+            "val_loss": state["val_loss"],
+            "val_metrics": {
+                **summary(val_s, t_star),
+                "best_epoch": state["best_epoch"],
+                "score_per_epoch": state["val_score"],
+            },
+            "test_metrics": summary(test_s, t_star),
+            "threshold": t_star,
+            "data_ratio": EXTERNAL_DATA["data_ratio_r"],
+            "runtime": {
+                "train_seconds": round(state["train_seconds"], 1),
+                "eval_seconds": round(eval_seconds, 1),
+                "device": torch.cuda.get_device_name(device)
+                if device.type == "cuda"
+                else "cpu",
+                "world_size": 1,
+            },
+            "checkpoint_name": str(best),
+        },
+    )
+    print(
+        f"best epoch {state['best_epoch']}, t* = {t_star:.2f}\n"
+        f"val  S {val_s['score']:.4f}  P {val_s['p_macro']:.4f}  "
+        f"R {val_s['r_macro']:.4f}  F1 {val_s['f1_macro']:.4f}\n"
+        f"test S {test_s['score']:.4f}  P {test_s['p_macro']:.4f}  "
+        f"R {test_s['r_macro']:.4f}  F1 {test_s['f1_macro']:.4f}"
+    )
+
+
+if __name__ == "__main__":
+    main()
