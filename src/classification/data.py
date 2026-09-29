@@ -5,8 +5,10 @@ there is no DataLoader: each batch is an index into one tensor, which keeps the 
 with 4 CPUs. A split is (images, labels, sizes).
 """
 
+import collections
 import json
 import pathlib
+import re
 
 import numpy as np
 import torch
@@ -60,22 +62,42 @@ def load_split(crops_path, held_out, device, random_val=0.0, source=None):
         is_val = np.isin(crops["board"], held_out)
     train = {k: v[~is_val] for k, v in crops.items()}
     val = {k: v[is_val] for k, v in crops.items()}
-    return to_tensors(train, device), to_tensors(val, device)
+    once = torch.from_numpy(board_side_weights(train["board"])).to(device)
+    return to_tensors(train, device), to_tensors(val, device), once
 
 
-def train_batches(split, batch_size, class_balance):
+def board_side(board):
+    """The board side an image shows: GraphPCB has several captures of some sides
+    (pcb_8f_cc_3, pcb_8f_cc_5, ...; ML450_Top1, ML450_Top2)."""
+    m = re.match(r"pcb_\d+[fb]", board)
+    return m.group() if m else re.sub(r"(Top|Bottom)\d+$", r"\1", board)
+
+
+def board_side_weights(boards):
+    """Per crop, 1 / (captures of its board side), so every side counts once in total."""
+    sides = [board_side(b) for b in boards]
+    captures = collections.defaultdict(set)
+    for side, board in zip(sides, boards, strict=True):
+        captures[side].add(board)
+    return np.array([1 / len(captures[s]) for s in sides], dtype=np.float32)
+
+
+def train_batches(split, batch_size, class_balance, crop_weight=None):
     """One epoch of random batches, each crop drawn with weight n_class ** -class_balance.
 
     0 keeps the natural class mix, 1 makes every class equally likely, and 0.5 sits between,
     so rare classes are seen more often without repeating their few crops too much.
+    crop_weight, if given, multiplies each crop's weight (board_side_weights).
     """
     labels = split[1]
+    weights = crop_weight
     if class_balance:
         counts = torch.bincount(labels, minlength=NUM_CLASSES).float()
-        weights = counts[labels] ** -class_balance
-        order = torch.multinomial(weights, len(labels), replacement=True)
-    else:
+        weights = counts[labels] ** -class_balance * (1 if weights is None else weights)
+    if weights is None:
         order = torch.randperm(len(labels), device=labels.device)
+    else:
+        order = torch.multinomial(weights, len(labels), replacement=True)
     for i in range(0, len(order), batch_size):
         idx = order[i : i + batch_size]
         yield tuple(t[idx] for t in split)

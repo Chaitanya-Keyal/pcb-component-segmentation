@@ -169,7 +169,7 @@ def main():
         raise SystemExit(
             "final needs threshold and stop_epoch, from the validated runs"
         )
-    train, val = load_split(
+    train, val, board_once = load_split(
         crop_path(CROPS, "train", s["crop_size"], s["context_pad"]),
         [] if s["final"] else val_boards(s["fold"]),
         device,
@@ -248,7 +248,13 @@ def main():
             model.features.eval()  # frozen features keep their BatchNorm statistics
         loss_sum = torch.zeros((), device=device)
         correct = torch.zeros((), device=device)
-        for x, y, box in train_batches(train, s["batch_size"], s["class_balance"]):
+        batches = train_batches(
+            train,
+            s["batch_size"],
+            s["class_balance"],
+            board_once if s["board_once"] else None,
+        )
+        for x, y, box in batches:
             with autocast(device):
                 logits = model(prepare(x, input_size, s["augment"]), box)
                 loss = F.cross_entropy(logits, y, weight=weight, label_smoothing=ls)
