@@ -129,7 +129,7 @@ Out-of-fold predictions from the cross-validation runs give every training board
 from a model that never saw it: median board accuracy 84%, 13 of 152 boards under 60%. Board
 accuracy follows the share of resistors and capacitors on the board (correlation 0.62): weak
 boards are the ones full of look-alike or rare classes (e.g. 43 plugs on ML365_Top, 45 resistor
-arrays on pcb_8f). The test boards that look weak are within this range.
+arrays on pcb_8f).
 
 Graph-F's 115 training graphs show only 49 board sides: 9 sides were captured 7 to 9 times
 (pcb_1f_cc_2 ... cc_10), so two thirds of Graph-F training crops come from 9 sides. `board_once`
@@ -166,6 +166,5 @@ parameters. 29 minutes (2 min per epoch, 30 s per whole-board validation).
 | Test, Graph-W / Graph-F | 0.196 / 0.141 | 0.287 / 0.173 | 0.136 / 0.127 | |
 
 Validation S rose every validated epoch (0.221, 0.256, 0.259, 0.271, 0.276, then 0.272 at 12), so
-longer training may help. Strong classes: R, C, RN, LED, BTN, U. Near zero: test points (tiny),
-IC, D, FB and the rare classes. The drop from validation to test is large even for R and C (AP50
-0.90 to 0.73), to be investigated.
+longer training may help. On validation, strong classes: R, C, RN, LED, BTN, U. Near zero: test
+points (tiny), IC, D, FB and the rare classes.
