@@ -89,7 +89,9 @@ queue again. What we do about it:
    also needs the first job to succeed) makes a job eligible the moment the previous one ends.
    It still competes for the freed slot, but it is already first in line and nobody has to be
    awake to submit it. Time spent waiting on a dependency does not count toward the job's age
-   priority.
+   priority. Only chain a job whose settings do not depend on the previous job's results.
+   Otherwise submit it and hold it (`scontrol hold <id>`), then `scontrol release <id>` once the
+   results are checked, so bad runs do not spend GPU hours and priority.
 3. **No wasted GPU time.** Priority comes mostly from fairshare, which drops as we use GPU hours,
    so bugs are caught on CPU locally before a job is submitted, and there are no idle interactive
    sessions.
