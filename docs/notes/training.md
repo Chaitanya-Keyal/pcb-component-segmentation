@@ -207,6 +207,22 @@ e.g. `crops_train_128_pad50.npz`). EfficientNet-B2 (about 7.7M trainable paramet
 head, 80.6% on ImageNet vs B0's 77.7%) tests whether more capacity helps enough to pay for the
 efficiency term (about -1.4% for 1.9x the parameters).
 
+## How many epochs, checked
+
+Validation score rises for 10 to 16 epochs and then stays flat to epoch 30; training loss reaches
+its floor (about 0.63; label smoothing keeps it from going lower) by epoch 15; validation loss stays
+flat instead of climbing. So 30 epochs is not underfitting, and the mild overfitting after the peak
+does not matter because the best validation epoch is kept.
+
+## The final model: every training board
+
+Once the settings are fixed, the final model is trained once more on all 152 official training
+boards, validation boards included, since more examples help the rare classes most (M 9 -> 14
+crops). With no validation boards left, it cannot choose its own epoch or t*: `final: true`
+stops at `stop_epoch` (the median best epoch of the validated runs, with the learning-rate
+schedule still spanning the full length so it matches them step for step) and uses their
+`threshold`. Its reported validation estimate is those validated runs. Test is still read once.
+
 ## Kaggle as a second GPU
 
 `scripts/kaggle/push.sh <username>` uploads the committed code as a private Kaggle dataset and

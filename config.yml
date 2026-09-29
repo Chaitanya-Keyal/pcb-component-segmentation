@@ -34,6 +34,9 @@ classification:
     head_only: false           # train only the last layer (and the size input), features frozen
     fold: null                 # validate on cross-validation fold k of data/cv_folds.json instead
     class_bias: null           # JSON of per-class logit biases from scripts/tune_class_bias.py
+    final: false               # train on every official train board, no validation split
+    stop_epoch: null           # final: stop at this epoch (the schedule still spans epochs)
+    threshold: null            # final: t*, taken from the validated runs
 
   models:
     small_cnn:          {input_size: 64, lr: 3.0e-3, epochs: 60}   # from scratch, so it needs longer

@@ -165,9 +165,13 @@ def main():
     torch.manual_seed(seed)
     np.random.seed(seed)
     device = torch.device(args.device)
+    if s["final"] and (s["threshold"] is None or s["stop_epoch"] is None):
+        raise SystemExit(
+            "final needs threshold and stop_epoch, from the validated runs"
+        )
     train, val = load_split(
         crop_path(CROPS, "train", s["crop_size"], s["context_pad"]),
-        val_boards(s["fold"]),
+        [] if s["final"] else val_boards(s["fold"]),
         device,
     )
     val_labels = val[1].cpu().numpy() + 1  # back to class ids 1..25 for scoring
@@ -226,7 +230,9 @@ def main():
         state = saved["state"]
         print(f"resuming after epoch {state['epoch']}")
 
-    for epoch in range(state["epoch"] + 1, s["epochs"] + 1):
+    # The schedule always spans s["epochs"]; stop_epoch ends training early at the epoch the
+    # validated runs picked, so a final run matches them step for step.
+    for epoch in range(state["epoch"] + 1, (s["stop_epoch"] or s["epochs"]) + 1):
         started = time.time()
         model.train()
         if s["head_only"]:
@@ -243,14 +249,16 @@ def main():
             scheduler.step()
             loss_sum += loss.detach() * len(y)
 
-        probs, val_loss = predict(model, val, input_size, ls, s["tta"], bias)
-        val_score = float(sweep(val_labels, probs)["score"].max())
+        val_loss = val_score = None
+        if not s["final"]:
+            probs, val_loss = predict(model, val, input_size, ls, s["tta"], bias)
+            val_score = float(sweep(val_labels, probs)["score"].max())
         state["train_seconds"] += time.time() - started
         state["epoch"] = epoch
         state["train_loss"].append(round(loss_sum.item() / len(train[1]), 5))
-        state["val_loss"].append(round(val_loss, 5))
-        state["val_score"].append(round(val_score, 5))
-        if val_score > state["best_score"]:
+        state["val_loss"].append(None if s["final"] else round(val_loss, 5))
+        state["val_score"].append(None if s["final"] else round(val_score, 5))
+        if s["final"] or val_score > state["best_score"]:
             state["best_score"], state["best_epoch"] = val_score, epoch
             torch.save(
                 {
@@ -271,21 +279,27 @@ def main():
             },
             last,
         )
+        val_text = (
+            "" if s["final"] else f"  val loss {val_loss:.4f}  val S {val_score:.4f}"
+        )
         print(
-            f"epoch {epoch:3d}  train loss {state['train_loss'][-1]:.4f}  "
-            f"val loss {val_loss:.4f}  val S {val_score:.4f}"
+            f"epoch {epoch:3d}  train loss {state['train_loss'][-1]:.4f}{val_text}"
             f"{'  *' if state['best_epoch'] == epoch else ''}  "
             f"{time.time() - started:.0f}s",
             flush=True,
         )
 
-    # Freeze the best epoch and its threshold using validation only.
+    # Freeze the best epoch and its threshold using validation only. A final run has no
+    # validation boards: its threshold comes from the validated runs (settings).
     started = time.time()
     chosen = torch.load(best, map_location=device, weights_only=False)
     model.load_state_dict(chosen["state_dict"])
-    val_probs, _ = predict(model, val, input_size, ls, s["tta"], bias)
-    val_curves = sweep(val_labels, val_probs)
-    t_star = round(metrics.best_threshold(val_curves), 2)
+    if s["final"]:
+        t_star = s["threshold"]
+    else:
+        val_probs, _ = predict(model, val, input_size, ls, s["tta"], bias)
+        val_curves = sweep(val_labels, val_probs)
+        t_star = round(metrics.best_threshold(val_curves), 2)
     chosen["threshold"] = t_star
     torch.save(chosen, best)
 
@@ -295,19 +309,30 @@ def main():
     )
     test_labels = test[1].cpu().numpy() + 1
     test_probs, _ = predict(model, test, input_size, ls, s["tta"], bias)
-    np.savez_compressed(ckpt_dir / "probs.npz", val=val_probs, test=test_probs)
+    np.savez_compressed(
+        ckpt_dir / "probs.npz",
+        test=test_probs,
+        **({} if s["final"] else {"val": val_probs}),
+    )
 
-    val_s = metrics.classification_scores(val_labels, val_probs, t_star)
+    val_s = (
+        None
+        if s["final"]
+        else metrics.classification_scores(val_labels, val_probs, t_star)
+    )
     test_s = metrics.classification_scores(test_labels, test_probs, t_star)
     test_curves = sweep(test_labels, test_probs)
     eval_seconds = time.time() - started
 
     plots.loss_curves(
-        {"train loss": state["train_loss"], "val loss": state["val_loss"]},
+        {"train loss": state["train_loss"]}
+        | ({} if s["final"] else {"val loss": state["val_loss"]}),
         out_dir / "loss.png",
         f"{run}: loss",
     )
-    for split, curves in (("val", val_curves), ("test", test_curves)):
+    for split, curves in [("test", test_curves)] + (
+        [] if s["final"] else [("val", val_curves)]
+    ):
         plots.threshold_curves(
             metrics.THRESHOLDS,
             curves,
@@ -347,11 +372,20 @@ def main():
             "trainable_params": trainable_params,
             "train_loss": state["train_loss"],
             "val_loss": state["val_loss"],
-            "val_metrics": {
-                **summary(val_s, t_star),
-                "best_epoch": state["best_epoch"],
-                "score_per_epoch": state["val_score"],
-            },
+            "val_metrics": (
+                {
+                    "held_out": False,
+                    "note": "trained on every official train board; its validation "
+                    "estimate is the validated runs its settings came from",
+                    "best_epoch": state["best_epoch"],
+                }
+                if s["final"]
+                else {
+                    **summary(val_s, t_star),
+                    "best_epoch": state["best_epoch"],
+                    "score_per_epoch": state["val_score"],
+                }
+            ),
             "test_metrics": summary(test_s, t_star),
             "threshold": t_star,
             "data_ratio": EXTERNAL_DATA["data_ratio_r"],
@@ -368,9 +402,13 @@ def main():
     )
     print(
         f"best epoch {state['best_epoch']}, t* = {t_star:.2f}\n"
-        f"val  S {val_s['score']:.4f}  P {val_s['p_macro']:.4f}  "
-        f"R {val_s['r_macro']:.4f}  F1 {val_s['f1_macro']:.4f}\n"
-        f"test S {test_s['score']:.4f}  P {test_s['p_macro']:.4f}  "
+        + (
+            ""
+            if s["final"]
+            else f"val  S {val_s['score']:.4f}  P {val_s['p_macro']:.4f}  "
+            f"R {val_s['r_macro']:.4f}  F1 {val_s['f1_macro']:.4f}\n"
+        )
+        + f"test S {test_s['score']:.4f}  P {test_s['p_macro']:.4f}  "
         f"R {test_s['r_macro']:.4f}  F1 {test_s['f1_macro']:.4f}"
     )
 
