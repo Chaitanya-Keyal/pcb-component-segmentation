@@ -6,9 +6,10 @@ on the right or bottom with black.
 
 import dataclasses
 
-import cv2
 import numpy as np
 from pycocotools import mask as mask_utils
+
+from src.common.masks import decode
 
 
 def grid_starts(length, tile, overlap):
@@ -48,24 +49,15 @@ class BoardMask:
 
 
 def rasterise(ann, width, height):
-    """Rasterise a board-level COCO annotation.
+    """A board-level COCO annotation as a mask cropped to its box.
 
-    Box-only annotations are filled from the bbox: their polygon has exclusive
-    corners, and fillPoly would add an extra row and column.
+    Box-only annotations are filled from the bbox, true masks decoded from their RLE.
     """
+    x, y, w, h = ann["bbox"]
     if not ann["has_true_mask"]:
-        x, y, w, h = ann["bbox"]
         return BoardMask(ann, x, y, np.ones((h, w), dtype=bool), w * h)
-
-    polys = [np.asarray(p).reshape(-1, 2) for p in ann["segmentation"]]
-    points = np.concatenate(polys)
-    x1, y1 = np.floor(points.min(axis=0)).astype(int)
-    x2, y2 = np.ceil(points.max(axis=0)).astype(int) + 1
-    x2, y2 = min(x2, width), min(y2, height)
-    canvas = np.zeros((y2 - y1, x2 - x1), dtype=np.uint8)
-    cv2.fillPoly(canvas, [np.round(p - (x1, y1)).astype(np.int32) for p in polys], 1)
-    mask = canvas.astype(bool)
-    return BoardMask(ann, int(x1), int(y1), mask, int(mask.sum()))
+    mask = decode(ann["segmentation"])[y : y + h, x : x + w]
+    return BoardMask(ann, x, y, mask, int(mask.sum()))
 
 
 def board_boxes(masks):

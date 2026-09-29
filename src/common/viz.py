@@ -9,8 +9,8 @@ first with fit_image() and still be drawn with readable line widths.
 import cv2
 import numpy as np
 from PIL import Image
-from pycocotools import mask as mask_utils
 
+from src.common.masks import decode
 from src.common.taxonomy import ID_TO_ABBREV, ID_TO_HEX, NAMES, hex_to_rgb
 
 Image.MAX_IMAGE_PIXELS = None
@@ -41,14 +41,8 @@ def fit_image(image, max_side):
 
 def rle_to_polygons(rle):
     """COCO RLE to COCO polygons, so every mask can be drawn the same way."""
-    rle = dict(
-        rle,
-        counts=rle["counts"].encode()
-        if isinstance(rle["counts"], str)
-        else rle["counts"],
-    )
     contours, _ = cv2.findContours(
-        mask_utils.decode(rle), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        decode(rle).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
     )
     return [c.reshape(-1).tolist() for c in contours if len(c) >= 3]
 

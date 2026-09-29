@@ -7,7 +7,9 @@ canonical class ids 1-25. Each annotation carries has_true_mask: True for
 Graph-F, which has real pixel masks, and False for Graph-W, whose mask is the
 box rectangle. The segmentation trainer uses that flag to withhold mask loss.
 
-Masks are stored as COCO polygons taken from the component contour.
+Graph-F masks are stored as COCO RLE, which keeps the exact pixels. A polygon traced
+through pixel centres would come out about half a pixel smaller when COCO fills it.
+Graph-W's box rectangles are stored as polygons.
 """
 
 from __future__ import annotations
@@ -20,9 +22,7 @@ import statistics
 import sys
 import time
 
-import cv2
-import numpy as np
-
+from src.common.masks import crop_to_rle
 from src.common.taxonomy import ID_TO_ABBREV, TAXONOMY
 from src.data.instances import (
     board_size,
@@ -32,26 +32,6 @@ from src.data.instances import (
     iter_masks,
     iter_xmls,
 )
-
-MIN_POLYGON_POINTS = 3
-
-
-def mask_to_polygons(mask: np.ndarray, x0: int, y0: int) -> list[list[float]]:
-    """Contour polygons of a bbox-cropped mask, offset into board coordinates."""
-    contours, _ = cv2.findContours(
-        np.ascontiguousarray(mask.astype(np.uint8)),
-        cv2.RETR_EXTERNAL,
-        cv2.CHAIN_APPROX_SIMPLE,
-    )
-    polygons = []
-    for contour in contours:
-        if len(contour) < MIN_POLYGON_POINTS:
-            continue
-        points = contour.reshape(-1, 2).astype(np.float32)
-        points[:, 0] += x0
-        points[:, 1] += y0
-        polygons.append([round(float(v), 1) for v in points.reshape(-1)])
-    return polygons
 
 
 def rect_polygon(x: int, y: int, w: int, h: int) -> list[list[float]]:
@@ -187,9 +167,6 @@ def main() -> None:
         )
         for instance in instances:
             x, y, w, h = instance.bbox
-            polygons = mask_to_polygons(instance.rect_mask, x, y)
-            if not polygons:
-                continue
             annotation_id += 1
             docs[("Graph-F", split)]["annotations"].append(
                 {
@@ -199,7 +176,9 @@ def main() -> None:
                     "bbox": [x, y, w, h],
                     "area": instance.area,
                     "iscrowd": 0,
-                    "segmentation": polygons,
+                    "segmentation": crop_to_rle(
+                        instance.rect_mask, x, y, height, width
+                    ),
                     "has_true_mask": True,
                 }
             )

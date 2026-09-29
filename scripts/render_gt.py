@@ -20,6 +20,7 @@ from src.common.viz import (
     draw_masks,
     fit_image,
     load_image,
+    rle_to_polygons,
     save_image,
 )
 
@@ -70,7 +71,12 @@ def main():
         )
         masks = draw_masks(
             image,
-            [a["segmentation"] for a in anns],
+            [
+                a["segmentation"]
+                if isinstance(a["segmentation"], list)
+                else rle_to_polygons(a["segmentation"])
+                for a in anns
+            ],
             ids,
             vis["overlay_alpha"],
             scale,

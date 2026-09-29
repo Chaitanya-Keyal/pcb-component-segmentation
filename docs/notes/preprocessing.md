@@ -44,8 +44,9 @@ the same split (train or test) as its board.
 
 - A board up to 8291x4968 cannot go through a model whole (memory, and small parts would shrink
   to nothing if resized). So it is cut into 1024x1024 **tiles**.
-- **Overlap** (256 px): a component cut by a tile border appears whole in the neighbouring
-  tile, so the model always sees some tile where it is complete.
+- **Overlap** (256 px): a component up to 256 px across that is cut by a tile border appears
+  whole in the neighbouring tile. Bigger ones (about 10% of test components, and 70 are wider
+  than a whole tile) are only ever seen in pieces; stitching joins them (see segmentation.md).
 - **Truncated instances**: the part of a component inside a tile is kept if big enough.
   `visible_fraction` records how much of it is visible. Later, **stitching** merges predictions
   from neighbouring tiles back into one per component, otherwise a component on a border counts
