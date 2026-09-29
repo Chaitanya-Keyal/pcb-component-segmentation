@@ -101,7 +101,13 @@ def add_legend(image, class_ids, notes=()):
         (cid, f"{ID_TO_ABBREV[cid]:<4s}{NAMES[cid - 1]} ({n})")
         for cid, n in zip(ids, counts, strict=True)
     ]
-    panel = np.full((image.shape[0], 320, 3), 255, np.uint8)
+    # Wide enough for the longest line, so notes are not cut off.
+    width = max(
+        [320]
+        + [cv2.getTextSize(t, FONT, 0.45, 1)[0][0] + 40 for _, t in lines]
+        + [cv2.getTextSize(n, FONT, 0.4, 1)[0][0] + 16 for n in notes]
+    )
+    panel = np.full((image.shape[0], width, 3), 255, np.uint8)
     for k, (cid, text) in enumerate(lines):
         y = 10 + 20 * k
         cv2.rectangle(panel, (8, y), (22, y + 14), color(cid), -1)

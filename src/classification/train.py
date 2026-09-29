@@ -198,7 +198,7 @@ def main():
     if s["head_only"]:
         model.features.requires_grad_(False)
     print(
-        f"{run}: {total_params:,} params ({trainable_params:,} trainable), "
+        f"{run}\n{total_params:,} params ({trainable_params:,} trainable), "
         f"{len(train[1])} train / {len(val[1])} val crops, "
         f"{s['crop_size']}px crops at {input_size}px, {device}"
     )
@@ -346,13 +346,13 @@ def main():
         {"train loss": state["train_loss"]}
         | ({} if s["final"] else {"val loss": state["val_loss"]}),
         out_dir / "loss.png",
-        f"{run}: loss",
+        f"{run}\nloss",
     )
     plots.loss_curves(
         {"train accuracy": state["train_accuracy"]}
         | ({} if s["final"] else {"val accuracy": state["val_accuracy"]}),
         out_dir / "accuracy.png",
-        f"{run}: accuracy (argmax, no threshold)",
+        f"{run}\naccuracy (argmax, no threshold)",
     )
     for split, curves in [("test", test_curves)] + (
         [] if s["final"] else [("val", val_curves)]
@@ -362,13 +362,15 @@ def main():
             curves,
             t_star,
             out_dir / f"threshold_{split}.png",
-            f"{run}: {split} P(t), R(t), F1(t)",
+            f"{run}\n{split} P(t), R(t), F1(t)",
         )
     plots.pr_curve(
         test_curves["r_macro"],
         test_curves["p_macro"],
         out_dir / "pr_test.png",
-        f"{run}: test macro P vs R over t",
+        f"{run}\ntest macro P vs R over t",
+        "macro recall",
+        "macro precision",
     )
     plots.per_class(
         {
@@ -377,12 +379,27 @@ def main():
             "F1": test_s["f1"],
         },
         out_dir / "per_class_test.png",
-        f"{run}: test, t* = {t_star:.2f}",
+        f"{run}\ntest, t* = {t_star:.2f}",
     )
+    if not s["final"]:  # for diagnosis: validation, never test, may guide changes
+        plots.per_class(
+            {
+                "precision": val_s["precision"],
+                "recall": val_s["recall"],
+                "F1": val_s["f1"],
+            },
+            out_dir / "per_class_val.png",
+            f"{run}\nval, t* = {t_star:.2f}",
+        )
+        plots.confusion(
+            metrics.confusion_matrix(val_labels, val_probs.argmax(axis=1) + 1),
+            out_dir / "confusion_val.png",
+            f"{run}\nval confusion",
+        )
     plots.confusion(
         metrics.confusion_matrix(test_labels, test_probs.argmax(axis=1) + 1),
         out_dir / "confusion_test.png",
-        f"{run}: test confusion",
+        f"{run}\ntest confusion",
     )
 
     stats.append_trial(

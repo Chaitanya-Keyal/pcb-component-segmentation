@@ -6,6 +6,7 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import MaxNLocator
 
 from src.common.taxonomy import ABBREVS, COLORS_HEX
 
@@ -37,12 +38,10 @@ def threshold_curves(thresholds, curves, chosen, path, title):
     _save(fig, path)
 
 
-def pr_curve(recall, precision, path, title):
+def pr_curve(recall, precision, path, title, xlabel="recall", ylabel="precision"):
     fig, ax = plt.subplots(figsize=(5, 4))
     ax.plot(recall, precision)
-    ax.set(
-        xlabel="recall", ylabel="precision", title=title, xlim=(0, 1), ylim=(0, 1.02)
-    )
+    ax.set(xlabel=xlabel, ylabel=ylabel, title=title, xlim=(0, 1), ylim=(0, 1.02))
     _save(fig, path)
 
 
@@ -52,6 +51,7 @@ def loss_curves(history, path, title):
     for name, values in history.items():
         ax.plot(range(1, len(values) + 1), values, label=name)
     ax.set(xlabel="epoch", title=title)
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.legend()
     _save(fig, path)
 
@@ -70,12 +70,17 @@ def per_class(values, path, title):
 
 
 def confusion(cm, path, title):
-    """Row-normalised, so each row shows where a true class's crops ended up."""
+    """Row-normalised, so each row shows where a true class's crops ended up. Row labels
+    carry each class's count, since a dark cell means little for a class with 3 crops."""
     rates = cm / np.maximum(cm.sum(axis=1, keepdims=True), 1)
     fig, ax = plt.subplots(figsize=(8, 7))
     im = ax.imshow(rates, cmap="Blues", vmin=0, vmax=1)
     ax.set_xticks(range(len(ABBREVS)), ABBREVS, rotation=90, fontsize=7)
-    ax.set_yticks(range(len(ABBREVS)), ABBREVS, fontsize=7)
+    ax.set_yticks(
+        range(len(ABBREVS)),
+        [f"{a} ({n})" for a, n in zip(ABBREVS, cm.sum(axis=1), strict=True)],
+        fontsize=7,
+    )
     ax.set(xlabel="predicted", ylabel="true", title=title)
     fig.colorbar(im, ax=ax, fraction=0.046)
     _save(fig, path)
