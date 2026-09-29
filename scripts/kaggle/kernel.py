@@ -29,7 +29,12 @@ if archive:
 else:  # Kaggle unpacked the archive on upload
     shutil.copytree(next(INPUT.rglob("src/classification")).parents[1], REPO)
 (REPO / "data" / "raw").mkdir(parents=True, exist_ok=True)
-(REPO / "data" / "raw" / "graphpcb").symlink_to(INPUT / "graphpcb")
+# Kaggle's mount path for datasets has changed over time, so find the folder instead.
+graphpcb = next(
+    p for depth in range(1, 5) for p in INPUT.glob("*/" * depth + "GraphPCB")
+)
+print("GraphPCB found at", graphpcb, flush=True)
+(REPO / "data" / "raw" / "graphpcb").symlink_to(graphpcb.parent)
 try:
     import pycocotools  # noqa: F401
 except ImportError:
