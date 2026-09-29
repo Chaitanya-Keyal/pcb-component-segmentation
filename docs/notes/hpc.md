@@ -76,3 +76,28 @@ it to run on its own, even after you log out.
   GPU nodes may not have.
 - The GPUs are shared by every course group, so a job can wait in the queue (`squeue` shows
   `PD (Resources)`) before it starts.
+
+## Keeping queue waits small
+
+The course QOS allows each account half of one GPU (`gres/mps=50`) and no whole GPUs. All six of
+us share one account, so the group runs **one job at a time**, and every new job waits in the
+queue again. What we do about it:
+
+1. **Several trials per job.** Work inside a running job never re-queues, so one job trains a
+   list of models one after another.
+2. **The next job is always queued.** `--dependency=afterany:<job id>` (or `afterok`, which
+   also needs the first job to succeed) makes a job eligible the moment the previous one ends.
+   It still competes for the freed slot, but it is already first in line and nobody has to be
+   awake to submit it. Time spent waiting on a dependency does not count toward the job's age
+   priority.
+3. **No wasted GPU time.** Priority comes mostly from fairshare, which drops as we use GPU hours,
+   so bugs are caught on CPU locally before a job is submitted, and there are no idle interactive
+   sessions.
+4. **Tight time limits**, about twice the expected runtime: a short job can be slotted into gaps
+   before a large job starts (backfill).
+5. **A second GPU source**: Kaggle notebooks, which the assignment allows, run in parallel.
+
+Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6_csis_hyd` (the
+whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),
+`sacct -u csisdl_04 -X -S today` (finished jobs), `scontrol update JobId=<id> JobName=<name>`,
+`scancel <id>`.
