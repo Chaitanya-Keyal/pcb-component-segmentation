@@ -1,5 +1,27 @@
 # Exercise 1: classification
 
+## In short
+
+We take a network someone else already trained, swap its last layer for our 25 classes, and keep
+training the whole network on our component crops with a small learning rate, keeping the epoch
+that scores best on validation.
+
+1. **Start**: torchvision's EfficientNet-B0 with ImageNet weights (trained on 1.2M everyday photos,
+   1,000 classes), so it already recognises edges, textures and shapes.
+2. **Swap the head**: its last layer (1,280 features to 1,000 classes) is replaced by a new one
+   (1,280 image features plus 32 box-size features to 25 classes). Only the new parts start random.
+3. **Train everything, gently**: all 4.04M parameters, AdamW at lr 5e-4 (small, the pretrained
+   weights only need adjusting), 1 warmup epoch then cosine decay over 30 epochs, weight decay
+   0.05, batch 256, bfloat16.
+4. **Inputs**: 128 px component crops enlarged to 224 px, with random right-angle turns, flips,
+   brightness and contrast.
+5. **Loss**: cross-entropy; class sampling and label smoothing are settled by ablation.
+6. **Keep the best**: validation is scored after every epoch, the best epoch is kept and t* is
+   chosen there. The final model repeats the recipe on all 152 training boards and stops at the
+   epoch validation picked.
+
+The rest of this file explains each step and what the experiments showed.
+
 Code: `src/classification/` (`data.py`, `models.py`, `train.py`). Settings: `classification.train`
 and `classification.models` in `config.yml`.
 
