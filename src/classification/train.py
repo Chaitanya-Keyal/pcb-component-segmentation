@@ -33,7 +33,7 @@ from src.classification.data import (
 from src.classification.models import MODELS, build, count_params
 from src.common import metrics, plots, stats
 from src.common.source_maps import EXTERNAL_DATA
-from src.common.taxonomy import ABBREVS
+from src.common.taxonomy import ABBREVS, NUM_CLASSES
 from src.data.crops import crop_path, load_crops
 
 CROPS = pathlib.Path("data/interim/crops")
@@ -178,6 +178,11 @@ def main():
     )
     val_labels = val[1].cpu().numpy() + 1  # back to class ids 1..25 for scoring
     input_size, ls = s["input_size"], s["label_smoothing"]
+    # Class-weighted loss: each class's loss scaled by n_class ** -class_weight, averaging 1
+    # over the classes present. An alternative to class_balance, which reweights sampling.
+    counts = torch.bincount(train[1], minlength=NUM_CLASSES).float()
+    weight = torch.where(counts > 0, counts.clamp(min=1) ** -s["class_weight"], 0.0)
+    weight = weight * (counts > 0).sum() / weight.sum() if s["class_weight"] else None
 
     model = build(args.model, s["pretrained"], s["use_size"]).to(device)
     bias = None
@@ -246,7 +251,7 @@ def main():
         for x, y, box in train_batches(train, s["batch_size"], s["class_balance"]):
             with autocast(device):
                 logits = model(prepare(x, input_size, s["augment"]), box)
-                loss = F.cross_entropy(logits, y, label_smoothing=ls)
+                loss = F.cross_entropy(logits, y, weight=weight, label_smoothing=ls)
             optimizer.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.step(optimizer)
