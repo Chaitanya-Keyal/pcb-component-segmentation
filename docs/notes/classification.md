@@ -1,4 +1,4 @@
-# Training the Exercise 1 classifier
+# Exercise 1: classification
 
 Code: `src/classification/` (`data.py`, `models.py`, `train.py`). Settings: `classification.train`
 and `classification.models` in `config.yml`.
