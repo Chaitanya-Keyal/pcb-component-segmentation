@@ -34,7 +34,7 @@ from src.classification.models import MODELS, build, count_params
 from src.common import metrics, plots, stats
 from src.common.source_maps import EXTERNAL_DATA
 from src.common.taxonomy import ABBREVS
-from src.data.crops import load_crops
+from src.data.crops import crop_path, load_crops
 
 CROPS = pathlib.Path("data/interim/crops")
 STATS = pathlib.Path("classification_stats.json")
@@ -42,7 +42,12 @@ STATS = pathlib.Path("classification_stats.json")
 
 def settings(model, overrides):
     cfg = yaml.safe_load(pathlib.Path("config.yml").read_text())
-    s = {**cfg["classification"]["train"], **cfg["classification"]["models"][model]}
+    cls = cfg["classification"]
+    s = {
+        **cls["train"],
+        "context_pad": cls["crop"]["context_pad"],
+        **cls["models"][model],
+    }
     for item in overrides:
         key, value = item.split("=", 1)
         if key not in s:
@@ -71,12 +76,12 @@ def autocast(device):
 
 
 @torch.no_grad()
-def predict(model, split, input_size, label_smoothing, tta=False):
+def predict(model, split, input_size, label_smoothing, tta=False, bias=None):
     """Class probabilities (N x 25, numpy) and the mean loss.
 
     With tta (test-time augmentation) the probabilities are averaged over the 8 flips and
     right-angle turns of each crop, the same ones training uses. The loss is always from the
-    crop as it is.
+    crop as it is. bias, one number per class, is added to the logits (tune_class_bias.py).
     """
     model.eval()
     probs, loss = [], 0.0
@@ -90,6 +95,8 @@ def predict(model, split, input_size, label_smoothing, tta=False):
         loss += F.cross_entropy(
             logits[0], y, label_smoothing=label_smoothing, reduction="sum"
         ).item()
+        if bias is not None:
+            logits = [lg + bias for lg in logits]
         probs.append(torch.stack([lg.softmax(dim=1) for lg in logits]).mean(0).cpu())
     return torch.cat(probs).numpy(), loss / len(split[1])
 
@@ -159,12 +166,19 @@ def main():
     np.random.seed(seed)
     device = torch.device(args.device)
     train, val = load_split(
-        CROPS / f"crops_train_{s['crop_size']}.npz", val_boards(s["fold"]), device
+        crop_path(CROPS, "train", s["crop_size"], s["context_pad"]),
+        val_boards(s["fold"]),
+        device,
     )
     val_labels = val[1].cpu().numpy() + 1  # back to class ids 1..25 for scoring
     input_size, ls = s["input_size"], s["label_smoothing"]
 
     model = build(args.model, s["pretrained"], s["use_size"]).to(device)
+    bias = None
+    if s["class_bias"]:
+        bias = torch.tensor(
+            json.loads(pathlib.Path(s["class_bias"]).read_text())["bias"], device=device
+        )
     if s["init_from"]:
         start = torch.load(s["init_from"], map_location=device, weights_only=False)
         model.load_state_dict(start["state_dict"])
@@ -229,7 +243,7 @@ def main():
             scheduler.step()
             loss_sum += loss.detach() * len(y)
 
-        probs, val_loss = predict(model, val, input_size, ls, s["tta"])
+        probs, val_loss = predict(model, val, input_size, ls, s["tta"], bias)
         val_score = float(sweep(val_labels, probs)["score"].max())
         state["train_seconds"] += time.time() - started
         state["epoch"] = epoch
@@ -269,16 +283,18 @@ def main():
     started = time.time()
     chosen = torch.load(best, map_location=device, weights_only=False)
     model.load_state_dict(chosen["state_dict"])
-    val_probs, _ = predict(model, val, input_size, ls, s["tta"])
+    val_probs, _ = predict(model, val, input_size, ls, s["tta"], bias)
     val_curves = sweep(val_labels, val_probs)
     t_star = round(metrics.best_threshold(val_curves), 2)
     chosen["threshold"] = t_star
     torch.save(chosen, best)
 
     # The only place the test split is read.
-    test = to_tensors(load_crops(CROPS / f"crops_test_{s['crop_size']}.npz"), device)
+    test = to_tensors(
+        load_crops(crop_path(CROPS, "test", s["crop_size"], s["context_pad"])), device
+    )
     test_labels = test[1].cpu().numpy() + 1
-    test_probs, _ = predict(model, test, input_size, ls, s["tta"])
+    test_probs, _ = predict(model, test, input_size, ls, s["tta"], bias)
     np.savez_compressed(ckpt_dir / "probs.npz", val=val_probs, test=test_probs)
 
     val_s = metrics.classification_scores(val_labels, val_probs, t_star)

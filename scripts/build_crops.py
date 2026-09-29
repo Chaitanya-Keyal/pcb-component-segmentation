@@ -2,12 +2,14 @@
 
     python -m scripts.build_crops
 
-Writes crops_<split>_<size>.npz for every size in classification.crop.sizes (config.yml),
-plus preview_grid.png, to data/interim/crops. Every
+Writes crops_<split>_<size>_pad<percent>.npz for every size in classification.crop.sizes
+and the context_pad in config.yml, plus preview_grid.png, to data/interim/crops.
+--sizes and --context-pad build other variants, e.g. --sizes 128 --context-pad 0.5. Every
 row keeps its board and source, so the loader can split by board. Boards whose
 image is not on disk are skipped, since only part of Graph-F exists off the cluster.
 """
 
+import argparse
 import collections
 import json
 import pathlib
@@ -15,7 +17,13 @@ import pathlib
 import numpy as np
 import yaml
 
-from src.data.crops import crop_instance, load_board, preview_grid, save_crops
+from src.data.crops import (
+    crop_instance,
+    crop_path,
+    load_board,
+    preview_grid,
+    save_crops,
+)
 
 INTERIM = pathlib.Path("data/interim")
 IMAGES = pathlib.Path("data/raw/graphpcb/GraphPCB")
@@ -54,17 +62,21 @@ def main():
     crop = yaml.safe_load(pathlib.Path("config.yml").read_text())["classification"][
         "crop"
     ]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sizes", type=int, nargs="+", default=crop["sizes"])
+    parser.add_argument("--context-pad", type=float, default=crop["context_pad"])
+    args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    for size in crop["sizes"]:
+    for size in args.sizes:
         for split in ("train", "test"):
-            arrays, skipped = build_split(split, size, crop["context_pad"])
-            save_crops(OUT / f"crops_{split}_{size}.npz", arrays)
+            arrays, skipped = build_split(split, size, args.context_pad)
+            save_crops(crop_path(OUT, split, size, args.context_pad), arrays)
             counts = collections.Counter(arrays["labels"].tolist())
             print(
                 f"{split} {size}px: {len(arrays['labels'])} crops, {skipped} boards skipped"
             )
             print(f"  per class {dict(sorted(counts.items()))}")
-            if split == "train" and size == crop["sizes"][0]:
+            if split == "train" and size == args.sizes[0]:
                 preview_grid(arrays["images"], arrays["labels"]).save(
                     OUT / "preview_grid.png"
                 )

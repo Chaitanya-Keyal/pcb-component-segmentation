@@ -12,7 +12,12 @@ from torch import nn
 
 from src.common.taxonomy import NUM_CLASSES
 
-PRETRAINED = ("mobilenet_v3_small", "regnet_y_400mf", "efficientnet_b0")
+PRETRAINED = (
+    "mobilenet_v3_small",
+    "regnet_y_400mf",
+    "efficientnet_b0",
+    "efficientnet_b2",
+)
 MODELS = ("small_cnn", *PRETRAINED)
 SIZE_DIM = 32
 

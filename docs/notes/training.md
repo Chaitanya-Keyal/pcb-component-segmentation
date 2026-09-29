@@ -179,13 +179,33 @@ efficiency term) is still the full model's.
 
 ## Cross-validation by board
 
-One validation split of about 35 boards has only 1 to 30 crops for many rare classes, so a
+One validation split of 28 boards has only 1 to 30 crops for many rare classes, so a
 difference of 0.01 between two configurations can be luck. **K-fold cross-validation**:
 `scripts/make_cv_folds.py` splits the official train boards into 5 folds of about 5,500
 components, keeping front and back of a physical board together. A configuration is trained 5
 times (`fold: k`), each time validating on a different fold and training on the other four, and
 the 5 validation scores are averaged. Every training board is validated on exactly once. Test
 boards are never involved. `summarize_trials` shows the folds as one `<name>_cv` row.
+
+## Per-class bias, tuned on cross-validation predictions
+
+The score is a macro average, so an inductor mistaken for a resistor costs L's F1 a lot and R's
+(2,193 crops) almost nothing. Adding a small number to a rare class's logit (its raw score before
+softmax) makes the model pick it a little more readily, trading a few R and C crops for many more
+correct L, P, IC or D. `scripts/tune_class_bias.py` finds one such bias per class by coordinate
+ascent (nudge one class at a time, keep the change if the score rises), on **out-of-fold**
+predictions: every training board predicted by the cross-validation model that never trained on
+it. Its benefit is estimated by **nested** cross-validation (tune on four folds, measure on the
+fifth), so the estimate is not flattered by tuning and measuring on the same boards.
+
+## More context and a bigger model
+
+Crops normally include 15% of the box size as margin on each side (`context_pad`). Some
+look-alikes differ by their surroundings more than by themselves (a resistor array sits in a row,
+a plug at the board edge), so 50% margin is tried (crops files are named by size and margin,
+e.g. `crops_train_128_pad50.npz`). EfficientNet-B2 (about 7.7M trainable parameters with our
+head, 80.6% on ImageNet vs B0's 77.7%) tests whether more capacity helps enough to pay for the
+efficiency term (about -1.4% for 1.9x the parameters).
 
 ## Kaggle as a second GPU
 

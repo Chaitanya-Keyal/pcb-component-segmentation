@@ -33,12 +33,14 @@ classification:
     init_from: null            # start from this checkpoint's weights (a best.pt)
     head_only: false           # train only the last layer (and the size input), features frozen
     fold: null                 # validate on cross-validation fold k of data/cv_folds.json instead
+    class_bias: null           # JSON of per-class logit biases from scripts/tune_class_bias.py
 
   models:
     small_cnn:          {input_size: 64, lr: 3.0e-3, epochs: 60}   # from scratch, so it needs longer
     mobilenet_v3_small: {input_size: 128}
     regnet_y_400mf:     {input_size: 128}
     efficientnet_b0:    {input_size: 128}
+    efficientnet_b2:    {input_size: 128}
 
 segmentation:
   tiling:

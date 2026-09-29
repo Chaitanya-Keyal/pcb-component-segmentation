@@ -53,7 +53,7 @@ EfficientNet with 128 px crops and the size input is best and very stable. The e
 does not change the order: small_cnn_size has 13.6x fewer parameters, worth about 5.5% on E, so it
 would need about 0.412 to tie.
 
-Validation is only about 35 boards, with 1 to 30 crops in many rare classes, so a single
+Validation is only 28 boards (11 Graph-W, 17 Graph-F), with 1 to 30 crops in many rare classes, so a single
 validation split is a noisy judge between close configurations.
 
 ### 4. Kaggle attempt (Kaggle kernel, failed twice, no results)
