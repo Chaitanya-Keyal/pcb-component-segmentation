@@ -1,9 +1,6 @@
 # One Exercise 1 trial per line: arguments to src.classification.train.
-# Control: the winning configuration without TTA, to check Kaggle (T4, float16) matches the HPC.
+# Class-imbalance ablation on the winning configuration, run on a Kaggle T4 (float16). The
+# control uses the default square-root sampling, so the three are compared on one platform.
 --model efficientnet_b0 --name efficientnet_crop128_size_kaggle --set crop_size=128 --set use_size=true --seed 1337
-# Test-time augmentation on the winning configuration, three seeds.
---model efficientnet_b0 --name efficientnet_crop128_size_tta --set crop_size=128 --set use_size=true --set tta=true --seed 1337
---model efficientnet_b0 --name efficientnet_crop128_size_tta --set crop_size=128 --set use_size=true --set tta=true --seed 1338
---model efficientnet_b0 --name efficientnet_crop128_size_tta --set crop_size=128 --set use_size=true --set tta=true --seed 1339
-# 224 px input on the winning configuration.
---model efficientnet_b0 --name efficientnet_crop128_size_224 --set crop_size=128 --set use_size=true --set input_size=224 --seed 1337
+--model efficientnet_b0 --name efficientnet_crop128_size_natural_sampling_kaggle --set crop_size=128 --set use_size=true --set class_balance=0 --seed 1337
+--model efficientnet_b0 --name efficientnet_crop128_size_balanced_sampling_kaggle --set crop_size=128 --set use_size=true --set class_balance=1 --seed 1337
