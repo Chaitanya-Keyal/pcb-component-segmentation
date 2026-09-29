@@ -272,12 +272,68 @@ Everything runs as one HPC job, so the GPU is never released between steps (see 
 candidates, both kinds of means and the choice are written to
 `results/classification/final_choice.json`.
 
-## Parameters
+## The model in code, and where the parameter count comes from
 
-The final classifier (EfficientNet-B0 with the size input) has 4,040,473 parameters, all trainable:
-about 4.0M in the ImageNet-pretrained feature extractor, 100 in the size branch and 32,825 in the new
-last layer. It is smaller than EfficientNet-B0's published 5.3M because the 1,000-class ImageNet
-layer (1.28M weights) is gone. The trainable count is P_i in the efficiency term.
+`src/classification/models.py`, for EfficientNet-B0 (MobileNet and RegNet work the same way).
+
+**1. Load the pretrained network.**
+
+```python
+model = torchvision.models.efficientnet_b0(weights="DEFAULT")   # ImageNet weights
+```
+
+Its last layer is `model.classifier[-1] = Linear(1280, 1000)`: 1,280 features in, one score per
+ImageNet class out, 1,280 x 1,000 weights + 1,000 biases = **1,281,000 parameters**.
+
+**2. Remove that layer.**
+
+```python
+dim, model.classifier[-1] = model.classifier[-1].in_features, nn.Identity()
+```
+
+`nn.Identity()` passes its input straight through and has no parameters, so the network now ends in
+the 1,280-number feature vector instead of 1,000 ImageNet scores (`dim` = 1,280). RegNet keeps its
+last layer in `model.fc` instead, hence the `hasattr(model, "fc")` branch.
+
+**3. Add our own parts on top** (the `Classifier` module):
+
+```python
+self.features = features                                              # the network from step 2
+self.size = nn.Sequential(nn.BatchNorm1d(2), nn.Linear(2, 32), nn.ReLU())   # use_size only
+self.head = nn.Linear(1280 + 32, 25)                                  # our 25 classes
+
+def forward(self, x, size):
+    f = self.features(x)                            # (batch, 1280) image features
+    f = torch.cat([f, self.size(size)], dim=1)      # (batch, 1312) with 32 size features
+    return self.head(f)                             # (batch, 25) class scores
+```
+
+The size branch turns the box's 2 log side lengths into 32 numbers: BatchNorm1d has 2 x 2 = 4
+parameters, the Linear 2 x 32 + 32 = 96, so **100**. The new head: 1,312 x 25 + 25 = **32,825**.
+Both start random; everything in `features` keeps its ImageNet weights.
+
+**4. Count.**
+
+```python
+def count_params(model):
+    params = list(model.parameters())
+    return sum(p.numel() for p in params), sum(p.numel() for p in params if p.requires_grad)
+```
+
+`numel()` is the number of values in a weight tensor; `requires_grad` says whether training updates
+it. Nothing is frozen, so total = trainable:
+
+| Part | Parameters |
+|---|---|
+| EfficientNet-B0 features (ImageNet) | 4,007,548 |
+| size branch | 100 |
+| new head | 32,825 |
+| **total, all trainable** | **4,040,473** |
+
+EfficientNet-B0's published 5.3M includes the 1,281,000-parameter ImageNet layer removed in step 2.
+The trainable count is P_i in the efficiency term. (With `head_only: true`, cRT, the features get
+`requires_grad_(False)` so only the head trains; the count is taken before that, since every weight
+was trained at some stage.)
 
 ## How many epochs, checked
 
