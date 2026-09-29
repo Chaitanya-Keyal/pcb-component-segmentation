@@ -48,6 +48,11 @@ def settings(model, overrides):
         if key not in s:
             raise SystemExit(f"unknown setting {key!r}; known: {sorted(s)}")
         s[key] = yaml.safe_load(value)
+        if isinstance(s[key], str):  # YAML reads 1e-3 as text; it needs 1.0e-3
+            try:
+                s[key] = float(s[key])
+            except ValueError:
+                pass
     return s, cfg["project"]["seed"]
 
 
