@@ -1,0 +1,9 @@
+# One Exercise 1 trial per line: arguments to src.classification.train.
+# Control: the winning configuration without TTA, to check Kaggle (T4, float16) matches the HPC.
+--model efficientnet_b0 --name efficientnet_crop128_size_kaggle --set crop_size=128 --set use_size=true --seed 1337
+# Test-time augmentation on the winning configuration, three seeds.
+--model efficientnet_b0 --name efficientnet_crop128_size_tta --set crop_size=128 --set use_size=true --set tta=true --seed 1337
+--model efficientnet_b0 --name efficientnet_crop128_size_tta --set crop_size=128 --set use_size=true --set tta=true --seed 1338
+--model efficientnet_b0 --name efficientnet_crop128_size_tta --set crop_size=128 --set use_size=true --set tta=true --seed 1339
+# 224 px input on the winning configuration.
+--model efficientnet_b0 --name efficientnet_crop128_size_224 --set crop_size=128 --set use_size=true --set input_size=224 --seed 1337

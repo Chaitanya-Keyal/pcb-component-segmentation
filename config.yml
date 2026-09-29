@@ -29,6 +29,7 @@ classification:
     pretrained: true           # ImageNet weights for the torchvision models
     crop_size: 64              # which stored crops to use; resized to the model's input_size
     use_size: false            # also give the model the box's side lengths
+    tta: false                 # average predictions over the 8 flips and turns of each crop
 
   models:
     small_cnn:          {input_size: 64, lr: 3.0e-3, epochs: 60}   # from scratch, so it needs longer

@@ -158,6 +158,24 @@ apart from what it is shown. Two things it is missing:
 
 The diagnosis used validation predictions only; test numbers are never used to choose.
 
+## Test-time augmentation (TTA)
+
+With `tta: true`, each crop is predicted 8 times (the 4 right-angle turns, each also flipped)
+and the 8 probability vectors are averaged. Training already showed the model all 8
+orientations, so each view is a fair second opinion, and averaging smooths out answers that
+depend on one particular orientation. It is allowed: it adds no parameters, no training data,
+and never looks at test labels. It is part of prediction, so the standalone inference script does
+it too, and it costs 8x the prediction time. It is kept only if it helps on validation.
+
+## Kaggle as a second GPU
+
+`scripts/kaggle/push.sh <username>` uploads the committed code as a private Kaggle dataset and
+starts a kernel that builds the crops and runs `scripts/kaggle/jobs.txt` on a T4 GPU; `kaggle
+kernels output` downloads the results, and `summarize_trials --merge` adds their rows to the log.
+The T4 has no bfloat16, so there the trainer uses float16 with **loss scaling**: float16 cannot
+hold very small numbers, so small gradients would round to 0; the loss is multiplied by a large
+factor before the backward pass and the gradients divided back before the update.
+
 ## Mixed precision (bfloat16)
 
 On the GPU the forward pass runs in bfloat16, a 16-bit number format, instead of 32-bit floats.

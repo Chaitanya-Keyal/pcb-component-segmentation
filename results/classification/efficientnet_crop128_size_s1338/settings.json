@@ -1,0 +1,16 @@
+{
+  "model": "efficientnet_b0",
+  "seed": 1338,
+  "epochs": 30,
+  "batch_size": 256,
+  "lr": 0.0005,
+  "weight_decay": 0.05,
+  "warmup_epochs": 1,
+  "label_smoothing": 0.1,
+  "class_balance": 0.5,
+  "augment": true,
+  "pretrained": true,
+  "crop_size": 128,
+  "use_size": true,
+  "input_size": 128
+}

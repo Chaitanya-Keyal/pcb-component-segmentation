@@ -51,25 +51,41 @@ def settings(model, overrides):
     return s, cfg["project"]["seed"]
 
 
+def half_dtype(device):
+    """16-bit type for the forward pass: bfloat16 on GPUs that have it (Ampere and newer),
+    float16 on older ones such as Kaggle's T4, which then needs loss scaling."""
+    if device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8:
+        return torch.bfloat16
+    return torch.float16
+
+
 def autocast(device):
-    """bfloat16 on the GPU: about twice as fast, with no loss scaling needed."""
     return torch.autocast(
-        device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"
+        device.type, dtype=half_dtype(device), enabled=device.type == "cuda"
     )
 
 
 @torch.no_grad()
-def predict(model, split, input_size, label_smoothing):
-    """Class probabilities (N x 25, numpy) and the mean loss, without augmentation."""
+def predict(model, split, input_size, label_smoothing, tta=False):
+    """Class probabilities (N x 25, numpy) and the mean loss.
+
+    With tta (test-time augmentation) the probabilities are averaged over the 8 flips and
+    right-angle turns of each crop, the same ones training uses. The loss is always from the
+    crop as it is.
+    """
     model.eval()
     probs, loss = [], 0.0
     for x, y, box in predict_batches(split):
+        x = prepare(x, input_size)
+        views = [x.rot90(k, (2, 3)) for k in range(4)]
+        if tta:
+            views += [v.flip(3) for v in views]
         with autocast(x.device):
-            logits = model(prepare(x, input_size), box).float()
+            logits = [model(v, box).float() for v in (views if tta else views[:1])]
         loss += F.cross_entropy(
-            logits, y, label_smoothing=label_smoothing, reduction="sum"
+            logits[0], y, label_smoothing=label_smoothing, reduction="sum"
         ).item()
-        probs.append(logits.softmax(dim=1).cpu())
+        probs.append(torch.stack([lg.softmax(dim=1) for lg in logits]).mean(0).cpu())
     return torch.cat(probs).numpy(), loss / len(split[1])
 
 
@@ -155,6 +171,12 @@ def main():
         optimizer, s["warmup_epochs"] * steps_per_epoch, s["epochs"] * steps_per_epoch
     )
 
+    # float16 gradients can underflow to 0; the scaler multiplies the loss up before the
+    # backward pass and divides the gradients back down. It does nothing with bfloat16.
+    scaler = torch.amp.GradScaler(
+        device.type,
+        enabled=device.type == "cuda" and half_dtype(device) == torch.float16,
+    )
     state = {
         "epoch": 0,
         "best_score": -1.0,
@@ -182,12 +204,13 @@ def main():
                 logits = model(prepare(x, input_size, s["augment"]), box)
                 loss = F.cross_entropy(logits, y, label_smoothing=ls)
             optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            optimizer.step()
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
             scheduler.step()
             loss_sum += loss.detach() * len(y)
 
-        probs, val_loss = predict(model, val, input_size, ls)
+        probs, val_loss = predict(model, val, input_size, ls, s["tta"])
         val_score = float(sweep(val_labels, probs)["score"].max())
         state["train_seconds"] += time.time() - started
         state["epoch"] = epoch
@@ -227,7 +250,7 @@ def main():
     started = time.time()
     chosen = torch.load(best, map_location=device, weights_only=False)
     model.load_state_dict(chosen["state_dict"])
-    val_probs, _ = predict(model, val, input_size, ls)
+    val_probs, _ = predict(model, val, input_size, ls, s["tta"])
     val_curves = sweep(val_labels, val_probs)
     t_star = round(metrics.best_threshold(val_curves), 2)
     chosen["threshold"] = t_star
@@ -236,7 +259,7 @@ def main():
     # The only place the test split is read.
     test = to_tensors(load_crops(CROPS / f"crops_test_{s['crop_size']}.npz"), device)
     test_labels = test[1].cpu().numpy() + 1
-    test_probs, _ = predict(model, test, input_size, ls)
+    test_probs, _ = predict(model, test, input_size, ls, s["tta"])
     np.savez_compressed(ckpt_dir / "probs.npz", val=val_probs, test=test_probs)
 
     val_s = metrics.classification_scores(val_labels, val_probs, t_star)

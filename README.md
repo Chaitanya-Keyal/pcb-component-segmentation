@@ -188,6 +188,10 @@ random 90-degree rotations, flips, brightness and contrast.
 Crops are stored at 64 and 128 px (`crop_size` picks one; the model sees `input_size`). With
 `use_size: true` the box's longer and shorter side (log scale) are fed into the last layer
 beside the image features, since resizing every crop to one square hides a component's size.
+With `tta: true`, predictions are averaged over the 8 flips and right-angle turns of each crop.
+Trials can also run on a Kaggle T4 (`scripts/kaggle/push.sh`), which uses float16 with loss
+scaling instead of bfloat16. Every trial is listed in `docs/experiments.md`, and
+`python -m scripts.summarize_trials classification` rebuilds the results table from the log.
 
 After every epoch the model is scored on validation at its best threshold, and the best epoch is
 kept. That epoch's t* is picked on validation and saved in the checkpoint; the test split is then

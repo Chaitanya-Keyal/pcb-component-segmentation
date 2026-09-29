@@ -1,0 +1,63 @@
+# Experiment log
+
+Every training job, in the order it ran, with what it changed and why. The numbers come from
+`classification_stats.json` and `segmentation_stats.json`; `python -m scripts.summarize_trials
+<task>` rebuilds the tables. Each run's resolved settings are in
+`results/<task>/<run>/settings.json`. Choices are made on validation only; test numbers are
+recorded, never used to choose.
+
+## Exercise 1, classification
+
+Defaults unless a run says otherwise: 64 px crops, no size input, AdamW, label smoothing 0.1,
+square-root class-balanced sampling, 30 epochs (60 for small_cnn), seed 1337.
+
+### 1. Candidate comparison (HPC job 371867, about 15 min)
+
+Which architecture? One run each of small_cnn (ours, from scratch), MobileNetV3-Small,
+RegNetY-400MF and EfficientNet-B0 (ImageNet weights, fine-tuned).
+
+Result: RegNetY-400MF best on validation (S 0.428), EfficientNet-B0 0.418, MobileNet 0.394,
+small_cnn 0.385. Accuracy 85-87%. The per-class breakdown showed the rare classes being taken
+for common look-alikes (RA as RN, IC as U, P as TP, FB as C, L as R), and correcting the
+probabilities for class frequency did not help, so the model was missing information rather than
+being biased. Two candidates for that information: the component's size, which resizing every crop
+to one square hides, and resolution for big parts.
+
+### 2. Crop resolution and box size (HPC job 372092, 11 min)
+
+Does 128 px crops (`crop_size=128`) or the box size as an extra input (`use_size=true`) help?
+
+| Run | Val S | Change from its baseline |
+|---|---|---|
+| regnet_crop128 | 0.412 | -0.016 |
+| regnet_size | 0.423 | -0.005 |
+| regnet_crop128_size | 0.413 | -0.015 |
+| efficientnet_crop128_size | 0.435 | +0.017 |
+| mobilenet_crop128_size | 0.401 | +0.007 |
+| small_cnn_size | 0.393 | +0.008 |
+
+Mixed, and the differences were about the size one or two rare crops can swing, so seeds were
+needed before trusting any of them.
+
+### 3. Seeds (HPC job 372200, 9 min)
+
+Are the leading configurations really different? Seeds 1338 and 1339 for the three that matter.
+
+| Configuration | Seeds | Val S |
+|---|---|---|
+| efficientnet_crop128_size | 3 | 0.435 +- 0.001 |
+| regnet_y_400mf | 3 | 0.423 +- 0.007 |
+| small_cnn_size | 3 | 0.381 +- 0.009 |
+
+EfficientNet with 128 px crops and the size input is best and very stable. The efficiency term
+does not change the order: small_cnn_size has 13.6x fewer parameters, worth about 5.5% on E, so it
+would need about 0.412 to tie.
+
+Validation is only about 35 boards, with 1 to 30 crops in many rare classes, so a single
+validation split is a noisy judge between close configurations.
+
+## Exercise 2, segmentation
+
+### 1. Mask R-CNN v2 baseline (HPC job 372193)
+
+Default settings: gated mask loss for Graph-W, 12 epochs, tiles at 1024 px. Running.
