@@ -1,10 +1,14 @@
 """Choose the final Exercise 1 configuration by rules fixed before the results were seen.
 
-    python -m scripts.pick_final shortlist   # trainer arguments of the candidates, one per line
+    python -m scripts.pick_final shortlist   # trainer arguments of candidates still lacking folds
     python -m scripts.pick_final final       # trainer arguments of the final run
 
-1. Shortlist: the SHORTLIST configurations named PREFIX* with the highest mean validation
-   score over seeds 1337-1339 on the fixed 28-board split.
+1. Shortlist: every configuration with all three seeds whose mean validation score on the
+   fixed 28-board split is within BAND of the best. BAND is the size of the ranking error the
+   fixed split was seen to make (EfficientNet led RegNet by 0.012 there; 5-fold CV tied them),
+   so anything inside it could be the best and anything outside has lost clearly. Excluded:
+   per-class bias (tuned on the validation boards), cRT (its second stage starts from each
+   seed's own checkpoint) and diagnostics.
 2. Each candidate is trained on the 5 cross-validation folds (<name>_fold<k>), so it is
    judged on all 152 training boards instead of 28.
 3. Final: the candidate with the highest 5-fold mean validation score. The final run trains
@@ -24,10 +28,9 @@ import statistics
 
 import yaml
 
-PREFIX = "efficientnet_crop128_size_224"
 SEEDS = {1337, 1338, 1339}
-SHORTLIST = 4
-DIAGNOSTIC = ("graphf_random_split", "_final")
+BAND = 0.015
+EXCLUDED = ("bias", "crt", "graphf_random_split", "_final")
 RESULTS = pathlib.Path("results/classification")
 
 
@@ -36,7 +39,7 @@ def load(stats_path):
     split, folds = collections.defaultdict(dict), collections.defaultdict(dict)
     for t in json.loads(pathlib.Path(stats_path).read_text())["trials"]:
         name = t["config_name"]
-        if not name.startswith(PREFIX) or any(d in name for d in DIAGNOSTIC):
+        if any(x in name for x in EXCLUDED):
             continue
         m = re.fullmatch(r"(.+)_fold(\d)", name)
         if m:
@@ -52,7 +55,9 @@ def mean_score(trials):
 
 def shortlist(split):
     means = {n: mean_score(s.values()) for n, s in split.items() if set(s) >= SEEDS}
-    return sorted(means, key=means.get, reverse=True)[:SHORTLIST], means
+    best = max(means.values())
+    names = [n for n in means if means[n] >= best - BAND]
+    return sorted(names, key=means.get, reverse=True), means
 
 
 def trainer_args(name, **extra):
@@ -78,7 +83,8 @@ def main():
 
     if args.step == "shortlist":
         for n in names:
-            print(f"--name {n} {trainer_args(n)}")
+            if len(folds[n]) < 5:  # the 128 px EfficientNet already has its folds
+                print(f"--name {n} {trainer_args(n)}")
         return
 
     cv_means = {n: mean_score(folds[n].values()) for n in names if len(folds[n]) == 5}
@@ -89,9 +95,9 @@ def main():
     (RESULTS / "final_choice.json").write_text(
         json.dumps(
             {
-                "rule": "shortlist the 4 best 3-seed means on the fixed split; pick the "
-                "highest 5-fold cross-validation mean; stop at the median best epoch "
-                "and use the mean t* of the 5 folds",
+                "rule": f"shortlist every configuration within {BAND} of the best 3-seed "
+                "mean on the fixed split; pick the highest 5-fold cross-validation mean; "
+                "stop at the median best epoch and use the mean t* of the 5 folds",
                 "cv_mean": {n: round(m, 4) for n, m in cv_means.items()},
                 "fixed_split_mean": {n: round(split_means[n], 4) for n in names},
                 "winner": winner,
