@@ -56,7 +56,8 @@ def rasterise(ann, width, height):
     x, y, w, h = ann["bbox"]
     if not ann["has_true_mask"]:
         return BoardMask(ann, x, y, np.ones((h, w), dtype=bool), w * h)
-    mask = decode(ann["segmentation"])[y : y + h, x : x + w]
+    # copy(): a slice would keep the whole board-size mask alive, one per component.
+    mask = decode(ann["segmentation"])[y : y + h, x : x + w].copy()
     return BoardMask(ann, x, y, mask, int(mask.sum()))
 
 
