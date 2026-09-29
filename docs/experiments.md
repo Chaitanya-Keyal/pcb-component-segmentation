@@ -65,20 +65,43 @@ no boards). The second built the data but every run failed downloading ImageNet 
 account's kernels have no internet until its phone number is verified. The same runs were moved
 to the HPC (7).
 
-### 5. Cross-validation (HPC job 372244)
+### 5. Cross-validation (HPC job 372244, about 30 min)
 
-Is EfficientNet (128 px + size) really ahead of RegNet? 5 board folds each. Running.
+Is EfficientNet (128 px + size) really ahead of RegNet? 5 board folds each (data/cv_folds.json).
+
+| Configuration | Folds 0-4 | Mean |
+|---|---|---|
+| efficientnet_crop128_size | 0.393, 0.427, 0.354, 0.388, 0.382 | 0.389 +- 0.023 |
+| regnet_y_400mf | 0.381, 0.387, 0.371, 0.420, 0.381 | 0.388 +- 0.017 |
+
+Tied. EfficientNet's lead on the fixed split was partly down to which boards are in it, and the
+spread across folds (0.35 to 0.43) shows how much the score depends on the boards held out. With
+the same parameter count, the efficiency term does not separate them either. EfficientNet is kept
+for its much smaller spread across seeds on the fixed split (0.001 vs 0.007).
 
 ### 6. Decoupled head retraining, cRT (HPC jobs 372244, failed, and 372249)
 
-From each EfficientNet seed's best checkpoint, retrain only the last layer for 10 epochs with
-every class sampled equally (lr 1e-3). The first attempt failed before training: `--set lr=1e-3`
-was read as text, since YAML only reads `1.0e-3` as a number (fixed). Queued.
+From each EfficientNet seed's best checkpoint, retrain only the last layer for 10 epochs with every
+class sampled equally (lr 1e-3). The first attempt failed before training: `--set lr=1e-3` was read
+as text, since YAML only reads `1.0e-3` as a number (fixed). Result: 0.436 +- 0.003, no real change.
 
-### 7. Test-time augmentation and 224 px input (HPC job 372254)
+### 7. Test-time augmentation and 224 px input (HPC job 372254, 45 min)
 
-The winning configuration with predictions averaged over the 8 flips and turns (`tta`), and with
-224 px input, 3 seeds each. Queued.
+| Change | Val S (3 seeds) |
+|---|---|
+| TTA, 8 flips and turns averaged | 0.437 +- 0.001 (+0.002) |
+| 224 px input (128 px crops enlarged) | 0.441 +- 0.004 (+0.006) |
+
+### 8. Per-class bias, 50% context and EfficientNet-B2 (HPC job 372301, 24 min)
+
+- **Per-class bias** (scripts/tune_class_bias.py), tuned on the cross-validation runs' out-of-fold
+  predictions. Nested estimate (tune on four folds, measure on the fifth): -0.0117, -0.0393,
+  -0.0054, -0.0183, -0.0032, mean **-0.016 +- 0.013**: the biases fit the boards they are tuned on
+  and hurt on others. Rejected. Its runs on the fixed split show 0.457 +- 0.009, but that number is
+  not fair: the biases were tuned on predictions for all 152 training boards, which include the 28
+  validation boards.
+- **50% context** around each crop: 0.421 +- 0.003 (-0.014). Rejected.
+- **EfficientNet-B2** (7.74M parameters): 0.430 +- 0.001 (-0.005) at 1.9x the size. Rejected.
 
 ## Exercise 2, segmentation
 
