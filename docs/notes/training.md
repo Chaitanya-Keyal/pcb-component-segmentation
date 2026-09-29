@@ -1,0 +1,156 @@
+# Training the Exercise 1 classifier
+
+Code: `src/classification/` (`data.py`, `models.py`, `train.py`). Settings: `classification.train`
+and `classification.models` in `config.yml`.
+
+## One training step, with shapes
+
+1. **Data on the GPU.** All train crops are loaded once as a uint8 tensor of shape
+   N x 3 x 64 x 64 (channels first, which is what PyTorch convolutions expect). 27,621 crops take
+   about 340 MB, so there is no per-batch disk reading at all.
+2. **Pick a batch** of 256 indices (see class balancing below). Result: 256 x 3 x 64 x 64.
+3. **Scale to 0..1** by dividing by 255, then **augment** (below).
+4. **Resize** to the model's input size: 64 for the small CNN, 128 for the pretrained ones.
+5. **Normalise** each colour channel with ImageNet's mean and standard deviation, the input
+   format the pretrained weights were trained on.
+6. **Forward pass**: the model maps 256 x 3 x 128 x 128 to **logits**, 256 x 25. A logit is a raw
+   score per class; higher means more likely. They are not probabilities yet.
+7. **Loss**: cross-entropy between the logits and the true labels (a single number, below).
+8. **Backward pass**: PyTorch computes the **gradient** of the loss with respect to every weight,
+   i.e. which direction to nudge each weight to make the loss smaller.
+9. **Optimizer step**: AdamW moves every weight a small step in that direction.
+
+One **epoch** is enough batches to cover as many crops as the train split has (about 86 steps of
+256 for 21,800 crops). After each epoch the model is scored on validation.
+
+## Softmax and cross-entropy
+
+**Softmax** turns 25 logits into 25 probabilities that sum to 1: exponentiate each, divide by the
+total. Logits (2.0, 1.0, 0.1) become probabilities (0.66, 0.24, 0.10).
+
+**Cross-entropy** is -log(probability given to the true class). If the true class got 0.66 the
+loss is 0.42; if it got 0.10 the loss is 2.3; a confident right answer approaches 0. The batch
+loss is the mean over the 256 crops. At the start, with 25 classes and random weights, every
+class gets about 1/25, so the loss starts near -log(1/25) = 3.2.
+
+**Label smoothing** (0.1): the target is 0.9 on the true class plus 0.1 spread over all 25,
+instead of 1.0 on the true class. The model is never pushed to be infinitely sure, which
+generalises better and keeps the probabilities meaningful for the threshold t.
+
+## Optimizer and learning rate
+
+- **Learning rate** (lr): how big each weight update is. Too big and training jumps around or
+  blows up; too small and it barely moves. 5e-4 for fine-tuning pretrained models (their weights
+  are already good, so small steps), 3e-3 for the small CNN trained from scratch.
+- **AdamW**: the optimizer. Adam gives each weight its own step size, based on how large and
+  how consistent its recent gradients were. The W is **weight decay** (0.05): every step also
+  shrinks each weight slightly toward 0, which discourages relying on a few huge weights, a
+  common sign of memorising the train set.
+- **Schedule**: the lr rises linearly from 0 over the first epoch (**warmup**, so the randomly
+  initialised new head does not wreck the pretrained weights with large early gradients), then
+  follows a half cosine down to 0 by the last epoch (big steps early to make progress, small
+  steps late to settle).
+
+## Class imbalance and balanced sampling
+
+The train split has 8,400 R crops and 9 M crops. Drawn uniformly, a batch of 256 has about 100 R
+and a M crop once every 10 batches, so the model learns "guess R or C" and rare classes barely
+move the loss. Macro F1 weights every class equally, so that behaviour scores badly.
+
+Each crop is drawn with weight n_class ^ -b, where n_class is how many train crops its class has:
+
+| b | Meaning | R share of draws | M share of draws |
+|---|---|---|---|
+| 0 | natural mix | 38% | 0.04% |
+| 0.5 (default) | square-root balancing | 18% | 0.6% |
+| 1 | every class equally | 4% | 4% |
+
+b = 1 shows the 9 M crops as often as the 8,400 R crops, so the model sees the same few M crops
+over and over and memorises them (**overfitting**: fitting the train set in a way that does not
+carry over to new data). 0.5 is a common middle ground. b is an ablation.
+
+## Augmentation
+
+Random changes to each crop every time it is drawn, so the model never sees exactly the same
+pixels twice and has to learn what actually identifies the class. Done on the GPU, per crop:
+
+- **Rotation by 0, 90, 180 or 270 degrees** and a **horizontal flip**. Components sit on boards at
+  any right angle and either way round, so the class does not change. Together these give all 8
+  orientations of a square.
+- **Brightness and contrast** each scaled by a random factor in 0.8..1.2, since photos and scans
+  differ in lighting. No colour (hue) changes: Graph-F images are false-colour, so colour carries
+  information.
+
+Only training batches are augmented. Validation and test crops are scored as they are.
+
+## The four candidates
+
+| Model | Trainable params (25 classes) | Input | Starts from |
+|---|---|---|---|
+| small_cnn | 297,225 | 64 | random weights |
+| mobilenet_v3_small | 1,543,481 | 128 | ImageNet |
+| regnet_y_400mf | 3,914,169 | 128 | ImageNet |
+| efficientnet_b0 | 4,039,573 | 128 | ImageNet |
+
+The torchvision models end in a layer mapping their features to ImageNet's 1000 classes. It is
+replaced by a new layer mapping to our 25, which starts random. That is why these counts are lower
+than the published ones: EfficientNet-B0's old last layer alone had 1280 x 1000 = 1.28M weights.
+
+**Why 128 px for the pretrained models.** They shrink the image by 32x before the last layer. A
+64 px crop becomes a 2x2 grid of features; at 128 px it is 4x4, which keeps more detail about
+where things are. Input size is an ablation.
+
+### Anatomy of the small CNN
+
+```
+64x64x3 -> [conv 3x3, BN, ReLU] x2 -> maxpool -> 32x32x16
+        -> [conv 3x3, BN, ReLU] x2 -> maxpool -> 16x16x32
+        -> [conv 3x3, BN, ReLU] x2 -> maxpool ->  8x8x64
+        -> [conv 3x3, BN, ReLU] x2 -> maxpool ->  4x4x128
+        -> global average pool -> 128 -> dropout -> linear -> 25 logits
+```
+
+- **Convolution (conv 3x3)**: a set of learned 3x3 filters slid over the image; each outputs one
+  channel saying where its pattern appears.
+- **BatchNorm (BN)**: rescales each channel to a steady range over the batch, which makes
+  training faster and less sensitive to the learning rate.
+- **ReLU**: sets negative values to 0. Without a non-linear step like this, stacked layers would
+  collapse into one linear map and could only learn simple patterns.
+- **Max pool**: halves the width and height by keeping the largest value in each 2x2 block, so
+  later filters see larger areas.
+- **Global average pool**: averages each of the 128 channels over the 4x4 grid, giving 128
+  numbers that describe the whole crop.
+- **Dropout (0.2)**: during training, zeroes a random 20% of those 128 numbers each step, so the
+  classifier cannot depend on any single one.
+
+## Mixed precision (bfloat16)
+
+On the GPU the forward pass runs in bfloat16, a 16-bit number format, instead of 32-bit floats.
+It is roughly twice as fast and uses half the memory, and bfloat16 keeps the same numeric range as
+32-bit floats, so unlike older 16-bit training it needs no extra tricks. Weights and the optimizer
+stay in 32-bit.
+
+## Choosing the checkpoint and t*
+
+After every epoch:
+
+1. Predict probabilities for all validation crops (no augmentation).
+2. Sweep t from 0 to 1 and take the best validation S_cls over t.
+3. If that beats every earlier epoch, save the model as `best.pt`. Also save `last.pt` with the
+   optimizer and schedule state, so a stopped job resumes from the next epoch.
+
+After the last epoch, the best epoch is reloaded, t* is picked on validation and written into
+`best.pt`, and only then is the test split read, once, and scored at that t*. Test scores never
+feed back into any choice.
+
+## Running a trial
+
+```bash
+mkdir -p logs
+sbatch scripts/slurm/train_cls.sh --model efficientnet_b0
+sbatch scripts/slurm/train_cls.sh --model small_cnn --name small_cnn_b1 --set class_balance=1
+```
+
+Each run writes `checkpoints/cls/<name>_s<seed>/` (best.pt, last.pt, and the val and test
+probabilities), `results/classification/<name>_s<seed>/` (plots and the resolved settings), and one
+row in `classification_stats.json`.

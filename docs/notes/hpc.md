@@ -65,3 +65,14 @@ it to run on its own, even after you log out.
 - Acknowledgement text if HPC use is cited: "The authors gratefully acknowledge the computing
   time provided on the high performance computing facility, Sharanga, at the Birla Institute of
   Technology and Science - Pilani, Hyderabad Campus."
+
+## Running training jobs
+
+- `sbatch scripts/slurm/train_cls.sh --model <name>` submits one trial. Output goes to
+  `logs/<job name>-<job id>.out`; create `logs/` first, since Slurm does not.
+- Pretrained weights are downloaded once on the login node with `./scripts/fetch_weights.sh`
+  (downloading files is allowed there, running code is not). They land in
+  `~/.cache/torch/hub/checkpoints`, where torchvision looks before trying the internet, which
+  GPU nodes may not have.
+- The GPUs are shared by every course group, so a job can wait in the queue (`squeue` shows
+  `PD (Resources)`) before it starts.

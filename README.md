@@ -16,12 +16,12 @@ README.md                    M    src/common/            taxonomy, palette, stat
 config.yml                   M    src/data/              instance recovery from raw sources
 data_mapping.json            M    src/classification/    Exercise 1
 classification_stats.json    M    src/segmentation/      Exercise 2
-segmentation_stats.json      M    scripts/               data fetch, annotations, split, crops, tiles, checks
+segmentation_stats.json      M    scripts/               data and weight fetch, annotations, split, crops, tiles, checks, slurm/
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
 inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
 run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
 run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/
-pyproject.toml, uv.lock           tests/                 scoring and stitching checks
+pyproject.toml, uv.lock           tests/                 scoring, stitching, model and batching checks
 ```
 
 ## 2. Environment
@@ -161,9 +161,35 @@ No external images are used, so r_i = 1.0 and A_i = 1.0.
 
 ## 5. Exercise 1, classification
 
-_TBD._ Per trial: macro precision, recall and F1 plus per-class values, P(t), R(t) and
-F1(t) over t in [0, 1], train and validation loss, confusion matrix, and total and
-trainable parameter counts.
+Results: _TBD._
+
+### Candidates
+
+| Model | Weights | Total / trainable params | Input |
+|---|---|---|---|
+| `small_cnn` (ours, `src/classification/models.py`) | none, trained from scratch | 297,225 / 297,225 | 64 px |
+| MobileNetV3-Small (torchvision) | `MobileNet_V3_Small_Weights.IMAGENET1K_V1` | 1,543,481 / 1,543,481 | 128 px |
+| RegNetY-400MF (torchvision) | `RegNet_Y_400MF_Weights.IMAGENET1K_V2` | 3,914,169 / 3,914,169 | 128 px |
+| EfficientNet-B0 (torchvision) | `EfficientNet_B0_Weights.IMAGENET1K_V1` | 4,039,573 / 4,039,573 | 128 px |
+
+Pretrained models have their 1000-class ImageNet layer replaced by a new 25-class layer, and
+every layer is fine-tuned, so trainable equals total.
+
+### Training
+
+`python -m src.classification.train --model <name>` (on the HPC,
+`sbatch scripts/slurm/train_cls.sh --model <name>`). Settings come from
+`classification.train` in `config.yml`, then the model's entry under `classification.models`,
+then `--set key=value`. Defaults: AdamW, lr 5e-4 (3e-3 for `small_cnn`), weight decay 0.05,
+one warmup epoch then cosine decay, 30 epochs, batch 256, label smoothing 0.1, bfloat16 on the
+GPU. Classes are sampled with weight n_class^-0.5 against the imbalance, and train crops get
+random 90-degree rotations, flips, brightness and contrast.
+
+After every epoch the model is scored on validation at its best threshold, and the best epoch is
+kept. That epoch's t* is picked on validation and saved in the checkpoint; the test split is then
+scored once at t*. Each run writes `checkpoints/cls/<run>/`, plots in
+`results/classification/<run>/` (loss, P(t)/R(t)/F1(t) on val and test, macro P vs R, per-class
+P/R/F1, confusion matrix) and a row in `classification_stats.json`.
 
 S_cls = 0.20 * P_macro + 0.20 * R_macro + 0.60 * F1_macro
 
@@ -230,7 +256,8 @@ python -m scripts.build_crops              # 5. Exercise 1 crops
 python -m scripts.build_tiles              # 6. Exercise 2 tiles
 python -m scripts.check_stitching          #    stitch the ground-truth tiles back into boards
 python -m scripts.check_data               #    verify all of the above (needs the full dataset)
-#                                            7. training, 8. evaluation: TBD
+./scripts/fetch_weights.sh                 # 7. ImageNet weights for the pretrained models
+python -m src.classification.train --model efficientnet_b0   # 8. one Exercise 1 trial
 ./run_classification.sh                    # 9. standalone inference, Exercise 1
 ./run_segmentation.sh                      #    standalone inference, Exercise 2
 ```

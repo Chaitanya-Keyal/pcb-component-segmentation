@@ -6,5 +6,5 @@ set -euo pipefail
 dir="${TORCH_HOME:-$HOME/.cache/torch}/hub/checkpoints"
 mkdir -p "$dir"
 for f in mobilenet_v3_small-047dcff4.pth regnet_y_400mf-e6988f5f.pth efficientnet_b0_rwightman-7f5810bc.pth; do
-  [ -f "$dir/$f" ] || curl -fL -o "$dir/$f" "https://download.pytorch.org/models/$f"
+  [ -f "$dir/$f" ] || curl -fsSL -o "$dir/$f" "https://download.pytorch.org/models/$f"
 done
