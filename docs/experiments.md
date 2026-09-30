@@ -227,6 +227,25 @@ ConvNeXt-Tiny stays in the log as the scale check. The final model is reproduced
 (`final_choice_efficientnet.json` records the rule's choice among the EfficientNet configurations;
 `final_choice.json` the same rule after ConvNeXt was added.)
 
+### 18. Board vote for letters that never share a board (rejected)
+
+A board uses one designator letter per kind of part: among the 152 training boards, IC and U
+share 3 of 43, CR and D 2 of 24, S and SW 1 of 17, RA and RN none of 10. `scripts/tune_board_vote.py`
+pools each pair's probabilities over the board and pulls every box toward the board's letter, with
+one strength (0 = off). Strength and t* were tuned on four folds' out-of-fold predictions of the
+final configuration and scored on the fifth; the adoption rule (mean gain at least +0.003, at most
+one fold worse) was fixed before running.
+
+| fold | 0 | 1 | 2 | 3 | 4 | mean |
+|---|---|---|---|---|---|---|
+| strength chosen | 0 | 0 | 3.0 | 0 | 0 | |
+| gain in S | 0 | 0 | -0.008 | 0 | 0 | -0.002 |
+
+Rejected. The vote only helps when a board's mistakes are scattered, so its majority is right.
+Here they are not: on the out-of-fold predictions the board majority favours the true letter on
+21 of 43 IC boards, 1 of 24 CR boards and 1 of 10 RA boards. When the model misreads the rare
+letter of a pair it misreads the whole board, and the vote would push every box the wrong way.
+
 ## Exercise 2, segmentation
 
 ### 1. Mask R-CNN v2 baseline (HPC job 372193)

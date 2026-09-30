@@ -225,6 +225,21 @@ predictions: every training board predicted by the cross-validation model that n
 it. Its benefit is estimated by **nested** cross-validation (tune on four folds, measure on the
 fifth), so the estimate is not flattered by tuning and measuring on the same boards.
 
+## A board vote for look-alike letters
+
+The labels are the letters printed beside each part, and a board uses one letter per kind of part:
+a board with IC chips almost never has U chips. So the rest of the board could settle an
+IC-or-U question. The vote pools the model's IC and U probabilities over the board and pulls
+every box toward the letter the board favours. It adds no parameters, and inference has every
+box of the board anyway.
+
+Checked the same way as the per-class bias (nested cross-validation), it gave nothing: four folds
+chose "no vote" and the fifth got worse. The reason is worth remembering. Pooling helps when
+errors are independent, like averaging noisy measurements. These errors are not: when the model
+reads IC boards as U, it does so for most of the board, so the majority is wrong too (only 21 of
+43 IC boards have an IC majority, 1 of 24 CR boards a CR one). A vote then only makes the
+mistake unanimous.
+
 ## More context and a bigger model
 
 Crops normally include 15% of the box size as margin on each side (`context_pad`). Some
