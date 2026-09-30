@@ -3,6 +3,7 @@
   "cv_mean": {
     "efficientnet_crop128_size_224_no_smoothing": 0.4022,
     "convnext_tiny_crop128_size_224_no_smoothing": 0.4311,
+    "efficientnet_crop128_size_224_weighted_loss_relsize": 0.4127,
     "efficientnet_crop128_size_224_natural_sampling": 0.3993,
     "efficientnet_crop128_size_224_natural_no_smoothing": 0.3938,
     "efficientnet_crop128_size_224_weighted_loss": 0.4062,
@@ -13,6 +14,7 @@
   "fixed_split_mean": {
     "efficientnet_crop128_size_224_no_smoothing": 0.4496,
     "convnext_tiny_crop128_size_224_no_smoothing": 0.4481,
+    "efficientnet_crop128_size_224_weighted_loss_relsize": 0.447,
     "efficientnet_crop128_size_224_natural_sampling": 0.4448,
     "efficientnet_crop128_size_224_natural_no_smoothing": 0.4428,
     "efficientnet_crop128_size_224_weighted_loss": 0.4424,

@@ -21,7 +21,8 @@ that scores best on validation.
    epoch validation picked.
 
 **Final model: EfficientNet-B0 with class-weighted loss** (4.0M parameters), 128 px crops shown at
-224 px with the box size as an extra input, trained on all 152 training boards. A 7x bigger
+224 px with the box size as an extra input, both in pixels and relative to the board's median box,
+trained on all 152 training boards. A 7x bigger
 ConvNeXt-Tiny was tried and was only 1.8% better on the grading criterion once its size is counted,
 inside the plan's 3% tie margin, so the smaller model was kept (see "A bigger backbone" below).
 
@@ -225,6 +226,19 @@ predictions: every training board predicted by the cross-validation model that n
 it. Its benefit is estimated by **nested** cross-validation (tune on four folds, measure on the
 fifth), so the estimate is not flattered by tuning and measuring on the same boards.
 
+## Size relative to the board
+
+Photos in GraphPCB differ about 50x in pixels per millimetre (the median box per board runs from 19
+to 913 px), so "40 px wide" can be a tiny resistor on a sharp photo or a connector on a coarse one.
+Dividing by the board's median box size removes the photo's scale: "3x a typical part on this
+board" means the same thing everywhere. On the training labels this separates plugs from test
+points far better than pixel size does, and P mistaken for TP is the largest single confusion.
+
+`relative_size: true` adds the two log sides minus the board's median log sides next to the
+absolute ones (`data.to_tensors`), 68 more parameters. Inference has every box of the board, so the
+median is always available. It was ahead on all 5 cross-validation folds (mean 0.413 against
+0.406) and became part of the final model.
+
 ## A board vote for look-alike letters
 
 The labels are the letters printed beside each part, and a board uses one letter per kind of part:
@@ -320,8 +334,8 @@ last layer in `model.fc` instead, hence the `hasattr(model, "fc")` branch.
 ```python
 self.features = features  # the network from step 2
 self.size = nn.Sequential(
-    nn.BatchNorm1d(2), nn.Linear(2, 32), nn.ReLU()
-)  # use_size only
+    nn.BatchNorm1d(4), nn.Linear(4, 32), nn.ReLU()
+)  # use_size only; 2 inputs without relative_size
 self.head = nn.Linear(1280 + 32, 25)  # our 25 classes
 
 
@@ -331,8 +345,9 @@ def forward(self, x, size):
     return self.head(f)  # (batch, 25) class scores
 ```
 
-The size branch turns the box's 2 log side lengths into 32 numbers: BatchNorm1d has 2 x 2 = 4
-parameters, the Linear 2 x 32 + 32 = 96, so **100**. The new head: 1,312 x 25 + 25 = **32,825**.
+The size branch turns 4 numbers into 32: the box's 2 log side lengths, and the same 2 relative to
+the board's median box (`relative_size`). BatchNorm1d has 2 x 4 = 8 parameters, the Linear
+4 x 32 + 32 = 160, so **168** (100 with the 2 absolute sides only). The new head: 1,312 x 25 + 25 = **32,825**.
 Both start random; everything in `features` keeps its ImageNet weights.
 
 **4. Count.**
@@ -351,9 +366,9 @@ it. Nothing is frozen, so total = trainable:
 | Part | Parameters |
 |---|---|
 | EfficientNet-B0 features (ImageNet) | 4,007,548 |
-| size branch | 100 |
+| size branch | 168 |
 | new head | 32,825 |
-| **total, all trainable** | **4,040,473** |
+| **total, all trainable** | **4,040,541** |
 
 EfficientNet-B0's published 5.3M includes the 1,281,000-parameter ImageNet layer removed in step 2.
 The trainable count is P_i in the efficiency term. (With `head_only: true`, cRT, the features get
@@ -374,7 +389,8 @@ Is it worth 6.9x the parameters? The efficiency term drops by 0.05 x log10(6.9) 
 class median, so ConvNeXt needs a cross-validation score above about 0.423 (EfficientNet's 0.406
 scaled by 1.022/0.980). At 0.431 it clears that, but only by about 1.8% of S x E.
 That is inside the 3% margin the plan set for preferring the smaller model, and smaller than either
-model's spread across folds, so EfficientNet-B0 stays the final model.
+model's spread across folds, so EfficientNet-B0 stays the final model. Adding the relative box size
+later (0.413 on cross-validation) shrank the gap to 0.1%.
 
 ## How many epochs, checked
 

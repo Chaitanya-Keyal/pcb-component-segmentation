@@ -189,18 +189,20 @@ random 90-degree rotations, flips, brightness and contrast.
 
 Crops are stored at 64 and 128 px (`crop_size` picks one; the model sees `input_size`). With
 `use_size: true` the box's longer and shorter side (log scale) are fed into the last layer
-beside the image features, since resizing every crop to one square hides a component's size.
+beside the image features, since resizing every crop to one square hides a component's size;
+`relative_size: true` adds the same sides relative to the board's median box.
 With `tta: true`, predictions are averaged over the 8 flips and right-angle turns of each crop.
 Trials can also run on a Kaggle T4 (`scripts/kaggle/push.sh`), which uses float16 with loss
 scaling instead of bfloat16. Every trial is listed in `docs/experiments.md`, and
 `python -m scripts.summarize_trials classification` rebuilds the results table from the log.
 
 **Final model**: EfficientNet-B0 with class-weighted loss (weight n_class^-0.5, natural sampling),
-128 px crops at 224 px, box size input, trained on all 152 training boards, stopped at epoch 18 (the
-median best epoch of its 5 cross-validation folds), t* = 0.21 (their mean):
+128 px crops at 224 px, box size input in pixels and relative to the board's median box
+(`relative_size: true`), 4,040,541 trainable parameters, trained on all 152 training boards,
+stopped at epoch 7 (the median best epoch of its 5 cross-validation folds), t* = 0.26 (their mean):
 
 ```bash
-python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
+python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_relsize_final --set crop_size=128 --set use_size=true --set relative_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=7 --set threshold=0.26
 ```
 
 After every epoch the model is scored on validation at its best threshold, and the best epoch is
