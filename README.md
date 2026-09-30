@@ -197,12 +197,12 @@ scaling instead of bfloat16. Every trial is listed in `docs/experiments.md`, and
 `python -m scripts.summarize_trials classification` rebuilds the results table from the log.
 
 **Final model**: EfficientNet-B0 with class-weighted loss (weight n_class^-0.5, natural sampling),
-128 px crops at 224 px, box size input in pixels and relative to the board's median box
-(`relative_size: true`), 4,040,541 trainable parameters, trained on all 152 training boards,
-stopped at epoch 7 (the median best epoch of its 5 cross-validation folds), t* = 0.26 (their mean):
+128 px crops at 224 px, box size input, 4,040,473 trainable parameters, trained on all 152 training
+boards, stopped at epoch 18 (the median best epoch of its 5 cross-validation folds), t* = 0.21 (their
+mean):
 
 ```bash
-python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_relsize_final --set crop_size=128 --set use_size=true --set relative_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=7 --set threshold=0.26
+python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
 ```
 
 After every epoch the model is scored on validation at its best threshold, and the best epoch is

@@ -220,13 +220,13 @@ ConvNeXt-Tiny is ahead on the grading criterion (cross-validated S x E) by 1.8%,
 set in docs/PLAN.md before any training ("prefer the smaller one only when performance is within
 about 3 percent"), and smaller than either model's fold-to-fold spread (0.016 to 0.020). So the
 smaller model is kept: **EfficientNet-B0 with class-weighted loss**, 4,040,473 trainable parameters.
-ConvNeXt-Tiny stays in the log as the scale check. This model was reproduced by:
+ConvNeXt-Tiny stays in the log as the scale check. The final model is reproduced by:
 
     python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
 
 (`final_choice_efficientnet.json` records the rule's choice among the EfficientNet configurations;
-`final_choice.json` the same rule after ConvNeXt was added.) Experiment 19 later adds the box size
-relative to the board to this configuration, which gives the final Model 1.
+`final_choice.json` the same rule after ConvNeXt was added.) Experiment 19 tried adding the box size
+relative to the board; it was not adopted, so this stays the final Model 1.
 
 ### 18. Board vote for letters that never share a board (rejected)
 
@@ -247,7 +247,7 @@ Here they are not: on the out-of-fold predictions the board majority favours the
 21 of 43 IC boards, 1 of 24 CR boards and 1 of 10 RA boards. When the model misreads the rare
 letter of a pair it misreads the whole board, and the vote would push every box the wrong way.
 
-### 19. Box size relative to the board (HPC jobs 372790 and 372875): the final Model 1
+### 19. Box size relative to the board (HPC jobs 372790 and 372875, not adopted)
 
 Photos differ about 50x in pixels per millimetre (median box per training board 19 to 913 px), so
 the size input also gets the box's log sides minus the board's median log sides
@@ -259,17 +259,23 @@ Judged by the same rule as every candidate.
 | weighted loss (17) | 0.442 +- 0.004 | 0.404 | 0.435 | 0.389 | 0.410 | 0.394 | 0.406 +- 0.016 |
 | + relative size | 0.447 +- 0.002 | 0.425 | 0.441 | 0.390 | 0.413 | 0.395 | **0.413 +- 0.019** |
 
-Ahead on every fold, mostly in precision (CV P 0.455 against 0.437; R 0.417 against 0.412). The
-rule picks it among the EfficientNet configurations (`final_choice_efficientnet.json`). Against
-ConvNeXt-Tiny (CV 0.431) the gap on S x E shrinks from 1.8% to 0.1%, so 17's decision stands.
+Ahead on every fold, mostly in precision (CV P 0.455 against 0.437; R 0.417 against 0.412), and the
+selection rule picks it among the EfficientNet configurations (`final_choice_efficientnet.json`).
+But the gain is small (+0.007, two thirds of it from fold 0; +0.001 to +0.006 on the other folds),
+and the feature makes the model depend on seeing every box of a board: at inference the board's
+median box comes from its annotations, so on a board with only a few annotated boxes (a sample or
+partial annotation file) the median is poorly estimated and the input shifts. The plain box size
+has no such dependency. For a gain this size, the simpler and more robust model is kept: the final
+Model 1 remains the one in 17. `relative_size` stays in the code, off by default.
 
-The final run follows the rule: all 152 training boards, stopped at epoch 7 (median of the folds'
-best epochs 21, 7, 4, 4, 7), t* = 0.26 (their mean). The first submission (372873) stopped at a bug
-when the validation split was empty, fixed in `data.to_tensors`.
+Its final run was trained by the rule before this decision: all 152 training boards, stopped at
+epoch 7 (median of the folds' best epochs 21, 7, 4, 4, 7), t* = 0.26 (their mean). The first
+submission (372873) stopped at a bug when the validation split was empty, fixed in
+`data.to_tensors`.
 
-| final model | trainable parameters | test S | P | R | F1 | accuracy |
+| run | trainable parameters | test S | P | R | F1 | accuracy |
 |---|---|---|---|---|---|---|
-| EfficientNet-B0, weighted loss, relative size | 4,040,541 | 0.429 | 0.458 | 0.415 | 0.423 | 87.9% |
+| EfficientNet-B0, weighted loss, relative size, all boards | 4,040,541 | 0.429 | 0.458 | 0.415 | 0.423 | 87.9% |
 
 Reproduced by:
 

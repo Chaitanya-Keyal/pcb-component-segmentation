@@ -22,5 +22,7 @@
   },
   "winner": "efficientnet_crop128_size_224_weighted_loss_relsize",
   "stop_epoch": 7,
-  "threshold": 0.26
+  "threshold": 0.26,
+  "adopted": "efficientnet_crop128_size_224_weighted_loss",
+  "adopted_why": "the winner's gain (+0.007) is small and its relative size input needs every box of a board at inference; the simpler runner-up is kept (docs/experiments.md 19)"
 }
