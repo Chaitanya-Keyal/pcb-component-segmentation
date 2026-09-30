@@ -26,14 +26,19 @@ def to_tensors(arrays, device):
     """uint8 images as N x 3 x H x W, labels shifted to 0..24 for the loss, and box sizes.
 
     The size is the log of the box's longer and shorter side, so it does not change when
-    augmentation rotates the crop.
+    augmentation rotates the crop, then the same two relative to the board's median box.
+    Photos differ about 50x in pixels per millimetre, so the relative size says more about
+    the part than the pixel count. It needs every box of the board, which holds because
+    splits are by board (the random_val diagnostic aside); models.py picks the columns.
     """
     images = torch.from_numpy(arrays["images"]).permute(0, 3, 1, 2).contiguous()
     labels = torch.from_numpy(arrays["labels"].astype(np.int64)) - 1
     wh = np.maximum(arrays["bbox"][:, 2:], 1)
-    sizes = torch.from_numpy(
-        np.log(np.stack([wh.max(1), wh.min(1)], 1)).astype(np.float32)
-    )
+    sides = np.log(np.stack([wh.max(1), wh.min(1)], 1))
+    boards = arrays["board"]
+    median = {b: np.median(sides[boards == b], axis=0) for b in np.unique(boards)}
+    relative = sides - np.stack([median[b] for b in boards])
+    sizes = torch.from_numpy(np.concatenate([sides, relative], 1).astype(np.float32))
     return images.to(device), labels.to(device), sizes.to(device)
 
 

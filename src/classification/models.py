@@ -54,12 +54,18 @@ def torchvision_features(name, pretrained):
 
 
 class Classifier(nn.Module):
-    def __init__(self, features, dim, use_size):
+    def __init__(self, features, dim, use_size, relative_size=False):
         super().__init__()
         self.features = features
-        # BatchNorm scales the two log-sizes to a steady range, so no stats need storing.
+        # The absolute log-sides, plus with relative_size the sides relative to the board's
+        # median box (data.to_tensors). BatchNorm scales them to a steady range.
+        self.size_inputs = 4 if relative_size else 2
         self.size = (
-            nn.Sequential(nn.BatchNorm1d(2), nn.Linear(2, SIZE_DIM), nn.ReLU())
+            nn.Sequential(
+                nn.BatchNorm1d(self.size_inputs),
+                nn.Linear(self.size_inputs, SIZE_DIM),
+                nn.ReLU(),
+            )
             if use_size
             else None
         )
@@ -68,15 +74,15 @@ class Classifier(nn.Module):
     def forward(self, x, size=None):
         f = self.features(x)
         if self.size is not None:
-            f = torch.cat([f, self.size(size)], dim=1)
+            f = torch.cat([f, self.size(size[:, : self.size_inputs])], dim=1)
         return self.head(f)
 
 
-def build(name, pretrained=True, use_size=False):
+def build(name, pretrained=True, use_size=False, relative_size=False):
     features, dim = (
         small_cnn() if name == "small_cnn" else torchvision_features(name, pretrained)
     )
-    return Classifier(features, dim, use_size)
+    return Classifier(features, dim, use_size, relative_size)
 
 
 def count_params(model):

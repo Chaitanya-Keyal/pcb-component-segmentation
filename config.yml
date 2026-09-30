@@ -31,6 +31,7 @@ classification:
     pretrained: true           # ImageNet weights for the torchvision models
     crop_size: 64              # which stored crops to use; resized to the model's input_size
     use_size: false            # also give the model the box's side lengths
+    relative_size: false       # with use_size, also the sides relative to the board's median box
     tta: false                 # average predictions over the 8 flips and turns of each crop
     init_from: null            # start from this checkpoint's weights (a best.pt)
     head_only: false           # train only the last layer (and the size input), features frozen

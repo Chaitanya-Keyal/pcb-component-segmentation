@@ -184,7 +184,9 @@ def main():
     weight = torch.where(counts > 0, counts.clamp(min=1) ** -s["class_weight"], 0.0)
     weight = weight * (counts > 0).sum() / weight.sum() if s["class_weight"] else None
 
-    model = build(args.model, s["pretrained"], s["use_size"]).to(device)
+    model = build(args.model, s["pretrained"], s["use_size"], s["relative_size"]).to(
+        device
+    )
     bias = None
     if s["class_bias"]:
         bias = torch.tensor(
