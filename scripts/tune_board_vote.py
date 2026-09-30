@@ -36,7 +36,7 @@ def board_vote(probs, boards, strength):
     out = probs.copy()
     if strength == 0:
         return out
-    logit = lambda p: np.log(p) - np.log1p(-p)  # noqa: E731
+    logit = lambda p: np.log(p) - np.log1p(-p)
     for a, b in PAIRS:
         ia, ib = ABBREVS.index(a), ABBREVS.index(b)
         for board in np.unique(boards):
@@ -57,7 +57,7 @@ def tune(folds, strengths):
     for k in strengths:
         probs = np.concatenate([board_vote(p, b, k) for _, p, b in folds])
         curves = metrics.sweep(
-            lambda t: metrics.classification_scores(labels, probs, t)
+            lambda t, probs=probs: metrics.classification_scores(labels, probs, t)
         )
         t = metrics.best_threshold(curves)
         best = max(best, (curves["score"].max(), -k, t))  # ties go to the weaker vote
