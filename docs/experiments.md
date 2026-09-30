@@ -212,8 +212,20 @@ its 5 folds' best epochs and using the mean of their thresholds.
 | test accuracy | 89.2% | 88.9% |
 
 The two are close. By the grading criterion on cross-validation ConvNeXt-Tiny is slightly ahead
-(about +0.13 performance marks); EfficientNet-B0 is 7x smaller. Both checkpoints are kept, and which
-becomes `best_classification.ckpt` is decided at submission.
+(about +0.13 performance marks); EfficientNet-B0 is 7x smaller. Both checkpoints are kept; the choice is in 17.
+
+### 17. Decision: EfficientNet-B0 is the final Model 1
+
+ConvNeXt-Tiny is ahead on the grading criterion (cross-validated S x E) by 1.8%, within the tie margin
+set in docs/PLAN.md before any training ("prefer the smaller one only when performance is within
+about 3 percent"), and smaller than either model's fold-to-fold spread (0.016 to 0.020). So the
+smaller model is kept: **EfficientNet-B0 with class-weighted loss**, 4,040,473 trainable parameters.
+ConvNeXt-Tiny stays in the log as the scale check. The final model is reproduced by:
+
+    python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
+
+(`final_choice_efficientnet.json` records the rule's choice among the EfficientNet configurations;
+`final_choice.json` the same rule after ConvNeXt was added.)
 
 ## Exercise 2, segmentation
 

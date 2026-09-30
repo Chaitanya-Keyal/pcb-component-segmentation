@@ -20,10 +20,10 @@ that scores best on validation.
    chosen there. The final model repeats the recipe on all 152 training boards and stops at the
    epoch validation picked.
 
-The recipe ends in two finished candidates, both trained on all 152 training boards: EfficientNet-B0
-with class-weighted loss (4.0M parameters) and ConvNeXt-Tiny without label smoothing (27.8M). They
-score about the same; ConvNeXt is slightly ahead on the grading criterion once its size is counted
-(see "A bigger backbone" below and docs/experiments.md).
+**Final model: EfficientNet-B0 with class-weighted loss** (4.0M parameters), 128 px crops shown at
+224 px with the box size as an extra input, trained on all 152 training boards. A 7x bigger
+ConvNeXt-Tiny was tried and was only 1.8% better on the grading criterion once its size is counted,
+inside the plan's 3% tie margin, so the smaller model was kept (see "A bigger backbone" below).
 
 The rest of this file explains each step and what the experiments showed.
 
@@ -358,6 +358,8 @@ cross-validation, ahead on every fold, mostly through precision on rare classes.
 Is it worth 6.9x the parameters? The efficiency term drops by 0.05 x log10(6.9) = 0.042 whatever the
 class median, so ConvNeXt needs a cross-validation score above about 0.423 (EfficientNet's 0.406
 scaled by 1.022/0.980). At 0.431 it clears that, but only by about 1.8% of S x E.
+That is inside the 3% margin the plan set for preferring the smaller model, and smaller than either
+model's spread across folds, so EfficientNet-B0 stays the final model.
 
 ## How many epochs, checked
 
