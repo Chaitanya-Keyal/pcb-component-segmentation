@@ -41,9 +41,12 @@ def main():
         for row in json.loads(other.read_text())["trials"]:
             stats.append_trial(path, args.task, row)
 
-    groups = collections.defaultdict(list)
+    groups, finals = collections.defaultdict(list), []
     for t in stats.load(path, args.task)["trials"]:
-        groups[re.sub(r"_fold\d+$", "_cv", t["config_name"])].append(t)
+        if t["val_metrics"].get("held_out") is False:  # trained on every training board
+            finals.append(t)
+        else:
+            groups[re.sub(r"_fold\d+$", "_cv", t["config_name"])].append(t)
     names = sorted(
         groups, key=lambda n: -np.mean([t["val_metrics"]["score"] for t in groups[n]])
     )
@@ -63,6 +66,23 @@ def main():
             + " | ".join(val)
             + f" | {test} |"
         )
+    if finals:
+        print(
+            "\nFinal models, trained on every training board (no held-out validation):\n"
+        )
+        print(
+            "| config | trainable params | "
+            + " | ".join(f"test {c}" for c in cols)
+            + " |"
+        )
+        print("|---|---|" + "---|" * len(cols))
+        for t in finals:
+            test = [f"{t['test_metrics'][c]:.3f}" for c in cols]
+            print(
+                f"| {t['config_name']} | {t['trainable_params']:,} | "
+                + " | ".join(test)
+                + " |"
+            )
 
 
 if __name__ == "__main__":

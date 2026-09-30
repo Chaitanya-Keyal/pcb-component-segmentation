@@ -171,6 +171,8 @@ Results: _TBD._
 | MobileNetV3-Small (torchvision) | `MobileNet_V3_Small_Weights.IMAGENET1K_V1` | 1,543,481 / 1,543,481 | 128 px |
 | RegNetY-400MF (torchvision) | `RegNet_Y_400MF_Weights.IMAGENET1K_V2` | 3,914,169 / 3,914,169 | 128 px |
 | EfficientNet-B0 (torchvision) | `EfficientNet_B0_Weights.IMAGENET1K_V1` | 4,039,573 / 4,039,573 | 128 px |
+| EfficientNet-B2 (torchvision) | `EfficientNet_B2_Weights.IMAGENET1K_V1` | 7,737,119 / 7,737,119 (with size input) | 128 px |
+| ConvNeXt-Tiny (torchvision) | `ConvNeXt_Tiny_Weights.IMAGENET1K_V1` | 27,840,253 / 27,840,253 (with size input) | 224 px |
 
 Pretrained models have their 1000-class ImageNet layer replaced by a new 25-class layer, and
 every layer is fine-tuned, so trainable equals total.

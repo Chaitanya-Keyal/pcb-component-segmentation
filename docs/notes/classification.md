@@ -20,6 +20,11 @@ that scores best on validation.
    chosen there. The final model repeats the recipe on all 152 training boards and stops at the
    epoch validation picked.
 
+The recipe ends in two finished candidates, both trained on all 152 training boards: EfficientNet-B0
+with class-weighted loss (4.0M parameters) and ConvNeXt-Tiny without label smoothing (27.8M). They
+score about the same; ConvNeXt is slightly ahead on the grading criterion once its size is counted
+(see "A bigger backbone" below and docs/experiments.md).
+
 The rest of this file explains each step and what the experiments showed.
 
 Code: `src/classification/` (`data.py`, `models.py`, `train.py`). Settings: `classification.train`
@@ -339,6 +344,20 @@ EfficientNet-B0's published 5.3M includes the 1,281,000-parameter ImageNet layer
 The trainable count is P_i in the efficiency term. (With `head_only: true`, cRT, the features get
 `requires_grad_(False)` so only the head trains; the count is taken before that, since every weight
 was trained at some stage.)
+
+## A bigger backbone: ConvNeXt-Tiny
+
+EfficientNet-B2 (1.9x B0's size) did no better, which suggested capacity was not the limit. But B2 is
+the same design scaled up. **ConvNeXt** is a newer architecture: a plain convolutional network
+redesigned with ideas from vision transformers (large 7x7 depthwise filters, LayerNorm instead of
+BatchNorm, fewer activations), 82.5% on ImageNet for Tiny against 77.7% for B0. Its last layer sits in
+`classifier[-1]` like EfficientNet's, so the same head swap works; it gets a smaller learning rate
+(2e-4) because its pretrained weights are more finely tuned. It scored +0.025 on 5-fold
+cross-validation, ahead on every fold, mostly through precision on rare classes.
+
+Is it worth 6.9x the parameters? The efficiency term drops by 0.05 x log10(6.9) = 0.042 whatever the
+class median, so ConvNeXt needs a cross-validation score above about 0.423 (EfficientNet's 0.406
+scaled by 1.022/0.980). At 0.431 it clears that, but only by about 1.8% of S x E.
 
 ## How many epochs, checked
 

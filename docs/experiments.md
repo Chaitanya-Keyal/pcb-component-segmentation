@@ -144,13 +144,76 @@ out: **98.2% accuracy**, S 0.952. On board-held-out validation the same kind of 
 87.4% on Graph-F. The gap is the split: with a random split the held-out crops come from boards,
 often from other captures of the same side, that are in training. Not used for any choice.
 
-### 13. Last ablations and the final run (HPC job 372436, queued)
+### 13. Last ablations (HPC job 372436, 54 min)
 
-Natural sampling with board sides counted once; natural sampling without label smoothing; and both,
-3 seeds each. Then `scripts/pick_final.py` applies the rule agreed before these results were
-seen: the 224 px configuration with the highest 3-seed mean validation score wins; the final run
-trains it on all 152 training boards, stopping at the median of its runs' best epochs, with the
-mean of their thresholds.
+| Variant (224 px) | Val S (3 seeds) |
+|---|---|
+| natural sampling, no label smoothing | 0.443 +- 0.009 |
+| natural sampling, board sides counted once | 0.432 +- 0.008 |
+| natural sampling, no smoothing, board sides once | 0.432 +- 0.002 |
+
+Counting board sides once did not help in any combination. The job's last step, a final run by the
+earlier single-split rule, was dropped when the rule moved to cross-validation (below).
+
+### 14. Choosing by cross-validation (HPC job 372464, 2 h 54 min)
+
+Rule, fixed before these results: shortlist every configuration within 0.015 of the best 3-seed
+fixed-split mean (0.015 being the ranking error the fixed split was seen to make), cross-validate each
+on the 5 board folds, pick the highest 5-fold mean (`scripts/pick_final.py`).
+
+| Configuration (EfficientNet-B0) | Fixed-split mean | 5-fold CV mean |
+|---|---|---|
+| 224 px, class-weighted loss | 0.442 | **0.406 +- 0.016** |
+| 224 px, no label smoothing | 0.450 | 0.402 +- 0.016 |
+| 224 px, square-root sampling | 0.441 | 0.400 +- 0.016 |
+| 224 px, natural sampling | 0.445 | 0.399 +- 0.013 |
+| 128 px + TTA | 0.437 | 0.395 +- 0.023 |
+| 224 px, natural sampling, no smoothing | 0.443 | 0.394 +- 0.013 |
+| 128 px | 0.435 | 0.389 +- 0.023 |
+
+The fixed split's leader (no smoothing) is second on cross-validation: judged on all 152 boards,
+class-weighted loss is best. Cross-validation scores are lower than fixed-split ones because the 28
+fixed boards are easier than average and because configurations were chosen on them.
+
+### 15. A bigger backbone: ConvNeXt-Tiny (HPC jobs 372483, 372493, about 50 min)
+
+ConvNeXt-Tiny (27.8M trainable parameters, 82.5% on ImageNet), 224 px, 128 px crops, size input,
+no label smoothing, lr 2e-4. Fixed split: 0.448 +- 0.009 (3 seeds), inside the band, so
+cross-validated by the same rule:
+
+| Fold | ConvNeXt-Tiny | EfficientNet-B0, class-weighted |
+|---|---|---|
+| 0 | 0.436 | 0.404 |
+| 1 | 0.463 | 0.434 |
+| 2 | 0.417 | 0.389 |
+| 3 | 0.436 | 0.410 |
+| 4 | 0.404 | 0.394 |
+| mean | **0.431 +- 0.020** | 0.406 +- 0.016 |
+
+Ahead on every fold. With the efficiency term, E(EfficientNet) - E(ConvNeXt) = 0.05 x log10(27.8/4.04)
+= 0.042 whatever the class median, so ConvNeXt needs a CV mean above about 0.423 to be worth its size;
+at 0.431 it gains about 1.8% on S x E. Accuracy is about the same (CV 82.5% vs 83.2%): the gain is
+in the macro metrics, mainly precision on rare classes (0.489 vs 0.437). ConvNeXt-Small (50M) was not
+tried: ImageNet puts it only about a point above Tiny, too little to pay for 1.8x the parameters.
+
+### 16. The two final models (HPC jobs 372464 and 372631)
+
+Each trained on every official training board (152 boards, 27,621 crops), stopping at the median of
+its 5 folds' best epochs and using the mean of their thresholds.
+
+| | EfficientNet-B0, class-weighted loss | ConvNeXt-Tiny, no smoothing |
+|---|---|---|
+| trainable parameters | 4,040,473 | 27,840,253 |
+| 5-fold CV S (selection) | 0.406 | 0.431 |
+| CV accuracy | 83.2% | 82.5% |
+| CV S x E (median 11M) | 0.415 | 0.423 |
+| stop epoch, t* | 18, 0.21 | 5, 0.52 |
+| test S / P / R / F1 | 0.435 / 0.472 / 0.413 / 0.429 | 0.421 / 0.469 / 0.394 / 0.414 |
+| test accuracy | 89.2% | 88.9% |
+
+The two are close. By the grading criterion on cross-validation ConvNeXt-Tiny is slightly ahead
+(about +0.13 performance marks); EfficientNet-B0 is 7x smaller. Both checkpoints are kept, and which
+becomes `best_classification.ckpt` is decided at submission.
 
 ## Exercise 2, segmentation
 
