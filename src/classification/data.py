@@ -37,7 +37,7 @@ def to_tensors(arrays, device):
     sides = np.log(np.stack([wh.max(1), wh.min(1)], 1))
     boards = arrays["board"]
     median = {b: np.median(sides[boards == b], axis=0) for b in np.unique(boards)}
-    relative = sides - np.stack([median[b] for b in boards])
+    relative = sides - np.array([median[b] for b in boards]).reshape(-1, 2)
     sizes = torch.from_numpy(np.concatenate([sides, relative], 1).astype(np.float32))
     return images.to(device), labels.to(device), sizes.to(device)
 
