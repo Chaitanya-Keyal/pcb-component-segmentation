@@ -20,9 +20,11 @@ hand.
 - **Threshold t**: if the top probability is below t, the model **abstains** (makes no
   prediction). Abstaining costs recall, since a real component went unnamed, but not
   precision, since no wrong claim was made.
-- Precision, recall and F1 are computed per class and averaged over all 25 classes. A class
-  with no predictions, or no instances, counts as 0. That is why precision drops to 0 as t
-  approaches 1 on the P(t) curve: the model predicts nothing at all, and every class scores 0.
+- Precision, recall and F1 are computed per class and averaged over the classes present in the
+  evaluated ground truth (or over a chosen list of classes): classes absent from the split are
+  left out, as the instructor confirmed. A present class with no predictions scores 0. That
+  is why precision drops to 0 as t approaches 1 on the P(t) curve: the model predicts
+  nothing at all, and every class scores 0.
 - **Sweep**: scores at t = 0.00, 0.01, ..., 1.00. **t\*** is the t with the best task score on
   validation (S_cls, or for segmentation mask F1, the only part of S_seg that depends on t),
   and it is frozen before test is read.
@@ -54,10 +56,32 @@ hand.
 - **Detection cap**: COCO only looks at 100 predictions per board and class by default. Our
   busiest board has 1,064 components, and at the default even perfect predictions scored 0.98
   instead of 1.0. The cap is raised to 10,000.
-- **Mask F1** reuses COCO's pairings at IoU 0.5 and counts only predictions scoring at least t.
+- **Mask F1** reuses COCO's pairings at IoU 0.5 (same class) and counts only predictions scoring
+  at least t. It pools every instance (micro F1); the macro version is logged beside it.
 - AP and F1 react differently to a low-confidence false positive: AP barely changes, because
   the ranked list already found everything before reaching it; F1 at a low threshold counts it
   as a full error. That is why both are graded.
+
+## Choices the assignment leaves open, and the instructor's answers
+
+The PDF defines S_cls (macro P, R, F1) but leaves the details below open. We asked the
+instructor on 3 Oct; the answers (same day) and what we do:
+
+| Question | Answer | What we do |
+|---|---|---|
+| Classes with no instances in the evaluated split (CRA, V, QA in test) | left out of the averaging; the instructor's own sample may contain them, so the code must support choosing the classes | macro averages run over the classes present in the evaluated ground truth, or over a chosen list (`classes` in `src/common/metrics.py`); Model 1's rows were re-averaged (`scripts/rescore_cls.py`) |
+| Mask F1: which IoU | IoU 0.5 is the starting point; also report 0.6, 0.7 and 0.95; they set their own confidence threshold to check | S_seg uses mask F1 at IoU 0.5; P, R and F1 are also logged at every cutoff 0.50 to 0.95 (`mask_by_iou`), with F1(t) at 0.5, 0.6, 0.7 and 0.95 plotted |
+| Mask F1: micro or macro | not answered; a follow-up stating our assumption (micro) was sent the same evening | micro (every instance pooled), the usual reading of a detection F1; macro logged beside it (`f1_macro`, `score_f1_macro`) |
+| Who computes S | we submit our S; their implementation is released after grading | report our S with these definitions written out |
+| OCR of printed designators (Exercise 2) | allowed as an optional, lightweight post-processor; mind its parameters, and boards without printed text | only if a feasibility check shows enough readable designators; switchable, a small model, and a no-op when no text is found |
+
+Our own documented choices, since the PDF names no framework ("AP/mAP as defined by the selected
+framework"): pycocotools' detection cap raised from 100 to 10,000 per board (boards hold up to
+1,064 components); Graph-W's ground-truth masks are its box rectangles (no true masks exist);
+in Exercise 1, below t* a crop gets no prediction, a miss rather than a wrong class.
+
+Model choices barely depend on micro vs macro mask F1 (AP50 and mAP, 70% of S_seg, are per
+class either way), but t* does. Micro picks the best epoch, t* and the trials.
 
 ## How the scoring code was checked
 

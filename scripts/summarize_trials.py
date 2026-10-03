@@ -21,7 +21,7 @@ from src.common import stats
 
 COLUMNS = {
     "classification": ("score", "p_macro", "r_macro", "f1_macro"),
-    "segmentation": ("score", "ap50", "map", "f1_macro"),
+    "segmentation": ("score", "ap50", "map", "f1_micro"),
 }
 
 

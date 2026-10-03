@@ -17,19 +17,35 @@ def _save(fig, path):
     plt.close(fig)
 
 
-def threshold_curves(thresholds, curves, chosen, path, title):
-    """P(t), R(t) and F1(t) from metrics.sweep, with the chosen threshold marked."""
+def threshold_curves(thresholds, curves, chosen, path, title, average="macro"):
+    """P(t), R(t) and F1(t) from metrics.sweep, with the chosen threshold marked;
+    average is "macro" (per class, then averaged) or "micro" (every instance pooled)."""
     fig, ax = plt.subplots(figsize=(6, 4))
-    for key, label in (
-        ("p_macro", "Precision"),
-        ("r_macro", "Recall"),
-        ("f1_macro", "F1"),
-    ):
-        ax.plot(thresholds, curves[key], label=label)
+    for key, label in (("p", "Precision"), ("r", "Recall"), ("f1", "F1")):
+        ax.plot(thresholds, curves[f"{key}_{average}"], label=label)
     ax.axvline(chosen, color="gray", linestyle="--", label=f"t* = {chosen:.2f}")
     ax.set(
         xlabel="confidence threshold t",
-        ylabel="macro average",
+        ylabel=f"{average} average",
+        title=title,
+        xlim=(0, 1),
+        ylim=(0, 1.02),
+    )
+    ax.legend()
+    _save(fig, path)
+
+
+def f1_by_iou(thresholds, curves, chosen, path, title, ious=(50, 60, 70, 95)):
+    """Micro mask F1(t) at several IoU cutoffs (curves from metrics.sweep), t* marked."""
+    fig, ax = plt.subplots(figsize=(6, 4))
+    for iou in ious:
+        ax.plot(
+            thresholds, curves[f"f1_micro_iou{iou}"], label=f"IoU >= {iou / 100:.2f}"
+        )
+    ax.axvline(chosen, color="gray", linestyle="--", label=f"t* = {chosen:.2f}")
+    ax.set(
+        xlabel="confidence threshold t",
+        ylabel="micro F1",
         title=title,
         xlim=(0, 1),
         ylim=(0, 1.02),

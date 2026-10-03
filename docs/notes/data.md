@@ -47,7 +47,8 @@ instances). That is strong evidence the mapping and instance recovery are correc
 - Graph-W has no masks, so it cannot teach mask outlines.
 - Six classes exist only in Graph-F.
 - **Class imbalance**: resistors 12,626 instances, QA only 37.
-- CRA, V and QA have **zero** test instances, which caps macro-F1 at 22/25 = 0.88 for everyone.
+- CRA, V and QA have **zero** test instances. The instructor confirmed they are left out of the
+  macro averages (evaluation.md).
 
 ## COCO format and mask supervision
 
