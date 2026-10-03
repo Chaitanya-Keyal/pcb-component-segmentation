@@ -164,13 +164,13 @@ def summary(s, threshold):
         "score",
         "ap50",
         "map",
-        "f1_micro",
-        "p_micro",
-        "r_micro",
-        "score_f1_macro",
         "f1_macro",
         "p_macro",
         "r_macro",
+        "score_f1_micro",
+        "f1_micro",
+        "p_micro",
+        "r_micro",
     )
     out = {k: round(float(s[k]), 4) for k in keys}
     out["n_classes"] = s["n_classes"]  # classes averaged: those with ground truth
@@ -309,7 +309,6 @@ def write_plots(out_dir, run, state, t_star, curves, test_s):
             t_star,
             out_dir / f"threshold_{split}.png",
             f"{run}: {split} mask P(t), R(t), F1(t)",
-            average="micro",
         )
         plots.f1_by_iou(
             metrics.THRESHOLDS,
@@ -556,11 +555,11 @@ def main():
     if validate:
         print(
             f"val  S {val_s['score']:.4f}  AP50 {val_s['ap50']:.4f}  "
-            f"mAP {val_s['map']:.4f}  mask F1 {val_s['f1_micro']:.4f}"
+            f"mAP {val_s['map']:.4f}  mask F1 {val_s['f1_macro']:.4f}"
         )
     print(
         f"test S {test_s['score']:.4f}  AP50 {test_s['ap50']:.4f}  "
-        f"mAP {test_s['map']:.4f}  mask F1 {test_s['f1_micro']:.4f}\n"
+        f"mAP {test_s['map']:.4f}  mask F1 {test_s['f1_macro']:.4f}\n"
         f"test by source {test_by_source}"
     )
 

@@ -390,10 +390,12 @@ Validation S rose every validated epoch (0.221, 0.256, 0.259, 0.271, 0.276, then
 longer training may help. On validation, strong classes: R, C, RN, LED, BTN, U. Near zero: test
 points (tiny), IC, D, FB and the rare classes.
 
-Re-scored on 3 Oct: S_seg now uses micro mask F1 (every instance pooled), the usual reading of
-a detection F1, which the assignment leaves open (docs/notes/evaluation.md). The baseline is
-re-run under it as the first trial; this run's row, scored with macro F1, is kept in
-`results/segmentation/maskrcnn_v2_s1337_f1macro/`. Under micro F1 its validation S is about 0.41.
+Scoring changed after this run (docs/notes/evaluation.md). On 3 Oct, macro averages moved to the
+classes present and S_seg briefly used micro mask F1 (every instance pooled); the baseline was
+re-run as the first trial under it, and this run's row is kept in
+`results/segmentation/maskrcnn_v2_s1337_f1macro/`. On 4 Oct the instructor's answer pointed to
+macro mask F1, which S_seg uses from then on; the runs trained under micro (which picked their
+best epochs) are re-scored with t* picked again on validation under macro.
 
 ### 2. The trials, with the rule fixed before running
 

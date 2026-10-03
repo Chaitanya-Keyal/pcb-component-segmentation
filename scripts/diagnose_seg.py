@@ -89,7 +89,7 @@ def main():
     ):
         print(
             f"{label:24s} S {scores['score']:.4f}  AP50 {scores['ap50']:.4f}  "
-            f"mAP {scores['map']:.4f}  mask F1 {scores['f1_micro']:.4f}"
+            f"mAP {scores['map']:.4f}  mask F1 {scores['f1_macro']:.4f}"
         )
 
     # Per true part: the most confident prediction at t* that overlaps it by IoU >= 0.5.

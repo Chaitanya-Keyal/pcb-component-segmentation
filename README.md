@@ -234,9 +234,9 @@ F1(t), loss terms, and parameter counts.
 S_seg = 0.20 * AP50 + 0.50 * mAP@[.50:.95] + 0.30 * F1_mask
 
 AP50 and mAP come from pycocotools' mask evaluation, with the per-image detection cap raised
-from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 (micro: every instance
-pooled; the macro version is logged too, see docs/notes/evaluation.md) counts COCO's matches
-at IoU 0.5 for predictions scoring at least t. Reported on the entire test split, plus a
+from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 (macro over the classes
+present, as the instructor advised; micro logged too, see docs/notes/evaluation.md) counts
+COCO's matches at IoU 0.5 for predictions scoring at least t. Reported on the entire test split, plus a
 per-source breakdown, since Graph-W's test ground truth is box rectangles (see
 docs/DATA_AUDIT.md).
 

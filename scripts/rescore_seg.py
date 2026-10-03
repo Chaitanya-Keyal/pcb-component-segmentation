@@ -1,14 +1,16 @@
-"""Re-score every Exercise 2 run in segmentation_stats.json with the current scoring.
+"""Re-score every validated Exercise 2 run in segmentation_stats.json with the current scoring.
 
-    python -m scripts.rescore_seg            # on the GPU, after all trials have finished
+    python -m scripts.rescore_seg            # on the GPU, between trial jobs
 
-On 3 Oct the instructor asked for mask P, R and F1 at IoU 0.6, 0.7 and 0.95 besides 0.5, and
-confirmed that classes absent from the evaluated split are left out of macro averages. Runs
-logged before that change are predicted again from their best.pt, on their own validation
-boards (fixed split or fold; none for a final run) and on test, and scored at their logged
-t*. Training records (best epoch, scores per epoch, loss terms) are kept; the metric blocks
-are replaced. The S_seg logged during training must come out the same, or the run is
-reported and left as it was. Each run also gets its F1(t) plot at the IoU cutoffs.
+The scoring changed while the trials ran (docs/notes/evaluation.md): on 3 Oct macro averages
+moved to the classes present and mask P, R and F1 gained IoU 0.6, 0.7 and 0.95; on 4 Oct
+S_seg's mask F1 became macro. Each run logged before that is predicted again from its best.pt
+on its own validation boards (fixed split or fold) and on test; t* is picked again on
+validation under the current S_seg, and test is scored at it. The new t* goes into the row and
+into best.pt. AP50 and mAP do not depend on F1 or t*, so they must come out as logged, or the
+run is reported and left as it was. The best epoch stays the one chosen when the run trained.
+A final run has no validation boards; its t* comes from its folds through the selection rule,
+so it is skipped here. Each run also gets its F1(t) plot at the IoU cutoffs.
 """
 
 import json
@@ -28,7 +30,11 @@ from src.segmentation.train import (
     summary,
 )
 
-KEEP = ("best_epoch", "score_per_epoch", "loss_terms", "held_out", "note")
+KEEP = ("best_epoch", "score_per_epoch", "loss_terms")
+NOTE = (
+    "re-scored with macro mask F1 over the classes present (4 Oct): t* picked again on "
+    "validation; the best epoch was chosen by the S_seg in use when the run trained"
+)
 
 
 def main():
@@ -36,42 +42,61 @@ def main():
     test_gt = board_gt("test")
     for t in doc["trials"]:
         run = f"{t['config_name']}_s{t['seed']}"
+        if not t["val_metrics"].get("held_out", True):
+            print(f"{run}: final run, t* from its folds; skipped")
+            continue
         saved = torch.load(
             t["checkpoint_name"], map_location="cuda", weights_only=False
         )
-        s, t_star = saved["settings"], t["threshold"]
+        s = saved["settings"]
         model = build(False, s["detections_per_tile"], s["min_score"]).cuda()
         model.load_state_dict(saved["state_dict"])
         out_dir = pathlib.Path("results/segmentation") / run
-        blocks = {}
-        splits = {"test_metrics": test_gt}
-        if t["val_metrics"].get("held_out", True):
-            splits["val_metrics"] = board_gt("train", set(val_boards(s.get("fold"))))
-        for key, gt in splits.items():
-            preds, _ = predict_boards(model, gt, s)
-            ev, curves = evaluate(gt, preds)
-            blocks[key] = summary(metrics.segmentation_scores(ev, t_star), t_star)
-            if key == "test_metrics":
-                blocks[key]["by_source"] = by_source(gt, preds, t_star)
+
+        val_gt = board_gt("train", set(val_boards(s.get("fold"))))
+        val_ev, val_curves = evaluate(val_gt, predict_boards(model, val_gt, s)[0])
+        t_star = round(metrics.best_threshold(val_curves), 2)
+        test_preds, _ = predict_boards(model, test_gt, s)
+        test_ev, test_curves = evaluate(test_gt, test_preds)
+        blocks = {
+            "val_metrics": summary(metrics.segmentation_scores(val_ev, t_star), t_star),
+            "test_metrics": summary(
+                metrics.segmentation_scores(test_ev, t_star), t_star
+            )
+            | {"by_source": by_source(test_gt, test_preds, t_star)},
+        }
+        drift = {
+            f"{k} {m}": round(blocks[k][m] - t[k][m], 4)
+            for k in blocks
+            for m in ("ap50", "map")
+            if abs(blocks[k][m] - t[k][m]) > 1e-3
+        }
+        if drift:
+            print(f"{run}: AP differs from the logged one {drift}; left as it was")
+            continue
+        for split, curves in (("val", val_curves), ("test", test_curves)):
             plots.f1_by_iou(
                 metrics.THRESHOLDS,
                 curves,
                 t_star,
-                out_dir / f"f1_iou_{key[:-8]}.png",
-                f"{run}: {key[:-8]} mask F1(t) at IoU cutoffs",
+                out_dir / f"f1_iou_{split}.png",
+                f"{run}: {split} mask F1(t) at IoU cutoffs",
             )
-        drift = {
-            k: round(blocks[k]["score"] - t[k]["score"], 4)
-            for k in blocks
-            if abs(blocks[k]["score"] - t[k]["score"]) > 1e-3
+        old = t["threshold"]
+        t["val_metrics"] = blocks["val_metrics"] | {
+            k: t["val_metrics"][k] for k in KEEP if k in t["val_metrics"]
         }
-        if drift:
-            print(f"{run}: S differs from the logged one {drift}; left as it was")
-            continue
-        for k, block in blocks.items():
-            t[k] = block | {x: t[k][x] for x in KEEP if x in t[k]}
+        t["val_metrics"]["rescored"] = NOTE
+        t["test_metrics"] = blocks["test_metrics"]
+        t["threshold"] = t_star
+        saved["threshold"] = t_star
+        torch.save(saved, t["checkpoint_name"])
         STATS.write_text(json.dumps(doc, indent=2) + "\n")
-        print(f"{run}: rescored", flush=True)
+        print(
+            f"{run}: val S {t['val_metrics']['score']:.4f} at t* {t_star:.2f} "
+            f"(was {old:.2f})",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

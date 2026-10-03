@@ -179,8 +179,8 @@ Everything it needs is in `best_segment.ckpt` and the code paths named here.
 5. **Threshold**: keep components scoring at least t* (`threshold` in the checkpoint) for mask F1;
    AP and mAP are computed over all of them, as in training (`metrics.coco_eval`).
 6. **Scores** (as the instructor confirmed, `metrics.segmentation_scores`): macro averages over
-   the classes present in the given ground truth, or over a chosen list (`--classes`); mask
-   F1 pooled over all instances (micro) at IoU 0.5 in S_seg, with P, R and F1 also at IoU
+   the classes present in the given ground truth, or over a chosen list (`--classes`); S_seg
+   with macro mask F1 at IoU 0.5 (micro reported beside it), with P, R and F1 also at IoU
    0.6, 0.7 and 0.95 (all ten COCO cutoffs in `metrics.json`); a `--threshold` option to
    score at another confidence than t*, since the instructor sets their own to check.
 7. **Outputs** (assignment Sec. 7): each test board with translucent predicted masks (alpha 0.45,

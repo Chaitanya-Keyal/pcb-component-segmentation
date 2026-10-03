@@ -38,7 +38,7 @@ def main():
         r = metrics.segmentation_scores(ev, t)
         print(
             f"min_score {cutoff}: val S {r['score']:.4f} at t* {t:.2f}, "
-            f"AP50 {r['ap50']:.4f}, mAP {r['map']:.4f}, mask F1 {r['f1_micro']:.4f}, "
+            f"AP50 {r['ap50']:.4f}, mAP {r['map']:.4f}, mask F1 {r['f1_macro']:.4f}, "
             f"{len(preds)} predictions, {time.time() - started:.0f}s",
             flush=True,
         )
