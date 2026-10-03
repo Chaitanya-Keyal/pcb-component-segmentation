@@ -205,6 +205,9 @@ mean):
 python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
 ```
 
+Its weights are `checkpoints/best_classification.ckpt`: that run's `best.pt`, renamed. It holds
+`state_dict`, `threshold` (t* = 0.21), `model`, `input_size` and the training `settings`.
+
 After every epoch the model is scored on validation at its best threshold, and the best epoch is
 kept. That epoch's t* is picked on validation and saved in the checkpoint; the test split is then
 scored once at t*. Each run writes `checkpoints/cls/<run>/`, plots in
