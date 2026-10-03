@@ -225,8 +225,10 @@ predictions: every training board predicted by the cross-validation model that n
 it. Its benefit is estimated by **nested** cross-validation (tune on four folds, measure on the
 fifth), so the estimate is not flattered by tuning and measuring on the same boards.
 
-## Size relative to the board
+## A second size input, relative to the board (not adopted)
 
+The final model already gets each box's size: its longer and shorter side in pixels (`use_size`,
+see "The model in code" below). This experiment added a second version of the same information.
 Photos in GraphPCB differ about 50x in pixels per millimetre (the median box per board runs from 19
 to 913 px), so "40 px wide" can be a tiny resistor on a sharp photo or a connector on a coarse one.
 Dividing by the board's median box size removes the photo's scale: "3x a typical part on this
