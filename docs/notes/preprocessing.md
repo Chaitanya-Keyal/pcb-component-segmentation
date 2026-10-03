@@ -1,5 +1,13 @@
 # Preprocessing and data checks
 
+## In short
+
+Validation is held out of the official training boards by physical board, so near-copies (front
+and back, repeated photos) never sit on both sides. Exercise 1 gets one crop per component (the
+box plus 15% context, letterboxed); Exercise 2 gets 1024 px tiles with 256 px overlap, whose
+predictions are stitched back into boards. A data check script asserts counts, splits, crops and
+tiles before any training, because a data bug would not show in the scores.
+
 ## Validation split: why grouping matters
 
 - Validation exists to make decisions (which model, which threshold). It is only useful if it

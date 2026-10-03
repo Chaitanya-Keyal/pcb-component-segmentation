@@ -1,5 +1,13 @@
 # Evaluation: how the scores are computed
 
+## In short
+
+One scoring module serves training, test and the inference scripts, so a number cannot differ
+between them. Classification: per-class precision, recall and F1, averaged over the 25 classes,
+with t* the confidence threshold chosen on validation. Segmentation: COCO's AP50 and mAP
+(pycocotools) plus mask F1 at t*. The code was checked against hand-worked cases, scikit-learn,
+and the real ground truth, which scores exactly 1.0.
+
 All scoring lives in `src/common/metrics.py`, and training, test evaluation and the standalone
 inference scripts all call it, so a number cannot differ between them. `src/common/plots.py`
 draws the required plots. `tests/test_metrics.py` checks both against answers worked out by

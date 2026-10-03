@@ -1,5 +1,12 @@
 # Compute: HPC, Slurm, CUDA
 
+## In short
+
+Training runs on the institute's HPC through Slurm: half of one RTX PRO 6000, one job at a time,
+12 hours per job, nothing heavy on the login node. The account is shared by the group, so no
+personal credentials live there. Jobs checkpoint every epoch and resume, and all trials go into
+one job so the GPU is not lost between them. Kaggle was set up as a second GPU.
+
 ## uv
 
 Python package manager. `pyproject.toml` lists dependencies, `uv.lock` pins exact versions so
@@ -113,3 +120,12 @@ Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6
 whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),
 `sacct -u csisdl_04 -X -S today` (finished jobs), `scontrol update JobId=<id> JobName=<name>`,
 `scancel <id>`.
+
+## Kaggle as a second GPU
+
+`scripts/kaggle/push.sh <username>` uploads the committed code as a private Kaggle dataset and
+starts a kernel that builds the crops and runs `scripts/kaggle/jobs.txt` on a T4 GPU; `kaggle
+kernels output` downloads the results, and `summarize_trials --merge` adds their rows to the log.
+The T4 has no bfloat16, so there the trainer uses float16 with **loss scaling**: float16 cannot
+hold very small numbers, so small gradients would round to 0; the loss is multiplied by a large
+factor before the backward pass and the gradients divided back before the update.
