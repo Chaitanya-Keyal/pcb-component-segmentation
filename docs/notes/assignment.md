@@ -1,5 +1,14 @@
 # The assignment: tasks, grading, submission
 
+## In short
+
+Two models on the same PCB photos: Exercise 1 names the component inside a given box (25
+classes), Exercise 2 finds every component on a whole board and outlines it with a pixel mask.
+Each is scored by a weighted mix of macro metrics, where every class counts equally, so rare
+classes matter as much as common ones. Marks are relative to the best group, times a small
+bonus or penalty for model size. Every choice is made on validation; test is read once, at the
+end. Everything is submitted as one zip by email, with standalone inference scripts.
+
 ## The two tasks
 
 - **Classification (Exercise 1).** Input: a small image of one component, cut out of the board

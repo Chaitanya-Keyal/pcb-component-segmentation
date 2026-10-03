@@ -1,5 +1,14 @@
 # The data
 
+## In short
+
+GraphPCB combines two datasets labelled differently: Graph-W (47 boards, boxes only) and Graph-F
+(162 boards, colour masks per class, split into instances by connected components). Both were
+mapped onto the assignment's 25 classes, and our counts match the authors' exactly. Classes are
+very imbalanced (12,626 resistors, 37 QA), three classes have no test instances, and Graph-W can
+teach where and what a component is but not its outline. Everything is stored as COCO JSON
+with exact RLE masks.
+
 ## Where the data came from
 
 - GraphPCB's GitHub repo only has graph files (.pt). The actual images and annotations are in

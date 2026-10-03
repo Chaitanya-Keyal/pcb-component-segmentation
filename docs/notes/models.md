@@ -1,5 +1,13 @@
 # Deep learning and model choice
 
+## In short
+
+A network learns by repeatedly predicting, measuring its error (the loss) and nudging its
+weights to reduce it. Model 1 is a CNN classifier; Model 2 is Mask R-CNN, which proposes regions,
+then classifies, boxes and outlines each one. Both start from pretrained weights and are
+fine-tuned. Published benchmarks only shortlist candidates; validation picks the winner, and a
+bigger model has to earn its size because the grade counts parameters.
+
 ## Deep learning vs computer vision
 
 - **Computer vision** is the problem: making computers understand images.
