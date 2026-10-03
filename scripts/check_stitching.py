@@ -110,7 +110,7 @@ def main():
             )
             print(
                 f"  {source:8s} {name:18s} AP50 {s['ap50']:.4f}  mAP {s['map']:.4f}  "
-                f"mask F1 {s['f1_micro']:.4f}  S_seg {s['score']:.4f}"
+                f"mask F1 {s['f1_macro']:.4f}  S_seg {s['score']:.4f}"
             )
 
     board = max(raw, key=lambda b: len(raw[b]) - len(stitched[b]))

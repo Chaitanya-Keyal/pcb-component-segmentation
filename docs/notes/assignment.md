@@ -90,8 +90,8 @@ S_seg = 0.20 * AP50 + 0.50 * mAP@[0.50:0.95] + 0.30 * F1_mask
   summarise the whole curve into one number. It measures quality over every confidence cutoff.
 - AP50: correct if IoU >= 0.5. mAP@[0.50:0.95]: averaged over cutoffs 0.50, 0.55, ..., 0.95, so
   near pixel-perfect outlines are rewarded. This is half the score.
-- Mask F1: F1 at the threshold chosen on validation, IoU >= 0.5. The PDF leaves open micro or
-  macro and the IoU; the instructor's answers and our choices are in evaluation.md.
+- Mask F1: F1 at the threshold chosen on validation, IoU >= 0.5, macro over the classes present
+  (the instructor's answer; the PDF leaves it open). Details in evaluation.md.
 - Implications: outline precision matters most (Mask R-CNN's 28x28 mask grid is coarse for big
   parts, worth an ablation), and stitching mistakes are expensive.
 

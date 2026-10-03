@@ -13,10 +13,12 @@ Exercise 1 (classification)
 
 Exercise 2 (instance segmentation)
     AP50 and mAP@[.50:.95] come from pycocotools' mask evaluation, following COCO's
-    conventions. Mask F1 reuses COCO's matches (same class), counts predictions scoring
-    at least t, and pools every instance (micro F1). S_seg uses it at IoU 0.5; it is also
-    reported at every IoU cutoff from 0.50 to 0.95, as the instructor asked (0.5, 0.6,
-    0.7 and 0.95 at least). The macro version is kept as score_f1_macro.
+    conventions. Mask F1 reuses COCO's matches (same class) and counts predictions
+    scoring at least t. S_seg uses its macro average over the classes present, at IoU
+    0.5: the instructor pointed to macro for an imbalanced dataset whose classes all
+    count equally. Mask P, R and F1 are also reported at every IoU cutoff from 0.50 to
+    0.95, as the instructor asked (0.5, 0.6, 0.7 and 0.95 at least). The micro version
+    (every instance pooled) is kept as f1_micro and score_f1_micro.
 """
 
 import contextlib
@@ -156,16 +158,24 @@ def segmentation_scores(ev, threshold=0.0, classes=None):
     for iou, tp_iou in zip(ious, tp, strict=True):
         at = _prf(tp_iou, n_pred, n_gt, classes)
         s["by_iou"][f"{iou:.2f}"] = {
-            k: at[k] for k in ("p_micro", "r_micro", "f1_micro", "f1_macro")
+            k: at[k]
+            for k in (
+                "p_macro",
+                "r_macro",
+                "f1_macro",
+                "p_micro",
+                "r_micro",
+                "f1_micro",
+            )
         }
-        s[f"f1_micro_iou{round(iou * 100)}"] = at["f1_micro"]
-    s["score"] = 0.2 * s["ap50"] + 0.5 * s["map"] + 0.3 * s["f1_micro"]
-    s["score_f1_macro"] = 0.2 * s["ap50"] + 0.5 * s["map"] + 0.3 * s["f1_macro"]
+        s[f"f1_macro_iou{round(iou * 100)}"] = at["f1_macro"]
+    s["score"] = 0.2 * s["ap50"] + 0.5 * s["map"] + 0.3 * s["f1_macro"]
+    s["score_f1_micro"] = 0.2 * s["ap50"] + 0.5 * s["map"] + 0.3 * s["f1_micro"]
     return s
 
 
 def sweep(score_at, thresholds=THRESHOLDS):
-    """Macro and micro P, R, F1, the task score, and for segmentation micro F1 at each IoU
+    """Macro and micro P, R, F1, the task score, and for segmentation macro F1 at each IoU
     cutoff, at every threshold. score_at(t) returns a scores dict."""
     rows = [score_at(t) for t in thresholds]
     swept = (
@@ -180,7 +190,7 @@ def sweep(score_at, thresholds=THRESHOLDS):
     return {
         k: np.array([r[k] for r in rows])
         for k in rows[0]
-        if k in swept or k.startswith("f1_micro_iou")
+        if k in swept or k.startswith("f1_macro_iou")
     }
 
 

@@ -133,7 +133,7 @@ def test_perfect_segmentation():
     )
     assert s["ap50"] == pytest.approx(1) and s["map"] == pytest.approx(1)
     assert s["f1_macro"] == pytest.approx(1) and s["f1_micro"] == pytest.approx(1)
-    assert s["by_iou"]["0.95"]["f1_micro"] == pytest.approx(1)
+    assert s["by_iou"]["0.95"]["f1_macro"] == pytest.approx(1)
 
 
 def test_shifted_mask():
@@ -154,7 +154,8 @@ def test_shifted_mask():
     assert s["by_iou"]["0.70"]["f1_micro"] == pytest.approx(
         0.5
     )  # 1 of 2 right, 1 of 2 found
-    assert s["f1_micro_iou95"] == pytest.approx(0.5)
+    assert s["by_iou"]["0.70"]["f1_macro"] == pytest.approx(0.5)  # class 1 0, class 2 1
+    assert s["f1_macro_iou95"] == pytest.approx(0.5)  # class 1 F1 0, class 2 F1 1
 
 
 def test_false_positive_and_threshold():
@@ -171,11 +172,11 @@ def test_false_positive_and_threshold():
     # Mask F1 is not: at t = 0, class 1 has P 0.5, R 1, F1 0.667; above 0.5 the miss is dropped.
     assert metrics.segmentation_scores(ev, 0.0)["f1"][0] == pytest.approx(2 / 3)
     assert metrics.segmentation_scores(ev, 0.6)["f1"][0] == pytest.approx(1)
-    # Micro F1 pools both classes: at t = 0, 2 hits of 3 predictions and 2 parts, so
-    # P 2/3, R 1, F1 0.8; S_seg uses it, and keeps the macro version beside it.
+    # S_seg uses macro F1 over the 2 classes present: (2/3 + 1) / 2 at t = 0. Micro pools
+    # both classes, 2 hits of 3 predictions and 2 parts: P 2/3, R 1, F1 0.8, kept beside it.
     s0 = metrics.segmentation_scores(ev, 0.0)
+    assert s0["f1_macro"] == pytest.approx((2 / 3 + 1) / 2)
+    assert s0["score"] == pytest.approx(0.2 * 1 + 0.5 * 1 + 0.3 * (2 / 3 + 1) / 2)
     assert s0["f1_micro"] == pytest.approx(0.8)
-    assert s0["f1_macro"] == pytest.approx((2 / 3 + 1) / 2)  # the 2 classes present
-    assert s0["score"] == pytest.approx(0.2 * 1 + 0.5 * 1 + 0.3 * 0.8)
-    assert s0["score_f1_macro"] == pytest.approx(0.2 + 0.5 + 0.3 * s0["f1_macro"])
+    assert s0["score_f1_micro"] == pytest.approx(0.2 + 0.5 + 0.3 * 0.8)
     assert metrics.segmentation_scores(ev, 0.6)["f1_micro"] == pytest.approx(1)
