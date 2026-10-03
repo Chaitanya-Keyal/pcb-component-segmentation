@@ -57,7 +57,8 @@ hand.
   busiest board has 1,064 components, and at the default even perfect predictions scored 0.98
   instead of 1.0. The cap is raised to 10,000.
 - **Mask F1** reuses COCO's pairings at IoU 0.5 (same class) and counts only predictions scoring
-  at least t. It pools every instance (micro F1); the macro version is logged beside it.
+  at least t. S_seg uses its macro average over the classes present (per class, then averaged,
+  as in Exercise 1); the micro version, every instance pooled, is logged beside it.
 - AP and F1 react differently to a low-confidence false positive: AP barely changes, because
   the ranked list already found everything before reaching it; F1 at a low threshold counts it
   as a full error. That is why both are graded.
@@ -71,7 +72,7 @@ instructor on 3 Oct; the answers (same day) and what we do:
 |---|---|---|
 | Classes with no instances in the evaluated split (CRA, V, QA in test) | left out of the averaging; the instructor's own sample may contain them, so the code must support choosing the classes | macro averages run over the classes present in the evaluated ground truth, or over a chosen list (`classes` in `src/common/metrics.py`); Model 1's rows were re-averaged (`scripts/rescore_cls.py`) |
 | Mask F1: which IoU | IoU 0.5 is the starting point; also report 0.6, 0.7 and 0.95; they set their own confidence threshold to check | S_seg uses mask F1 at IoU 0.5; P, R and F1 are also logged at every cutoff 0.50 to 0.95 (`mask_by_iou`), with F1(t) at 0.5, 0.6, 0.7 and 0.95 plotted |
-| Mask F1: micro or macro | not answered; a follow-up stating our assumption (micro) was sent the same evening | micro (every instance pooled), the usual reading of a detection F1; macro logged beside it (`f1_macro`, `score_f1_macro`) |
+| Mask F1: micro or macro | pointed us (4 Oct) to an article whose advice is macro for an imbalanced dataset whose classes all count equally, which is ours | macro over the classes present, as in Exercise 1; micro logged beside it (`f1_micro`, `score_f1_micro`) |
 | Who computes S | we submit our S; their implementation is released after grading | report our S with these definitions written out |
 | OCR of printed designators (Exercise 2) | allowed as an optional, lightweight post-processor; mind its parameters, and boards without printed text | only if a feasibility check shows enough readable designators; switchable, a small model, and a no-op when no text is found |
 
@@ -80,8 +81,9 @@ framework"): pycocotools' detection cap raised from 100 to 10,000 per board (boa
 1,064 components); Graph-W's ground-truth masks are its box rectangles (no true masks exist);
 in Exercise 1, below t* a crop gets no prediction, a miss rather than a wrong class.
 
-Model choices barely depend on micro vs macro mask F1 (AP50 and mAP, 70% of S_seg, are per
-class either way), but t* does. Micro picks the best epoch, t* and the trials.
+Micro vs macro mask F1 changes t* and, at the margin, which trial changes qualify (AP50 and
+mAP, 70% of S_seg, are per class either way). We first assumed micro (3 Oct) and switched to
+macro once the instructor answered (4 Oct).
 
 ## How the scoring code was checked
 
