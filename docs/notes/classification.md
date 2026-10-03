@@ -449,3 +449,31 @@ sbatch scripts/slurm/train_cls.sh --model small_cnn --name small_cnn_b1 --set cl
 Each run writes `checkpoints/cls/<name>_s<seed>/` (best.pt, last.pt, and the val and test
 probabilities), `results/classification/<name>_s<seed>/` (plots and the resolved settings), and one
 row in `classification_stats.json`.
+
+## For the inference script (to do)
+
+`inference_classification.py` must rebuild every step below with no `src/` imports, or the model
+sees different inputs than in training. Everything it needs is in `best_classification.ckpt`
+and the code paths named here.
+
+1. **Model** (`models.py`): torchvision `efficientnet_b0(weights=None)`, `classifier[-1]` replaced by
+   `nn.Identity()`; a size branch `BatchNorm1d(2) -> Linear(2, 32) -> ReLU`; head
+   `Linear(1280 + 32, 25)`. Load `state_dict` (keys `features.*`, `size.*`, `head.*`). No
+   download: the ImageNet weights are inside the checkpoint.
+2. **Crop** (`src/data/crops.py`, `crop_instance`): the box plus 15% of its width and height on
+   each side, clipped at the image edge, scaled to fit 128 x 128 keeping the aspect ratio
+   (`cv2.INTER_AREA` when shrinking, `INTER_LINEAR` when enlarging), centred on black. Images RGB.
+3. **Input** (`data.prepare`): uint8 to float in [0, 1], bilinear resize to 224 x 224 with
+   antialias, then ImageNet mean and std.
+4. **Size** (`data.to_tensors`): `log(max(w, h))` and `log(min(w, h))` of the annotated box, sides
+   clamped to at least 1 px.
+5. **Predict**: softmax over the 25 logits; class id = argmax + 1. If the top probability is below
+   t* (`threshold` in the checkpoint), the box gets no prediction, which counts as a miss in recall
+   and is left out of precision (`metrics.classification_scores`).
+6. **Outputs** (assignment Sec. 7): each test board with every box drawn in its predicted class's
+   colour (`viz.draw_boxes`, palette from the taxonomy) to `results/classification/*.png`;
+   `predictions.json`; `metrics.json` with macro and per-class P, R, F1 and S_cls; `--device`
+   falling back to CPU.
+7. **Check**: on the official test split it must reproduce this model's logged test numbers
+   (S 0.435) up to float noise (training ran the model in bfloat16).
+
