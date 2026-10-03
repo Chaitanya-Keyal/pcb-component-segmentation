@@ -14,6 +14,14 @@ but not by enough once its size is counted.
 The one-table summary of every idea, with its result and verdict, and the ideas considered but not
 run, are at the top of Exercise 1 in docs/experiments.md. This file explains each one.
 
+Numbers here were computed at the time with P, R and F1 averaged over all 25 classes, absent
+classes counting as 0. On 3 Oct the instructor confirmed that classes absent from the evaluated
+split are left out. On one split the old average is the new one times (classes present / 25),
+so every choice below stands (best epochs, t*, and the cross-validation ranking were checked);
+only the values rise: the final model's CV S_cls 0.406 becomes 0.487, its test S_cls 0.435
+becomes 0.494. `classification_stats.json` holds the new values.
+
+
 ## The four candidates
 
 | Model | Trainable params (25 classes) | Input | Starts from |

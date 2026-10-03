@@ -217,8 +217,11 @@ P/R/F1, confusion matrix) and a row in `classification_stats.json`.
 S_cls = 0.20 * P_macro + 0.20 * R_macro + 0.60 * F1_macro
 
 Scored by `src/common/metrics.py`. A crop gets its top class when that class's probability
-reaches t, and no prediction otherwise; macro averages run over all 25 classes, with 0 for a
-class that has no predictions or no instances.
+reaches t, and no prediction otherwise. Macro averages run over the classes present in the
+evaluated ground truth, as the instructor confirmed (CRA, V and QA have no test instances), or
+over a chosen list of classes. Under this rule the final model scores CV S_cls 0.487 and test
+S_cls 0.494; numbers logged before 3 Oct averaged over all 25 classes (0.406 and 0.435), see
+docs/notes/evaluation.md.
 
 ## 6. Exercise 2, instance segmentation
 

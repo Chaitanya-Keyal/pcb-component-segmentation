@@ -32,13 +32,25 @@ def test_classification_by_hand():
     np.testing.assert_allclose(s["precision"][:2], [1, 2 / 3])
     np.testing.assert_allclose(s["recall"][:2], [0.5, 1])
     np.testing.assert_allclose(s["f1"][:2], [2 / 3, 0.8])
-    assert s["f1_macro"] == pytest.approx(
-        (2 / 3 + 0.8) / 25
-    )  # averaged over all 25 classes
-    assert s["f1_macro_present"] == pytest.approx((2 / 3 + 0.8) / 2)
+    # averaged over the 2 classes present (the instructor's rule), not all 25
+    assert s["n_classes"] == 2
+    assert s["f1_macro"] == pytest.approx((2 / 3 + 0.8) / 2)
     assert s["score"] == pytest.approx(
         0.2 * s["p_macro"] + 0.2 * s["r_macro"] + 0.6 * s["f1_macro"]
     )
+    # micro pools the 4 crops: 3 of 4 predictions right, 3 of 4 crops found
+    assert s["f1_micro"] == pytest.approx(0.75)
+
+
+def test_class_selection():
+    # Only class 2 chosen: macro and micro both look at class 2 alone.
+    s = metrics.classification_scores(LABELS, PROBS, classes=[2])
+    assert s["n_classes"] == 1 and s["f1_macro"] == pytest.approx(0.8)
+    assert s["p_micro"] == pytest.approx(2 / 3) and s["r_micro"] == pytest.approx(1)
+    # A chosen class with no instances counts as 0, so it lowers the average.
+    assert metrics.classification_scores(LABELS, PROBS, classes=[1, 2, 3])[
+        "f1_macro"
+    ] == pytest.approx((2 / 3 + 0.8) / 3)
 
 
 def test_threshold_abstains():
@@ -64,6 +76,11 @@ def test_matches_sklearn():
         labels, probs.argmax(1) + 1, labels=range(1, NUM_CLASSES + 1), zero_division=0
     )
     np.testing.assert_allclose([s["precision"], s["recall"], s["f1"]], [p, r, f1])
+    present = np.unique(labels)
+    _, _, f1_macro, _ = precision_recall_fscore_support(
+        labels, probs.argmax(1) + 1, labels=present, average="macro", zero_division=0
+    )
+    assert s["f1_macro"] == pytest.approx(f1_macro)
 
 
 def test_confusion_matrix():
@@ -115,7 +132,8 @@ def test_perfect_segmentation():
         )
     )
     assert s["ap50"] == pytest.approx(1) and s["map"] == pytest.approx(1)
-    assert s["f1_macro_present"] == pytest.approx(1)
+    assert s["f1_macro"] == pytest.approx(1) and s["f1_micro"] == pytest.approx(1)
+    assert s["by_iou"]["0.95"]["f1_micro"] == pytest.approx(1)
 
 
 def test_shifted_mask():
@@ -131,6 +149,12 @@ def test_shifted_mask():
     assert s["map"] == pytest.approx(
         (0.4 + 1) / 2
     )  # only classes with ground truth count
+    # Mask F1 by IoU cutoff: class 1's mask (IoU 0.667) matches up to 0.65, class 2's always.
+    assert s["by_iou"]["0.65"]["f1_micro"] == pytest.approx(1)
+    assert s["by_iou"]["0.70"]["f1_micro"] == pytest.approx(
+        0.5
+    )  # 1 of 2 right, 1 of 2 found
+    assert s["f1_micro_iou95"] == pytest.approx(0.5)
 
 
 def test_false_positive_and_threshold():
@@ -147,3 +171,11 @@ def test_false_positive_and_threshold():
     # Mask F1 is not: at t = 0, class 1 has P 0.5, R 1, F1 0.667; above 0.5 the miss is dropped.
     assert metrics.segmentation_scores(ev, 0.0)["f1"][0] == pytest.approx(2 / 3)
     assert metrics.segmentation_scores(ev, 0.6)["f1"][0] == pytest.approx(1)
+    # Micro F1 pools both classes: at t = 0, 2 hits of 3 predictions and 2 parts, so
+    # P 2/3, R 1, F1 0.8; S_seg uses it, and keeps the macro version beside it.
+    s0 = metrics.segmentation_scores(ev, 0.0)
+    assert s0["f1_micro"] == pytest.approx(0.8)
+    assert s0["f1_macro"] == pytest.approx((2 / 3 + 1) / 2)  # the 2 classes present
+    assert s0["score"] == pytest.approx(0.2 * 1 + 0.5 * 1 + 0.3 * 0.8)
+    assert s0["score_f1_macro"] == pytest.approx(0.2 + 0.5 + 0.3 * s0["f1_macro"])
+    assert metrics.segmentation_scores(ev, 0.6)["f1_micro"] == pytest.approx(1)

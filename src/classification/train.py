@@ -109,9 +109,9 @@ def summary(result, threshold):
     """A split's stats-row metrics: macro and per-class values at t*, and accuracy."""
     s = result["scores"]
     out = {
-        k: round(float(s[k]), 4)
-        for k in ("score", "p_macro", "r_macro", "f1_macro", "f1_macro_present")
+        k: round(float(s[k]), 4) for k in ("score", "p_macro", "r_macro", "f1_macro")
     }
+    out["n_classes"] = s["n_classes"]  # classes averaged: those present
     out["threshold"] = threshold
     out["per_class"] = {
         ab: {

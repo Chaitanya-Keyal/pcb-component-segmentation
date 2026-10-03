@@ -243,5 +243,7 @@ and the code paths named here.
    `predictions.json`; `metrics.json` with macro and per-class P, R, F1 and S_cls; `--device`
    falling back to CPU.
 7. **Check**: on the official test split it must reproduce this model's logged test numbers
-   (S 0.435) up to float noise (training ran the model in bfloat16).
+   (S 0.494, averaged over the 22 classes present in test) up to float noise (training ran the
+   model in bfloat16). The averages must run over the classes present in the given ground
+   truth, with an option to choose the classes (`--classes`), as the instructor asked.
 
