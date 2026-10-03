@@ -1,0 +1,299 @@
+# Experiment log
+
+Every training job, in the order it ran, with what it changed and why. The numbers come from
+`classification_stats.json` and `segmentation_stats.json`; `python -m scripts.summarize_trials
+<task>` rebuilds the tables. Each run's resolved settings are in
+`results/<task>/<run>/settings.json`. Choices are made on validation only; test numbers are
+recorded, never used to choose.
+
+## Exercise 1, classification
+
+Defaults unless a run says otherwise: 64 px crops, no size input, AdamW, label smoothing 0.1,
+square-root class-balanced sampling, 30 epochs (60 for small_cnn), seed 1337.
+
+### 1. Candidate comparison (HPC job 371867, about 15 min)
+
+Which architecture? One run each of small_cnn (ours, from scratch), MobileNetV3-Small,
+RegNetY-400MF and EfficientNet-B0 (ImageNet weights, fine-tuned).
+
+Result: RegNetY-400MF best on validation (S 0.428), EfficientNet-B0 0.418, MobileNet 0.394,
+small_cnn 0.385. Accuracy 85-87%. The per-class breakdown showed the rare classes being taken
+for common look-alikes (RA as RN, IC as U, P as TP, FB as C, L as R), and correcting the
+probabilities for class frequency did not help, so the model was missing information rather than
+being biased. Two candidates for that information: the component's size, which resizing every crop
+to one square hides, and resolution for big parts.
+
+### 2. Crop resolution and box size (HPC job 372092, 11 min)
+
+Does 128 px crops (`crop_size=128`) or the box size as an extra input (`use_size=true`) help?
+
+| Run | Val S | Change from its baseline |
+|---|---|---|
+| regnet_crop128 | 0.412 | -0.016 |
+| regnet_size | 0.423 | -0.005 |
+| regnet_crop128_size | 0.413 | -0.015 |
+| efficientnet_crop128_size | 0.435 | +0.017 |
+| mobilenet_crop128_size | 0.401 | +0.007 |
+| small_cnn_size | 0.393 | +0.008 |
+
+Mixed, and the differences were about the size one or two rare crops can swing, so seeds were
+needed before trusting any of them.
+
+### 3. Seeds (HPC job 372200, 9 min)
+
+Are the leading configurations really different? Seeds 1338 and 1339 for the three that matter.
+
+| Configuration | Seeds | Val S |
+|---|---|---|
+| efficientnet_crop128_size | 3 | 0.435 +- 0.001 |
+| regnet_y_400mf | 3 | 0.423 +- 0.007 |
+| small_cnn_size | 3 | 0.381 +- 0.009 |
+
+EfficientNet with 128 px crops and the size input is best and very stable. The efficiency term
+does not change the order: small_cnn_size has 13.6x fewer parameters, worth about 5.5% on E, so it
+would need about 0.412 to tie.
+
+Validation is only 28 boards (11 Graph-W, 17 Graph-F), with 1 to 30 crops in many rare classes, so a single
+validation split is a noisy judge between close configurations.
+
+### 4. Kaggle attempt (Kaggle kernel, failed twice, no results)
+
+Test-time augmentation (3 seeds), 224 px input and a no-TTA control, on a Kaggle T4. The first
+push failed because the dataset is mounted at `/kaggle/input/datasets/irislan/graphpcb`, not
+where assumed (fixed: the kernel now searches for it, and `build_annotations` stops when it finds
+no boards). The second built the data but every run failed downloading ImageNet weights: the
+account's kernels have no internet until its phone number is verified. The same runs were moved
+to the HPC (7).
+
+### 5. Cross-validation (HPC job 372244, about 30 min)
+
+Is EfficientNet (128 px + size) really ahead of RegNet? 5 board folds each (data/cv_folds.json).
+
+| Configuration | Folds 0-4 | Mean |
+|---|---|---|
+| efficientnet_crop128_size | 0.393, 0.427, 0.354, 0.388, 0.382 | 0.389 +- 0.023 |
+| regnet_y_400mf | 0.381, 0.387, 0.371, 0.420, 0.381 | 0.388 +- 0.017 |
+
+Tied. EfficientNet's lead on the fixed split was partly down to which boards are in it, and the
+spread across folds (0.35 to 0.43) shows how much the score depends on the boards held out. With
+the same parameter count, the efficiency term does not separate them either. EfficientNet is kept
+for its much smaller spread across seeds on the fixed split (0.001 vs 0.007).
+
+### 6. Decoupled head retraining, cRT (HPC jobs 372244, failed, and 372249)
+
+From each EfficientNet seed's best checkpoint, retrain only the last layer for 10 epochs with every
+class sampled equally (lr 1e-3). The first attempt failed before training: `--set lr=1e-3` was read
+as text, since YAML only reads `1.0e-3` as a number (fixed). Result: 0.436 +- 0.003, no real change.
+
+### 7. Test-time augmentation and 224 px input (HPC job 372254, 45 min)
+
+| Change | Val S (3 seeds) |
+|---|---|
+| TTA, 8 flips and turns averaged | 0.437 +- 0.001 (+0.002) |
+| 224 px input (128 px crops enlarged) | 0.441 +- 0.004 (+0.006) |
+
+### 8. Per-class bias, 50% context and EfficientNet-B2 (HPC job 372301, 24 min)
+
+- **Per-class bias** (scripts/tune_class_bias.py), tuned on the cross-validation runs' out-of-fold
+  predictions. Nested estimate (tune on four folds, measure on the fifth): -0.0117, -0.0393,
+  -0.0054, -0.0183, -0.0032, mean **-0.016 +- 0.013**: the biases fit the boards they are tuned on
+  and hurt on others. Rejected. Its runs on the fixed split show 0.457 +- 0.009, but that number is
+  not fair: the biases were tuned on predictions for all 152 training boards, which include the 28
+  validation boards.
+- **50% context** around each crop: 0.421 +- 0.003 (-0.014). Rejected.
+- **EfficientNet-B2** (7.74M parameters): 0.430 +- 0.001 (-0.005) at 1.9x the size. Rejected.
+
+### 9. Class imbalance: sampling (HPC job 372357, 37 min)
+
+On the 224 px configuration, 3 seeds each:
+
+| Sampling | Val S |
+|---|---|
+| natural class mix | 0.445 +- 0.003 |
+| square-root balancing (default until now) | 0.441 +- 0.004 |
+| every class equally likely | 0.428 +- 0.015 |
+
+With the size input and 224 px, oversampling rare classes no longer helps; full balancing hurts.
+
+### 10. Loss (HPC job 372391, 42 min)
+
+| Loss | Val S |
+|---|---|
+| no label smoothing (square-root sampling) | 0.450 +- 0.010 |
+| class-weighted cross-entropy, weight n^-0.5, natural sampling | 0.442 +- 0.004 |
+| label smoothing 0.1 (default) | 0.441 +- 0.004 |
+
+### 11. Per-board accuracy and repeated captures (no GPU)
+
+Out-of-fold predictions from the cross-validation runs give every training board a prediction
+from a model that never saw it: median board accuracy 84%, 13 of 152 boards under 60%. Board
+accuracy follows the share of resistors and capacitors on the board (correlation 0.62): weak
+boards are the ones full of look-alike or rare classes (e.g. 43 plugs on ML365_Top, 45 resistor
+arrays on pcb_8f).
+
+Graph-F's 115 training graphs show only 49 board sides: 9 sides were captured 7 to 9 times
+(pcb_1f_cc_2 ... cc_10), so two thirds of Graph-F training crops come from 9 sides. `board_once`
+weights each crop by 1 / (captures of its side). Captures of one side always share a split, so
+this is a weighting question, not leakage.
+
+### 12. Comparison with the reference paper's protocol (diagnostic, HPC job 372391)
+
+PcbSegClassNet reports 95.2% accuracy on FPIC crops, most likely with crops split at random. The
+same model here (224 px, size input), trained on Graph-F crops with a random 20% of crops held
+out: **98.2% accuracy**, S 0.952. On board-held-out validation the same kind of model reaches
+87.4% on Graph-F. The gap is the split: with a random split the held-out crops come from boards,
+often from other captures of the same side, that are in training. Not used for any choice.
+
+### 13. Last ablations (HPC job 372436, 54 min)
+
+| Variant (224 px) | Val S (3 seeds) |
+|---|---|
+| natural sampling, no label smoothing | 0.443 +- 0.009 |
+| natural sampling, board sides counted once | 0.432 +- 0.008 |
+| natural sampling, no smoothing, board sides once | 0.432 +- 0.002 |
+
+Counting board sides once did not help in any combination. The job's last step, a final run by the
+earlier single-split rule, was dropped when the rule moved to cross-validation (below).
+
+### 14. Choosing by cross-validation (HPC job 372464, 2 h 54 min)
+
+Rule, fixed before these results: shortlist every configuration within 0.015 of the best 3-seed
+fixed-split mean (0.015 being the ranking error the fixed split was seen to make), cross-validate each
+on the 5 board folds, pick the highest 5-fold mean (`scripts/pick_final.py`).
+
+| Configuration (EfficientNet-B0) | Fixed-split mean | 5-fold CV mean |
+|---|---|---|
+| 224 px, class-weighted loss | 0.442 | **0.406 +- 0.016** |
+| 224 px, no label smoothing | 0.450 | 0.402 +- 0.016 |
+| 224 px, square-root sampling | 0.441 | 0.400 +- 0.016 |
+| 224 px, natural sampling | 0.445 | 0.399 +- 0.013 |
+| 128 px + TTA | 0.437 | 0.395 +- 0.023 |
+| 224 px, natural sampling, no smoothing | 0.443 | 0.394 +- 0.013 |
+| 128 px | 0.435 | 0.389 +- 0.023 |
+
+The fixed split's leader (no smoothing) is second on cross-validation: judged on all 152 boards,
+class-weighted loss is best. Cross-validation scores are lower than fixed-split ones because the 28
+fixed boards are easier than average and because configurations were chosen on them.
+
+### 15. A bigger backbone: ConvNeXt-Tiny (HPC jobs 372483, 372493, about 50 min)
+
+ConvNeXt-Tiny (27.8M trainable parameters, 82.5% on ImageNet), 224 px, 128 px crops, size input,
+no label smoothing, lr 2e-4. Fixed split: 0.448 +- 0.009 (3 seeds), inside the band, so
+cross-validated by the same rule:
+
+| Fold | ConvNeXt-Tiny | EfficientNet-B0, class-weighted |
+|---|---|---|
+| 0 | 0.436 | 0.404 |
+| 1 | 0.463 | 0.434 |
+| 2 | 0.417 | 0.389 |
+| 3 | 0.436 | 0.410 |
+| 4 | 0.404 | 0.394 |
+| mean | **0.431 +- 0.020** | 0.406 +- 0.016 |
+
+Ahead on every fold. With the efficiency term, E(EfficientNet) - E(ConvNeXt) = 0.05 x log10(27.8/4.04)
+= 0.042 whatever the class median, so ConvNeXt needs a CV mean above about 0.423 to be worth its size;
+at 0.431 it gains about 1.8% on S x E. Accuracy is about the same (CV 82.5% vs 83.2%): the gain is
+in the macro metrics, mainly precision on rare classes (0.489 vs 0.437). ConvNeXt-Small (50M) was not
+tried: ImageNet puts it only about a point above Tiny, too little to pay for 1.8x the parameters.
+
+### 16. The two final models (HPC jobs 372464 and 372631)
+
+Each trained on every official training board (152 boards, 27,621 crops), stopping at the median of
+its 5 folds' best epochs and using the mean of their thresholds.
+
+| | EfficientNet-B0, class-weighted loss | ConvNeXt-Tiny, no smoothing |
+|---|---|---|
+| trainable parameters | 4,040,473 | 27,840,253 |
+| 5-fold CV S (selection) | 0.406 | 0.431 |
+| CV accuracy | 83.2% | 82.5% |
+| CV S x E (median 11M) | 0.415 | 0.423 |
+| stop epoch, t* | 18, 0.21 | 5, 0.52 |
+| test S / P / R / F1 | 0.435 / 0.472 / 0.413 / 0.429 | 0.421 / 0.469 / 0.394 / 0.414 |
+| test accuracy | 89.2% | 88.9% |
+
+The two are close. By the grading criterion on cross-validation ConvNeXt-Tiny is slightly ahead
+(about +0.13 performance marks); EfficientNet-B0 is 7x smaller. Both checkpoints are kept; the choice is in 17.
+
+### 17. Decision: EfficientNet-B0 is the final Model 1
+
+ConvNeXt-Tiny is ahead on the grading criterion (cross-validated S x E) by 1.8%, within the tie margin
+set in docs/PLAN.md before any training ("prefer the smaller one only when performance is within
+about 3 percent"), and smaller than either model's fold-to-fold spread (0.016 to 0.020). So the
+smaller model is kept: **EfficientNet-B0 with class-weighted loss**, 4,040,473 trainable parameters.
+ConvNeXt-Tiny stays in the log as the scale check. The final model is reproduced by:
+
+    python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
+
+(`final_choice_efficientnet.json` records the rule's choice among the EfficientNet configurations;
+`final_choice.json` the same rule after ConvNeXt was added.) Experiment 19 tried adding the box size
+relative to the board; it was not adopted, so this stays the final Model 1.
+
+### 18. Board vote for letters that never share a board (rejected)
+
+A board uses one designator letter per kind of part: among the 152 training boards, IC and U
+share 3 of 43, CR and D 2 of 24, S and SW 1 of 17, RA and RN none of 10. `scripts/tune_board_vote.py`
+pools each pair's probabilities over the board and pulls every box toward the board's letter, with
+one strength (0 = off). Strength and t* were tuned on four folds' out-of-fold predictions of the
+final configuration and scored on the fifth; the adoption rule (mean gain at least +0.003, at most
+one fold worse) was fixed before running.
+
+| fold | 0 | 1 | 2 | 3 | 4 | mean |
+|---|---|---|---|---|---|---|
+| strength chosen | 0 | 0 | 3.0 | 0 | 0 | |
+| gain in S | 0 | 0 | -0.008 | 0 | 0 | -0.002 |
+
+Rejected. The vote only helps when a board's mistakes are scattered, so its majority is right.
+Here they are not: on the out-of-fold predictions the board majority favours the true letter on
+21 of 43 IC boards, 1 of 24 CR boards and 1 of 10 RA boards. When the model misreads the rare
+letter of a pair it misreads the whole board, and the vote would push every box the wrong way.
+
+### 19. Box size relative to the board (HPC jobs 372790 and 372875, not adopted)
+
+Photos differ about 50x in pixels per millimetre (median box per training board 19 to 913 px), so
+the size input also gets the box's log sides minus the board's median log sides
+(`relative_size: true`, 68 more parameters). Everything else is the final configuration of 17.
+Judged by the same rule as every candidate.
+
+| | fixed split, 3 seeds | fold 0 | fold 1 | fold 2 | fold 3 | fold 4 | 5-fold mean |
+|---|---|---|---|---|---|---|---|
+| weighted loss (17) | 0.442 +- 0.004 | 0.404 | 0.435 | 0.389 | 0.410 | 0.394 | 0.406 +- 0.016 |
+| + relative size | 0.447 +- 0.002 | 0.425 | 0.441 | 0.390 | 0.413 | 0.395 | **0.413 +- 0.019** |
+
+Ahead on every fold, mostly in precision (CV P 0.455 against 0.437; R 0.417 against 0.412), and the
+selection rule picks it among the EfficientNet configurations (`final_choice_efficientnet.json`).
+But the gain is small (+0.007, two thirds of it from fold 0; +0.001 to +0.006 on the other folds),
+and the feature makes the model depend on seeing every box of a board: at inference the board's
+median box comes from its annotations, so on a board with only a few annotated boxes (a sample or
+partial annotation file) the median is poorly estimated and the input shifts. The plain box size
+has no such dependency. For a gain this size, the simpler and more robust model is kept: the final
+Model 1 remains the one in 17. `relative_size` stays in the code, off by default.
+
+Its final run was trained by the rule before this decision: all 152 training boards, stopped at
+epoch 7 (median of the folds' best epochs 21, 7, 4, 4, 7), t* = 0.26 (their mean). The first
+submission (372873) stopped at a bug when the validation split was empty, fixed in
+`data.to_tensors`.
+
+| run | trainable parameters | test S | P | R | F1 | accuracy |
+|---|---|---|---|---|---|---|
+| EfficientNet-B0, weighted loss, relative size, all boards | 4,040,541 | 0.429 | 0.458 | 0.415 | 0.423 | 87.9% |
+
+Reproduced by:
+
+    python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_relsize_final --set crop_size=128 --set use_size=true --set relative_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=7 --set threshold=0.26
+
+## Exercise 2, segmentation
+
+### 1. Mask R-CNN v2 baseline (HPC job 372193)
+
+Default settings: gated mask loss for Graph-W, 12 epochs, tiles at 1024 px, 45.8M trainable
+parameters. 29 minutes (2 min per epoch, 30 s per whole-board validation).
+
+| | S_seg | AP50 | mAP | mask F1 |
+|---|---|---|---|---|
+| Validation (best epoch 10) | 0.276 | 0.325 | 0.224 | 0.328 |
+| Test | 0.171 | 0.211 | 0.128 | 0.217 |
+| Test, Graph-W / Graph-F | 0.196 / 0.141 | 0.287 / 0.173 | 0.136 / 0.127 | |
+
+Validation S rose every validated epoch (0.221, 0.256, 0.259, 0.271, 0.276, then 0.272 at 12), so
+longer training may help. On validation, strong classes: R, C, RN, LED, BTN, U. Near zero: test
+points (tiny), IC, D, FB and the rare classes.

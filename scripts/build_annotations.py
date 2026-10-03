@@ -189,6 +189,8 @@ def main() -> None:
             file=sys.stderr,
         )
 
+    if not docs:
+        raise SystemExit(f"no boards found under {args.raw}")
     for (source, split), doc in docs.items():
         path = args.out / f"{source.lower().replace('-', '_')}_{split}.json"
         path.write_text(json.dumps(doc))

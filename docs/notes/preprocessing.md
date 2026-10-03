@@ -79,6 +79,6 @@ it will happily learn from wrong labels and report a plausible score. So before 
 - one crop per component, with the right label, none blank
 - every tile mask is valid, keeps its class, and every component is fully covered by tiles
 
-Plus looking at overlays on test boards from both datasets. The test-board overlays also
-confirmed the missing-label issue: on Graph-F boards, transistors and some other parts are
-visible but unlabelled.
+Plus looking at ground-truth overlays of boards from both datasets. They also confirmed the
+missing-label issue: on Graph-F boards, transistors and some other parts are visible but
+unlabelled.

@@ -15,8 +15,9 @@ hand.
 - Precision, recall and F1 are computed per class and averaged over all 25 classes. A class
   with no predictions, or no instances, counts as 0. That is why precision drops to 0 as t
   approaches 1 on the P(t) curve: the model predicts nothing at all, and every class scores 0.
-- **Sweep**: scores at t = 0.00, 0.01, ..., 1.00. **t\*** is the t with the best macro F1 on
-  validation, and it is frozen before test is read.
+- **Sweep**: scores at t = 0.00, 0.01, ..., 1.00. **t\*** is the t with the best task score on
+  validation (S_cls, or for segmentation mask F1, the only part of S_seg that depends on t),
+  and it is frozen before test is read.
 - **Confusion matrix**: 25x25 grid, rows are the true class, columns the predicted class, each
   row scaled to sum to 1. The diagonal is correct answers; a dark cell off the diagonal means
   "class A is often mistaken for class B".
@@ -29,6 +30,17 @@ hand.
   predictions are false positives; unpaired true components are misses.
 - **AP** summarises precision across all recall levels, read at 101 evenly spaced recall points.
   Computed at 10 IoU cutoffs (0.50 to 0.95), then averaged, to get mAP.
+- **AP50 and mAP in plain words.** A predicted mask counts as a hit when it has the right class
+  and overlaps a true component by at least the IoU cutoff. Walking down the predictions from
+  most to least confident, **precision** is the share of predictions so far that were hits, and
+  **recall** the share of true components found so far. **AP** is the average precision over all
+  recall levels, the area under that precision-recall curve: 1.0 means everything was found and
+  no mistake was ranked above a hit. **AP50** uses the lenient cutoff IoU 0.5 (roughly the right
+  place and shape). **mAP** repeats it at cutoffs 0.50, 0.55, ..., 0.95 and averages, so near
+  pixel-perfect outlines are needed for full marks; it is always lower than AP50. Example: a
+  predicted resistor mask with IoU 0.7 is a hit at cutoffs 0.50 to 0.70 and a miss at 0.75 to
+  0.95, so a full hit for AP50 but half for mAP. S_seg = 0.2 AP50 + 0.5 mAP + 0.3 mask F1, so the
+  strict one carries half the score, which is why tight outlines matter.
 - Classes with no ground truth in the evaluated split are left out of AP. That is COCO's own
   convention, and the assignment says to use AP "as defined by the selected framework".
 - **Detection cap**: COCO only looks at 100 predictions per board and class by default. Our

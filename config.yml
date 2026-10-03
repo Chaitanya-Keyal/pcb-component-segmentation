@@ -12,8 +12,44 @@ data:
 
 classification:
   crop:
-    size: 64
+    sizes: [64, 128]           # crops are stored at each size; a trial picks one with crop_size
     context_pad: 0.15          # fraction of the box size added around it as context
+
+  # Defaults for every trial. A model's entry below overrides them, and
+  # `--set key=value` on the command line overrides both.
+  train:
+    epochs: 30
+    batch_size: 256
+    lr: 5.0e-4
+    weight_decay: 0.05
+    warmup_epochs: 1
+    label_smoothing: 0.1
+    class_balance: 0.5         # sample crops with weight n_class^-0.5; 0 natural, 1 balanced
+    class_weight: 0.0          # weight each class's loss by n_class^-w instead (0 = plain loss)
+    board_once: false          # weight crops so each board side counts once, however often captured
+    augment: true              # random 90-degree rotation, flip, brightness and contrast
+    pretrained: true           # ImageNet weights for the torchvision models
+    crop_size: 64              # which stored crops to use; resized to the model's input_size
+    use_size: false            # also give the model the box's side lengths
+    relative_size: false       # with use_size, also the sides relative to the board's median box
+    tta: false                 # average predictions over the 8 flips and turns of each crop
+    init_from: null            # start from this checkpoint's weights (a best.pt)
+    head_only: false           # train only the last layer (and the size input), features frozen
+    fold: null                 # validate on cross-validation fold k of data/cv_folds.json instead
+    class_bias: null           # JSON of per-class logit biases from scripts/tune_class_bias.py
+    final: false               # train on every official train board, no validation split
+    stop_epoch: null           # final: stop at this epoch (the schedule still spans epochs)
+    threshold: null            # final: t*, taken from the validated runs
+    random_val: 0.0            # diagnostic only: hold out this fraction of crops at random
+    source: null               # diagnostic only: keep one source's crops, e.g. Graph-F
+
+  models:
+    small_cnn:          {input_size: 64, lr: 3.0e-3, epochs: 60}   # from scratch, so it needs longer
+    mobilenet_v3_small: {input_size: 128}
+    regnet_y_400mf:     {input_size: 128}
+    efficientnet_b0:    {input_size: 128}
+    efficientnet_b2:    {input_size: 128}
+    convnext_tiny:      {input_size: 224, lr: 2.0e-4}   # bigger model; smaller steps
 
 segmentation:
   tiling:

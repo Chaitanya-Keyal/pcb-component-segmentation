@@ -9,6 +9,8 @@ All crops of one split go in a single .npz, because the cluster's network
 storage is slow with many small files.
 """
 
+import pathlib
+
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
@@ -48,6 +50,13 @@ def crop_instance(board, bbox, size, context_pad):
     top, left = (size - new_h) // 2, (size - new_w) // 2
     out[top : top + new_h, left : left + new_w] = resized
     return out
+
+
+def crop_path(root, split, size, context_pad):
+    """crops_<split>_<size>_pad<percent>.npz, e.g. crops_train_128_pad15.npz."""
+    return (
+        pathlib.Path(root) / f"crops_{split}_{size}_pad{round(context_pad * 100)}.npz"
+    )
 
 
 def save_crops(path, arrays):
