@@ -8,6 +8,49 @@ recorded, never used to choose.
 
 ## Exercise 1, classification
 
+### At a glance: everything tried for Model 1
+
+Validation scores (S_cls); "fixed split" is the 28-board validation split, 3 seeds unless noted;
+"CV" is the 5-fold board cross-validation. The numbered sections below have the details.
+
+| Idea | What it changes | Result | Verdict | Section |
+|---|---|---|---|---|
+| Architecture | small CNN from scratch, MobileNetV3-Small, RegNetY-400MF, EfficientNet-B0 | RegNet and EfficientNet tied on CV (0.388 vs 0.389); EfficientNet far steadier across seeds | **EfficientNet-B0** | 1, 3, 5 |
+| 128 px crops + box size input | more detail for big parts; the box's sides beside the image | +0.017 for EfficientNet (0.435) | **kept** | 2, 3 |
+| 224 px input | 128 px crops enlarged to ImageNet's size | +0.006 | **kept** | 7 |
+| Test-time augmentation | average over 8 flips and turns | +0.002 fixed split; at 128 px +0.006 on CV (0.395), still below the 224 px configurations (0.400 to 0.406) | not used | 7, 14 |
+| cRT | retrain only the last layer with balanced classes | no change | rejected | 6 |
+| Per-class logit bias | shift decisions toward rare classes | -0.016 on nested CV | rejected | 8 |
+| 50% context | more board around each crop | -0.014 | rejected | 8 |
+| EfficientNet-B2 | 1.9x bigger | -0.005 | rejected | 8 |
+| Class sampling | natural / square-root / equal | natural 0.445, square-root 0.441, equal 0.428 | natural, with the loss below | 9 |
+| No label smoothing | plain cross-entropy | best on the fixed split (0.450) but second on CV (0.402) | not used | 10, 14 |
+| **Class-weighted loss** | each class's loss scaled by n^-0.5, natural sampling | best on CV, **0.406** | **kept: final** | 10, 14 |
+| Board sides counted once | down-weight boards photographed many times | -0.011 to -0.013 | rejected | 11, 13 |
+| Choosing by CV | 5-fold CV for close calls instead of the 28-board split | the fixed split's leader dropped to second | **rule used** | 14 |
+| ConvNeXt-Tiny | 6.9x bigger, newer backbone | CV 0.431 (+0.025), only +1.8% after the efficiency term | not adopted: within the plan's 3% margin for the smaller model | 15-17 |
+| Board vote | letters that never share a board (IC/U, CR/D, S/SW, RA/RN) decided board-wide | -0.002 on nested CV | rejected | 18 |
+| Relative box size | box size divided by the board's median box | CV +0.007 | not adopted: small, and needs every box of a board | 19 |
+| Paper protocol check | random crop split, as the reference paper likely used | 98.2% accuracy vs 87.4% on unseen boards | diagnostic only | 12 |
+
+Considered but not run, with the reason:
+
+- **More data for rare classes** (allowed up to 1.5x the official data): the one lever for M, F, S
+  and T, but it means collecting and labelling photos, and web photos look unlike GraphPCB boards.
+- **Distillation from ConvNeXt-Tiny into EfficientNet-B0**: might recover part of ConvNeXt's +0.025
+  at B0's size; a few hours of work for maybe +0.005 to +0.015.
+- **Ensembles**: several models multiply the parameter count; the efficiency term takes back most
+  of the gain.
+- **A second-stage model on board context** (neighbours, board-wide class mix): the board vote
+  showed the model's mistakes are board-wide, so pooling a board reinforces them.
+- **Reading the printed designator with OCR**: it is the label itself, but often unreadable at
+  photo resolution and needs an extra model.
+- **A graph network over components**: a full rewrite for a gain the board-context results suggest
+  is small.
+- **ConvNeXt-Small**: about 1 point above Tiny on ImageNet, at 1.8x Tiny's parameters.
+
+### Run by run
+
 Defaults unless a run says otherwise: 64 px crops, no size input, AdamW, label smoothing 0.1,
 square-root class-balanced sampling, 30 epochs (60 for small_cnn), seed 1337.
 
