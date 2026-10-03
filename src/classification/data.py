@@ -6,8 +6,6 @@ with 4 CPUs. A split is (images, labels, sizes).
 """
 
 import collections
-import json
-import pathlib
 import re
 
 import numpy as np
@@ -40,15 +38,6 @@ def to_tensors(arrays, device):
     relative = sides - np.array([median[b] for b in boards]).reshape(-1, 2)
     sizes = torch.from_numpy(np.concatenate([sides, relative], 1).astype(np.float32))
     return images.to(device), labels.to(device), sizes.to(device)
-
-
-def val_boards(fold=None):
-    """The validation boards: data/val_split.json, or cross-validation fold `fold` of
-    data/cv_folds.json."""
-    if fold is None:
-        sources = json.loads(pathlib.Path("data/val_split.json").read_text())["sources"]
-        return [b for s in sources.values() for b in s["val_boards"]]
-    return json.loads(pathlib.Path("data/cv_folds.json").read_text())["folds"][fold]
 
 
 def load_split(crops_path, held_out, device, random_val=0.0, source=None):

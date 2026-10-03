@@ -21,7 +21,7 @@ inference_classification.py  M    checkpoints/           M  best_classification.
 inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
 run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
 run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/
-pyproject.toml, uv.lock           tests/                 scoring, stitching, model and batching checks
+pyproject.toml, uv.lock           tests/                 scoring, stitching, model, batching, mask-loss gating and augmentation checks
 ```
 
 ## 2. Environment
@@ -234,7 +234,8 @@ F1(t), loss terms, and parameter counts.
 S_seg = 0.20 * AP50 + 0.50 * mAP@[.50:.95] + 0.30 * F1_mask
 
 AP50 and mAP come from pycocotools' mask evaluation, with the per-image detection cap raised
-from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 counts COCO's matches
+from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 (micro: every instance
+pooled; the macro version is logged too, see docs/notes/evaluation.md) counts COCO's matches
 at IoU 0.5 for predictions scoring at least t. Reported on the entire test split, plus a
 per-source breakdown, since Graph-W's test ground truth is box rectangles (see
 docs/DATA_AUDIT.md).
@@ -244,6 +245,32 @@ box rectangle. The default `box_only_supervision: both_mask_loss_gated` trains d
 and classification on both sources but applies the mask loss only to Graph-F, so Graph-W
 teaches localisation without teaching the mask head that components are rectangles.
 `both_naive` and `graph_f_only` are kept as ablations.
+
+### Training
+
+`python -m src.segmentation.train [--name NAME] [--set key=value]` (on the HPC,
+`sbatch scripts/slurm/train_seg.sh`). Model: torchvision `maskrcnn_resnet50_fpn_v2` with
+`MaskRCNN_ResNet50_FPN_V2_Weights.COCO_V1`, new 26-way (25 classes + background) box and mask
+predictors, tiles at their native 1024 px. SGD (momentum 0.9, lr 0.005, weight decay 1e-4),
+300 warmup steps then cosine decay, 12 epochs, 4 tiles per step, bfloat16 on the GPU, random flips
+and right-angle turns. Every 2 epochs the validation boards are tiled, predicted and stitched,
+and scored with COCO evaluation; the best validation S_seg picks the checkpoint and t*. Test is
+scored once, overall and per source. Each run writes `checkpoints/seg/<run>/`, plots and
+predicted-mask overlays in `results/segmentation/<run>/`, and a row in `segmentation_stats.json`
+with all five loss terms per epoch.
+
+### Trials and the final model
+
+Six changes to the baseline, each trained once on the fixed validation split: Graph-W left out
+(`graph_f_only`), Graph-W rectangles as masks (`both_naive`), repeat-factor sampling for rare
+classes, a class-weighted class loss, scale jitter, and 24 epochs. Those beating the baseline by
+0.005 are combined, the best two get 5-fold cross-validation by board, the highest mean wins
+(fewer changes preferred within 0.005), a second round tunes the winner (learning rate and a
+stronger version of its changes, under the same rule), and the result is retrained on all 152
+training boards at its folds' median best epoch and mean t*. The rule, fixed before any of these ran, is
+`scripts/pick_final_seg.py`; one job runs it all: `sbatch scripts/slurm/seg_trials.sh`.
+Slurm jobs unpack the training tiles from `data/interim/tiles_train.tar` to the node's own
+disk first, because the shared filesystem reads small files slowly. Results: _TBD_.
 
 ### Stitching
 
@@ -283,10 +310,12 @@ python -m scripts.build_annotations        # 3. COCO annotations
 python -m scripts.make_val_split           # 4. validation boards (already committed)
 python -m scripts.build_crops              # 5. Exercise 1 crops, at 64 and 128 px
 python -m scripts.build_tiles              # 6. Exercise 2 tiles
+tar -cf data/interim/tiles_train.tar -C data/interim/tiles train   # packed for Slurm jobs
 python -m scripts.check_stitching          #    stitch the ground-truth tiles back into boards
 python -m scripts.check_data               #    verify all of the above (needs the full dataset)
 ./scripts/fetch_weights.sh                 # 7. ImageNet weights for the pretrained models
 python -m src.classification.train --model efficientnet_b0   # 8. one Exercise 1 trial
+python -m src.segmentation.train           #    one Exercise 2 trial
 ./run_classification.sh                    # 9. standalone inference, Exercise 1
 ./run_segmentation.sh                      #    standalone inference, Exercise 2
 ```

@@ -20,8 +20,8 @@ import pathlib
 
 import numpy as np
 
-from src.classification.data import val_boards
 from src.common import metrics
+from src.common.splits import val_boards
 from src.common.taxonomy import NUM_CLASSES
 from src.data.crops import crop_path
 

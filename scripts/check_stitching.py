@@ -13,13 +13,18 @@ import collections
 import json
 import pathlib
 
-import cv2
-import numpy as np
 import yaml
 from pycocotools import mask as mask_utils
 
 from src.common import metrics
-from src.common.viz import add_legend, draw_masks, fit_image, load_image, save_image
+from src.common.viz import (
+    add_legend,
+    draw_masks,
+    fit_image,
+    load_image,
+    mask_polygons,
+    save_image,
+)
 from src.segmentation.stitch import piece, stitch, to_rle
 
 INTERIM = pathlib.Path("data/interim")
@@ -72,13 +77,6 @@ def predictions(pieces_by_board, images):
     return out
 
 
-def polygons(p):
-    contours, _ = cv2.findContours(
-        p.mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-    )
-    return [(c.reshape(-1, 2) + (p.x, p.y)).reshape(-1).tolist() for c in contours]
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", default="train")
@@ -120,7 +118,7 @@ def main():
     shown = stitched[board]
     image = draw_masks(
         image,
-        [polygons(p) for p in shown],
+        [mask_polygons(p.mask, p.x, p.y) for p in shown],
         [p.label for p in shown],
         vis["overlay_alpha"],
         scale,

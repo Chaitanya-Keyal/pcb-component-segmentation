@@ -389,3 +389,36 @@ parameters. 29 minutes (2 min per epoch, 30 s per whole-board validation).
 Validation S rose every validated epoch (0.221, 0.256, 0.259, 0.271, 0.276, then 0.272 at 12), so
 longer training may help. On validation, strong classes: R, C, RN, LED, BTN, U. Near zero: test
 points (tiny), IC, D, FB and the rare classes.
+
+Re-scored on 3 Oct: S_seg now uses micro mask F1 (every instance pooled), the usual reading of
+a detection F1, which the assignment leaves open (docs/notes/evaluation.md). The baseline is
+re-run under it as the first trial; this run's row, scored with macro F1, is kept in
+`results/segmentation/maskrcnn_v2_s1337_f1macro/`. Under micro F1 its validation S is about 0.41.
+
+### 2. The trials, with the rule fixed before running
+
+Six changes, each screened once (seed 1337) on the fixed split: Graph-W left out (`graphf`),
+Graph-W rectangles as masks (`naive`), repeat-factor sampling t = 0.1 (`rfs`), class-weighted
+class loss n^-0.5 (`cw`), scale jitter 0.75-1.25 (`jitter`), 24 epochs (`24ep`). Those beating
+the baseline by 0.005 are combined (one per group); the best two get 5-fold CV; the highest CV
+mean wins, fewer changes preferred within 0.005; the winner is retrained on all 152 boards at
+its folds' median best epoch and mean t*. Round 2, added before round 1 had results: learning
+rate halved and doubled and a stronger version of the winner's changes, each screened once; the
+best gets 5-fold CV if it beats the winner by 0.005 and replaces it only if its CV mean does
+too. Rule: `scripts/pick_final_seg.py`; reasons:
+docs/notes/segmentation_trials.md. One job: `sbatch scripts/slurm/seg_trials.sh`.
+
+Dropped before running: upscaling (the small classes, R and C, are already the best; the weak
+ones are 48-150 px) and higher-resolution masks (mAP/AP50 is 0.69, above Mask R-CNN's
+about 0.62 on COCO).
+
+Checked first, on the baseline checkpoint and the validation boards only:
+
+- Score cutoff 0.05 vs 0.001: val S 0.2756 vs 0.2625; the extra low-scoring pieces spoil
+  stitching. 0.05 kept.
+- Finding vs naming (`scripts/diagnose_seg.py`): with classes merged, AP50 0.832 and mAP 0.560;
+  with every found part given its true class, S 0.611. Most of the loss is naming look-alike
+  pairs (IC as U, FB as C, F as R, D/CR, T as U, L as R); TP, P, JP, J and RA are mostly not
+  found. Model 1 names these classes no better, so re-labelling with it was not pursued.
+
+Results: pending.

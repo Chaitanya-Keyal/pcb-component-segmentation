@@ -22,8 +22,8 @@ import pathlib
 
 import numpy as np
 
-from src.classification.data import val_boards
 from src.common import metrics
+from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS
 
 PAIRS = (("IC", "U"), ("CR", "D"), ("S", "SW"), ("RA", "RN"))

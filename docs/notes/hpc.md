@@ -4,8 +4,9 @@
 
 Training runs on the institute's HPC through Slurm: half of one RTX PRO 6000, one job at a time,
 12 hours per job, nothing heavy on the login node. The account is shared by the group, so no
-personal credentials live there. Jobs checkpoint every epoch and resume, and all trials go into
-one job so the GPU is not lost between them. Kaggle was set up as a second GPU.
+personal credentials live there. Jobs checkpoint every epoch and resume, all trials go into one
+job so the GPU is not lost between them, and Exercise 2 copies its tiles to the node's own disk
+because the shared filesystem is slow with small files. Kaggle was set up as a second GPU.
 
 ## uv
 
@@ -83,6 +84,14 @@ it to run on its own, even after you log out.
   GPU nodes may not have.
 - The GPUs are shared by every course group, so a job can wait in the queue (`squeue` shows
   `PD (Resources)`) before it starts.
+
+## Many small files are slow
+
+The shared filesystem streams one large file at about 86 MB/s but takes about 0.15 s per small
+file, so a job reading thousands of 400 KB tiles starves the GPU (one check managed 3 tiles a
+second, training needs about 30). Exercise 2 packs its tiles into one tar and unpacks it to the
+node's own disk at the start of every job (`scripts/slurm/stage_tiles.sh`). Unit tests are run
+on the laptop before pushing, not in GPU jobs: they take seconds there.
 
 ## Keeping queue waits small
 
