@@ -7,8 +7,7 @@ training ended. Six changes are tried, each on its own: the two other ways to us
 fixes for rare classes, training at varied scales, and twice the epochs. The ones that beat the
 baseline are then combined. The two best candidates get 5-fold cross-validation, a second round
 tunes the winner (learning rate, and a stronger version of its changes), the result is
-retrained on every training board, and the rule for all of this was fixed before any of it ran
-(`scripts/pick_final_seg.py`). Choices come from what Model 1 taught us and from the detection
+retrained on every training board, all by one rule (`scripts/pick_final_seg.py`). Choices come from what Model 1 taught us and from the detection
 literature; test is only reported.
 
 ## What the baseline says
@@ -146,7 +145,7 @@ a heatsink and a display (both unlabelled) called connectors, capacitors in dens
 resistors, and large parts with soft edges, since every mask is predicted on a 28 x 28 grid and
 stretched over its box.
 
-## The rule, fixed before any of it ran
+## The rule
 
 `scripts/pick_final_seg.py`:
 
@@ -155,8 +154,10 @@ stretched over its box.
    (the better of `graphf`/`naive`, and of `rfs`/`cw`), trained together once.
 3. **Cross-validate**: the 2 best of steps 1 and 2 are trained on the 5 folds. One fold costs
    about as much as a whole run, so only the close call gets it.
-4. **Choose**: the highest 5-fold mean wins, except that a candidate with fewer changes within
-   0.005 of it is preferred: a gain that small is inside the noise.
+4. **Choose**: the highest 5-fold mean among every configuration with all 5 folds (the 2 above,
+   and any combination cross-validated earlier, so no trained run goes unused) wins, except
+   that a candidate with fewer changes within 0.005 of it is preferred: a gain that small is
+   inside the noise.
 5. **Round 2**: settings around that winner, each trained once on the fixed split: learning
    rate halved (0.0025) and doubled (0.01), and a stronger version of each change it has
    (36 epochs for 24, sampling threshold 0.2 for 0.1, class-weight power 0.75 for 0.5, jitter

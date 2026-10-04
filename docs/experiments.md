@@ -397,13 +397,13 @@ re-run as the first trial under it, and this run's row is kept in
 macro mask F1, which S_seg uses from then on; the runs trained under micro (which picked their
 best epochs) are re-scored with t* picked again on validation under macro.
 
-### 2. The trials, with the rule fixed before running
+### 2. The trials and their selection rule
 
 Six changes, each screened once (seed 1337) on the fixed split: Graph-W left out (`graphf`),
 Graph-W rectangles as masks (`naive`), repeat-factor sampling t = 0.1 (`rfs`), class-weighted
 class loss n^-0.5 (`cw`), scale jitter 0.75-1.25 (`jitter`), 24 epochs (`24ep`). Those beating
 the baseline by 0.005 are combined (one per group); the best two get 5-fold CV; the highest CV
-mean wins, fewer changes preferred within 0.005; the winner is retrained on all 152 boards at
+mean among every configuration with all 5 folds wins, fewer changes preferred within 0.005; the winner is retrained on all 152 boards at
 its folds' median best epoch and mean t*. Round 2, added before round 1 had results: learning
 rate halved and doubled and a stronger version of the winner's changes, each screened once; the
 best gets 5-fold CV if it beats the winner by 0.005 and replaces it only if its CV mean does

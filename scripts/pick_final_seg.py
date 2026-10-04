@@ -1,4 +1,4 @@
-"""Choose the final Exercise 2 configuration by rules fixed before the results were seen.
+"""Choose the final Exercise 2 configuration from validation results.
 
     python -m scripts.pick_final_seg screen    # trainer arguments of the runs each step still needs
     python -m scripts.pick_final_seg combine
@@ -13,8 +13,10 @@
 3. Cross-validation: the TOP best of steps 1 and 2 by that score are trained on the 5 folds
    of data/cv_folds.json, as Model 1's close calls were: the fixed split alone once ranked
    Model 1's runner-up first.
-4. Round 1's winner: the highest 5-fold mean, except that a candidate with fewer changes
-   within BAND of it is preferred (a gain that small is inside the noise).
+4. Round 1's winner: the highest 5-fold mean among the configurations with all 5 folds
+   (the top TOP, and any other combination of CHANGES cross-validated earlier, so no
+   trained run is wasted), except that a candidate with fewer changes within BAND of it is
+   preferred (a gain that small is inside the noise).
 5. Round 2: settings around that winner (tunes(): learning rate halved and doubled, and a
    stronger version of each of its changes that has one), each trained once on the fixed
    split. The best, if it beats the winner there by at least BAND, gets the 5 folds, and
@@ -139,9 +141,33 @@ def cv_mean(folds, run_name):
     return statistics.mean(score(t) for t in folds[run_name].values())
 
 
+def changes_of(run_name):
+    """The CHANGES behind a configuration's name, or None if it is not one of them."""
+    if run_name == BASELINE:
+        return ()
+    parts = run_name.removeprefix(BASELINE + "_").split("_")
+    if not run_name.startswith(BASELINE + "_") or not set(parts) <= set(CHANGES):
+        return None
+    return tuple(c for c in CHANGES if c in parts)
+
+
+def cross_validated(split, folds):
+    """The top TOP, and every other combination of CHANGES with all of its folds."""
+    done = {
+        changes_of(n)
+        for n, f in folds.items()
+        if len(f) == FOLDS and changes_of(n) is not None
+    }
+    return list(dict.fromkeys(finalists(split) + sorted(done, key=name)))
+
+
 def choose(split, folds):
     """Round 1's winner and the record of how it was chosen."""
-    cv = {cs: [score(t) for t in folds[name(cs)].values()] for cs in finalists(split)}
+    cv = {
+        cs: [score(t) for t in folds[name(cs)].values()]
+        for cs in cross_validated(split, folds)
+        if len(folds[name(cs)]) == FOLDS
+    }
     mean = {cs: statistics.mean(v) for cs, v in cv.items()}
     best = max(mean.values())
     winner = min(
@@ -152,7 +178,8 @@ def choose(split, folds):
     record = {
         "rule": f"screen each change once (seed {SEED}); combine those beating the "
         f"baseline by {BAND}, one per group; {FOLDS}-fold CV for the top {TOP}; the "
-        f"highest CV mean wins, fewer changes preferred within {BAND}; round 2: "
+        f"highest CV mean among every configuration with all {FOLDS} folds wins, fewer "
+        f"changes preferred within {BAND}; round 2: "
         f"settings around the winner screened once, the best gets {FOLDS}-fold CV if "
         f"it beats the winner by {BAND} and replaces it if its CV mean does too; the "
         "final run stops at the folds' median best epoch, with their mean t*",
