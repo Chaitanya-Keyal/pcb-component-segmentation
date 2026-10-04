@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source scripts/slurm/stage_tiles.sh
 py=.venv/bin/python
-steps="${*:-screen combine cv round2 round2cv final}"
+steps="${*:-screen combine cv round2 round2cv round3 round3cv final}"
 for step in $steps; do
     runs=$($py -m scripts.pick_final_seg "$step")
     while read -r args; do

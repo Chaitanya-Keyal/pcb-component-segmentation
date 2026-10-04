@@ -265,12 +265,13 @@ Six changes to the baseline, each trained once on the fixed validation split: Gr
 (`graph_f_only`), Graph-W rectangles as masks (`both_naive`), repeat-factor sampling for rare
 classes, a class-weighted class loss, scale jitter, and 24 epochs. Those beating the baseline by
 0.005 are combined, the best two get 5-fold cross-validation by board, the highest mean among
-every configuration with all 5 folds wins (fewer changes preferred within 0.005), a second round tunes the winner (learning rate and a
-stronger version of its changes, under the same rule), and the result is retrained on all 152
-training boards at its folds' median best epoch and mean t*. The rule is
-`scripts/pick_final_seg.py`; one job runs it all: `sbatch scripts/slurm/seg_trials.sh`.
-Slurm jobs unpack the training tiles from `data/interim/tiles_train.tar` to the node's own
-disk first, because the shared filesystem reads small files slowly. Results: _TBD_.
+every configuration with all 5 folds wins (fewer changes preferred within 0.005), a second round
+tunes the winner (learning rate and a stronger version of its changes, under the same rule), a
+third and last combines the tunes that helped, and the result is retrained on all 152 training
+boards at its folds' median best epoch and mean t*. The rule is `scripts/pick_final_seg.py`; one
+job runs it all: `sbatch scripts/slurm/seg_trials.sh`. Slurm jobs unpack the training tiles from
+`data/interim/tiles_train.tar` to the node's own disk first, because the shared filesystem reads
+small files slowly. Results: _TBD_.
 
 ### Stitching
 

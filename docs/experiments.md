@@ -407,7 +407,9 @@ mean among every configuration with all 5 folds wins, fewer changes preferred wi
 its folds' median best epoch and mean t*. Round 2, added before round 1 had results: learning
 rate halved and doubled and a stronger version of the winner's changes, each screened once; the
 best gets 5-fold CV if it beats the winner by 0.005 and replaces it only if its CV mean does
-too. Rule: `scripts/pick_final_seg.py`; reasons:
+too. Round 3, the last, added after round 2's screens: the round-2 settings that beat the
+winner by 0.005, together, at the best round-2 learning rate and at double it; adopted under the
+same two-step rule. Rule: `scripts/pick_final_seg.py`; reasons:
 docs/notes/segmentation_trials.md. One job: `sbatch scripts/slurm/seg_trials.sh`.
 
 Dropped before running: upscaling (the small classes, R and C, are already the best; the weak

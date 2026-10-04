@@ -5,6 +5,8 @@
     python -m scripts.pick_final_seg cv
     python -m scripts.pick_final_seg round2
     python -m scripts.pick_final_seg round2cv
+    python -m scripts.pick_final_seg round3
+    python -m scripts.pick_final_seg round3cv
     python -m scripts.pick_final_seg final
 
 1. Screen: each change in CHANGES is trained once (seed 1337) on the fixed 28-board split.
@@ -21,8 +23,14 @@
    stronger version of each of its changes that has one), each trained once on the fixed
    split. The best, if it beats the winner there by at least BAND, gets the 5 folds, and
    replaces the winner only if its 5-fold mean is higher by at least BAND too.
-6. Final: the final run trains the winner on every training board, stops at the median of
-   its folds' best epochs and uses the mean of their thresholds.
+6. Round 3, the last: every round-2 setting that beat the winner by BAND on the fixed split,
+   together (the best learning rate only), trained once; and, if doubling the learning rate
+   was among them, the same with it doubled again. The best gets the 5 folds if it beats
+   the configuration in front after round 2 by BAND there, and replaces it only if its
+   5-fold mean is higher by BAND too.
+7. Final: the final run trains the configuration in front on every training board, stops at
+   the median of its folds' best epochs and uses the mean of their thresholds. It waits
+   until every run the rounds above asked for has at least been attempted.
 
 A run that failed (no row in the log) counts as not qualifying.
 
@@ -35,6 +43,7 @@ import collections
 import json
 import pathlib
 import statistics
+import sys
 
 BASELINE = "maskrcnn_v2"
 CHANGES = {  # name suffix: (group, trainer settings); one change per group is combined
@@ -137,6 +146,60 @@ def round2_best(split, winner):
     return key if score(runs[key]) >= score(split[name(winner)]) + BAND else None
 
 
+LR_TUNES = ("lrhalf", "lrdouble")
+
+
+def round3(split, winner):
+    """Round 3: {run name: trainer settings} built from round 2's runs (see the docstring)."""
+    base = score(split[name(winner)])
+    good = [
+        k
+        for k in tunes(winner)
+        if f"{name(winner)}_{k}" in split
+        and score(split[f"{name(winner)}_{k}"]) >= base + BAND
+    ]
+    lrs = [k for k in good if k in LR_TUNES]
+    lr = max(lrs, key=lambda k: score(split[f"{name(winner)}_{k}"])) if lrs else None
+    others = [k for k in good if k not in LR_TUNES]
+    sets = {k: tunes(winner)[k] for k in others}
+    out = {}
+    keys = ([lr] if lr else []) + others
+    if len(keys) > 1:
+        lr_sets = tunes(winner)[lr] if lr else []
+        out[f"{name(winner)}_{'_'.join(keys)}"] = lr_sets + [
+            x for k in others for x in sets[k]
+        ]
+    if lr == "lrdouble":
+        out[f"{name(winner)}_{'_'.join(['lrquad', *others])}"] = ["lr=0.02"] + [
+            x for k in others for x in sets[k]
+        ]
+    return out
+
+
+def attempted(run_name):
+    """A run the job has started, whether or not it finished: its results folder exists."""
+    return (RESULTS / f"{run_name}_s{SEED}").exists()
+
+
+def best_of(split, candidates, against):
+    """The candidate with the best fixed-split score, if it beats `against` by BAND."""
+    done = [r for r in candidates if r in split]
+    if not done:
+        return None
+    best = max(done, key=lambda r: score(split[r]))
+    return best if score(split[best]) >= score(split[against]) + BAND else None
+
+
+def after_round2(split, folds, winner):
+    """(run name, extra trainer settings) of the configuration in front after round 2."""
+    key = round2_best(split, winner)
+    if key and len(folds[f"{name(winner)}_{key}"]) == FOLDS:
+        tuned = f"{name(winner)}_{key}"
+        if cv_mean(folds, tuned) >= cv_mean(folds, name(winner)) + BAND:
+            return tuned, tunes(winner)[key]
+    return name(winner), []
+
+
 def cv_mean(folds, run_name):
     return statistics.mean(score(t) for t in folds[run_name].values())
 
@@ -199,7 +262,17 @@ def choose(split, folds):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "step", choices=("screen", "combine", "cv", "round2", "round2cv", "final")
+        "step",
+        choices=(
+            "screen",
+            "combine",
+            "cv",
+            "round2",
+            "round2cv",
+            "round3",
+            "round3cv",
+            "final",
+        ),
     )
     parser.add_argument("--stats", default="segmentation_stats.json")
     args = parser.parse_args()
@@ -233,26 +306,65 @@ def main():
                     print(
                         trainer_args(run_name, winner, *tunes(winner)[key], f"fold={k}")
                     )
+    elif args.step in ("round3", "round3cv"):
+        winner, _ = choose(split, folds)
+        candidates = round3(split, winner)
+        if args.step == "round3":
+            for run_name, sets in candidates.items():
+                if run_name not in split:
+                    print(trainer_args(run_name, winner, *sets))
+        else:
+            front, _ = after_round2(split, folds, winner)
+            best = best_of(split, candidates, front)
+            if best:
+                for k in range(FOLDS):
+                    if k not in folds[best]:
+                        print(
+                            trainer_args(best, winner, *candidates[best], f"fold={k}")
+                        )
     else:
         winner, record = choose(split, folds)
         key = round2_best(split, winner)
-        run_name, sets = name(winner), []
+        candidates = round3(split, winner)
+        waiting = [r for r in candidates if not attempted(r)]
+        for r in [f"{name(winner)}_{key}"] if key else []:
+            waiting += [
+                f"{r}_fold{k}" for k in range(FOLDS) if not attempted(f"{r}_fold{k}")
+            ]
+        front, sets = after_round2(split, folds, winner)
+        best = best_of(split, candidates, front)
+        if best:
+            waiting += [
+                f"{best}_fold{k}"
+                for k in range(FOLDS)
+                if not attempted(f"{best}_fold{k}")
+            ]
+        if waiting:
+            print(f"final waits for {waiting}", file=sys.stderr)
+            return
         record["round2"] = {
             f"{name(winner)}_{k}": round(score(split[f"{name(winner)}_{k}"]), 4)
             for k in tunes(winner)
             if f"{name(winner)}_{k}" in split
         }
         if key and len(folds[f"{name(winner)}_{key}"]) == FOLDS:
-            tuned = f"{name(winner)}_{key}"
             record["round2_cv_mean"] = {
-                run_name: round(cv_mean(folds, run_name), 4),
-                tuned: round(cv_mean(folds, tuned), 4),
+                n: round(cv_mean(folds, n), 4)
+                for n in (name(winner), f"{name(winner)}_{key}")
             }
-            if cv_mean(folds, tuned) >= cv_mean(folds, run_name) + BAND:
-                run_name, sets = tuned, tunes(winner)[key]
-        runs = list(folds[run_name].values())
+        record["round3"] = {
+            r: round(score(split[r]), 4) for r in candidates if r in split
+        }
+        if best and len(folds[best]) == FOLDS:
+            record["round3_cv_mean"] = {
+                front: round(cv_mean(folds, front), 4),
+                best: round(cv_mean(folds, best), 4),
+            }
+            if cv_mean(folds, best) >= cv_mean(folds, front) + BAND:
+                front, sets = best, candidates[best]
+        runs = list(folds[front].values())
         record.update(
-            winner=run_name,
+            winner=front,
             stop_epoch=int(
                 statistics.median(t["val_metrics"]["best_epoch"] for t in runs)
             ),
@@ -261,7 +373,7 @@ def main():
         (RESULTS / "final_choice.json").write_text(json.dumps(record, indent=2) + "\n")
         extra = [*sets, "final=true", f"stop_epoch={record['stop_epoch']}"]
         extra.append(f"threshold={record['threshold']}")
-        print(trainer_args(f"{run_name}_final", winner, *extra))
+        print(trainer_args(f"{front}_final", winner, *extra))
 
 
 if __name__ == "__main__":

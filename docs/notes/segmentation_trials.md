@@ -164,7 +164,14 @@ stretched over its box.
    +-50% for +-25%). The best gets the 5 folds if it beats the winner by 0.005 on the fixed
    split, and replaces it only if its 5-fold mean is higher by 0.005 too. Round 1 fixes the
    recipe; round 2 tunes it, using GPU time that would otherwise sit unused until 11 Oct.
-6. **Final model**: the winner trained on all 152 training boards (18% more data than with the
+6. **Round 3, the last**: every round-2 setting that beat the winner by 0.005 on the fixed split,
+   together (only the best learning rate), and, if doubling the learning rate was among them,
+   the same with it doubled again (0.02): learning rate kept improving with each doubling. The
+   better of the two gets the 5 folds if it beats the configuration in front by 0.005 there,
+   and replaces it only if its 5-fold mean is higher by 0.005 too. Every adoption needs that
+   gain twice, the second time on all 152 boards, and there is no round 4: picking among
+   many runs on the same boards would otherwise start to fit those boards by luck.
+7. **Final model**: the winner trained on all 152 training boards (18% more data than with the
    validation boards held out), stopping at the median of its folds' best epochs, with t* the
    mean of their thresholds (`--set final=true --set stop_epoch=... --set threshold=...`).
 
