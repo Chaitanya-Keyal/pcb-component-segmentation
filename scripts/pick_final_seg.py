@@ -244,8 +244,10 @@ def choose(split, folds):
         f"highest CV mean among every configuration with all {FOLDS} folds wins, fewer "
         f"changes preferred within {BAND}; round 2: "
         f"settings around the winner screened once, the best gets {FOLDS}-fold CV if "
-        f"it beats the winner by {BAND} and replaces it if its CV mean does too; the "
-        "final run stops at the folds' median best epoch, with their mean t*",
+        f"it beats the winner by {BAND} and replaces it if its CV mean does too; round 3, "
+        "the last: the round-2 settings that qualified, together, at the best learning "
+        "rate and, if doubling it qualified, doubled again, under the same two-step rule; "
+        "the final run stops at the folds' median best epoch, with their mean t*",
         "fixed_split": {name(cs): round(s, 4) for cs, s in screened(split).items()},
         "combined": name(combined(split)),
         "cv_mean": {name(cs): round(m, 4) for cs, m in mean.items()},

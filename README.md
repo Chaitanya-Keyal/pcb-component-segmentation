@@ -228,8 +228,8 @@ lr 5e-4, CV 0.406 and test 0.435, now 0.487 and 0.494), see docs/notes/evaluatio
 
 ## 6. Exercise 2, instance segmentation
 
-_TBD._ Per trial: AP50, mAP@[0.50:0.95], mask F1, class-wise AP and F1, PR behaviour and
-F1(t), loss terms, and parameter counts.
+Per trial: AP50, mAP@[0.50:0.95], mask F1, class-wise AP and F1, PR behaviour and F1(t), loss
+terms, and parameter counts.
 
 S_seg = 0.20 * AP50 + 0.50 * mAP@[.50:.95] + 0.30 * F1_mask
 
@@ -244,7 +244,8 @@ Graph-W has no ground-truth masks, so its annotations carry `has_true_mask: fals
 box rectangle. The default `box_only_supervision: both_mask_loss_gated` trains detection
 and classification on both sources but applies the mask loss only to Graph-F, so Graph-W
 teaches localisation without teaching the mask head that components are rectangles.
-`both_naive` and `graph_f_only` are kept as ablations.
+`both_naive` (rectangles as masks) and `graph_f_only` are the alternatives; the final model uses
+`both_naive`, which scored better, since Graph-W's validation and test parts are rectangles too.
 
 ### Training
 
@@ -272,7 +273,22 @@ jitter (`scripts/slurm/seg_colour.sh`), and the result is retrained on all 152 t
 at its folds' median best epoch and mean t*. The rule is `scripts/pick_final_seg.py`; one job
 runs it all: `sbatch scripts/slurm/seg_trials.sh`. Slurm jobs unpack the training tiles from
 `data/interim/tiles_train.tar` to the node's own disk first, because the shared filesystem reads
-small files slowly. Results: _TBD_.
+small files slowly.
+
+**Final model**: Graph-W rectangles as masks (`both_naive`), repeat-factor sampling (t = 0.1),
+scale jitter ±25% and a 36-epoch schedule, 45,784,235 trainable parameters (46,009,579 total),
+trained on all 152 training boards, stopped at epoch 28 (the median best epoch of its 5
+cross-validation folds), t* = 0.69 (their mean). 5-fold CV S_seg 0.308 ± 0.051; test S_seg
+0.225 (AP50 0.253, mAP 0.180, mask F1 0.280). Every trial, its result and the reasons are in
+`docs/experiments.md` (Exercise 2); reading the printed designators (OCR) was checked there and
+not built.
+
+```bash
+python -m src.segmentation.train --name maskrcnn_v2_naive_rfs_jitter_24ep_36ep_final --set box_only_supervision=both_naive --set repeat_threshold=0.1 --set scale_jitter=0.25 --set epochs=36 --set final=true --set stop_epoch=28 --set threshold=0.69
+```
+
+Its weights will be `checkpoints/best_segment.ckpt`, that run's `best.pt` renamed (about 180 MB,
+so it ships in the submission zip rather than the repository).
 
 ### Stitching
 

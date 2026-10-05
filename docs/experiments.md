@@ -375,6 +375,37 @@ The final Model 1 is reproduced by:
 
 ## Exercise 2, segmentation
 
+### At a glance: everything tried for Model 2
+
+Validation S_seg with macro mask F1 over the classes present. "Fixed split" is the 28-board
+validation split, one run (seed 1337); "CV" is the 5-fold board cross-validation (Model 1's
+folds). Gains are against the configuration in front at the time. The numbered sections below
+have the details.
+
+| Idea | What it changes | Result | Verdict | Section |
+|---|---|---|---|---|
+| Baseline | Mask R-CNN v2 (COCO weights), mask loss skipped for Graph-W's box-only parts, 12 epochs | 0.283 | | 1 |
+| Score cutoff 0.001 | keep detections down to 0.001 instead of 0.05 | -0.013 (stitching joins the extra pieces into real parts) | 0.05 kept | 2 |
+| Graph-W left out | train on Graph-F only | 0.209 (-0.074) | rejected | 3 |
+| **Graph-W boxes as masks** | box-only parts' rectangles used as their masks | 0.295 (+0.013) | **kept** | 3 |
+| **Rare-class sampling** | repeat-factor sampling, t = 0.1 | 0.293 (+0.011) | **kept** | 3 |
+| Class-weighted loss | box-head loss scaled by n^-0.5 (Model 1's winner) | 0.290 (+0.007) | not used: below sampling, same group | 3 |
+| **Scale jitter ±25%** | training tiles resized 0.75 to 1.25x | +0.004 alone; +0.006 on CV inside the combination | **kept** (by CV) | 3 |
+| 24 epochs | double the schedule | 0.297 (+0.014) | kept, then 36 | 3 |
+| Learning rate x0.5 / x2 | 0.0025 / 0.01 | 0.306 (-0.016) / 0.334 (+0.012) | x2 to round 3 | 4 |
+| Sampling t = 0.2 | rare-class boost up to about 8.5x instead of 6x | 0.327 (+0.006) | to round 3 | 4 |
+| Jitter ±50% | 0.5 to 1.5x | 0.321 (0.000) | rejected | 4 |
+| **36 epochs** | triple the baseline schedule | 0.341 (+0.020); CV **0.308** against 0.290 | **kept: final** | 4 |
+| Round-2 gains together | 36 epochs + t = 0.2 at lr 0.01, or at 0.02 | 0.336 / 0.334, below 0.341 | rejected | 5 |
+| Brightness and contrast jitter | ±20% per tile, as Model 1 uses | 0.325, below 0.341 | rejected | 6 |
+| OCR of printed designators | read R12, C4 beside each part to name it | right letters for 14% of IC, 0% of F, 12% of T parts | not built | 8 |
+
+Final model (7): Graph-W boxes as masks + rare-class sampling + scale jitter ±25% + 36 epochs,
+45.8M trainable parameters. 5-fold CV S_seg **0.308 ± 0.051** (baseline configuration, fixed
+split: 0.283). Test, scored once: S_seg 0.225 (baseline 0.182).
+
+Considered but not run, with the reasons, are at the end of docs/notes/segmentation_trials.md.
+
 ### 1. Mask R-CNN v2 baseline (HPC job 372193)
 
 Default settings: gated mask loss for Graph-W, 12 epochs, tiles at 1024 px, 45.8M trainable
@@ -395,7 +426,9 @@ classes present and S_seg briefly used micro mask F1 (every instance pooled); th
 re-run as the first trial under it, and this run's row is kept in
 `results/segmentation/maskrcnn_v2_s1337_f1macro/`. On 4 Oct the instructor's answer pointed to
 macro mask F1, which S_seg uses from then on; the runs trained under micro (which picked their
-best epochs) are re-scored with t* picked again on validation under macro.
+best epochs) are re-scored with t* picked again on validation under macro. The re-run baseline
+(row `maskrcnn_v2`, best epoch 12) scores validation S_seg 0.283 and test 0.182 under macro; it is
+the baseline the trials compare against.
 
 ### 2. The trials and their selection rule
 
@@ -427,4 +460,128 @@ Checked first, on the baseline checkpoint and the validation boards only:
   pairs (IC as U, FB as C, F as R, D/CR, T as U, L as R); TP, P, JP, J and RA are mostly not
   found. Model 1 names these classes no better, so re-labelling with it was not pursued.
 
-Results: pending.
+### 3. Round 1: six changes, then cross-validation (`seg_trials.sh`, 3 to 5 Oct)
+
+Fixed split, one run each:
+
+| run | S_seg | gain | AP50 | mAP | mask F1 |
+|---|---|---|---|---|---|
+| baseline | 0.283 | | 0.328 | 0.225 | 0.349 |
+| Graph-W left out | 0.209 | -0.074 | 0.234 | 0.155 | 0.281 |
+| Graph-W boxes as masks | 0.295 | +0.013 | 0.328 | 0.247 | 0.354 |
+| rare-class sampling | 0.293 | +0.011 | 0.339 | 0.229 | 0.370 |
+| class-weighted loss | 0.290 | +0.007 | 0.335 | 0.229 | 0.362 |
+| scale jitter ±25% | 0.287 | +0.004 | 0.331 | 0.229 | 0.353 |
+| 24 epochs | 0.297 | +0.014 | 0.335 | 0.236 | 0.372 |
+
+Leaving Graph-W out costs the most: its box-only parts still teach finding and naming. Using its
+rectangles as masks beats skipping their mask loss, mostly through mAP (0.247 against 0.225):
+Graph-W's validation and test parts are rectangles too, so learning rectangles for that style
+matches how they are scored. Sampling and the weighted loss both help the rare classes (mask F1
+up); sampling more. The combination of those clearing 0.005 is Graph-W boxes as masks + sampling
++ 24 epochs: 0.312.
+
+While S_seg used micro mask F1 (3 to 4 Oct), jitter cleared the bar, so the combination then
+included it, and its 5 folds and 3 of Graph-W-boxes-as-masks' were trained. Under macro the top
+two are the combination without jitter and 24 epochs. Every configuration with all 5 folds
+competes, so no trained run goes unused:
+
+| configuration | fold 0 | fold 1 | fold 2 | fold 3 | fold 4 | 5-fold mean |
+|---|---|---|---|---|---|---|
+| 24 epochs | 0.234 | 0.311 | 0.239 | 0.258 | 0.246 | 0.257 ± 0.031 |
+| boxes as masks + sampling + 24 epochs | 0.309 | 0.360 | 0.232 | 0.261 | 0.259 | 0.284 ± 0.051 |
+| **boxes as masks + sampling + jitter + 24 epochs** | 0.326 | 0.340 | 0.246 | 0.263 | 0.275 | **0.290 ± 0.041** |
+
+With jitter is 0.006 ahead, outside the 0.005 band, so it wins with its extra change (ahead on 4
+folds of 5). Graph-W boxes as masks alone has 3 folds (0.312, 0.316, 0.237) and does not compete.
+
+### 4. Round 2: settings around the winner (`seg_trials.sh`, 4 to 5 Oct)
+
+Fixed split, against the winner's 0.321:
+
+| setting | S_seg | gain |
+|---|---|---|
+| learning rate 0.0025 (half) | 0.306 | -0.016 |
+| learning rate 0.01 (double) | 0.334 | +0.012 |
+| sampling t = 0.2 | 0.327 | +0.006 |
+| jitter ±50% | 0.321 | 0.000 |
+| **36 epochs** | **0.341** | **+0.020** |
+
+36 epochs is the best, 0.005 ahead, so it gets the 5 folds:
+
+| configuration | fold 0 | fold 1 | fold 2 | fold 3 | fold 4 | 5-fold mean |
+|---|---|---|---|---|---|---|
+| winner (24 epochs) | 0.326 | 0.340 | 0.246 | 0.263 | 0.275 | 0.290 ± 0.041 |
+| **36 epochs** | 0.359 | 0.366 | 0.256 | 0.284 | 0.274 | **0.308 ± 0.051** |
+
++0.018, ahead on 4 folds and level on the fifth: adopted. Jitter ±50% took 3x as long per run
+(each batch is padded to its largest tile) for no gain.
+
+### 5. Round 3, the last: round 2's gains together (HPC job 379660)
+
+The round-2 settings that beat the winner by 0.005 were learning rate 0.01, sampling t = 0.2 and
+36 epochs. Together at 0.01: 0.336; since doubling the learning rate had helped, also at 0.02:
+0.334. Both are below 36 epochs alone (0.341), let alone its 0.346 bar, so neither gets folds.
+The gains overlap rather than add: measured at 24 epochs, the higher learning rate and stronger
+sampling bring nothing once training runs 36.
+
+### 6. Brightness and contrast jitter (`seg_colour.sh`, HPC job 380986, 1 h 26 min)
+
+The configuration in front plus ±20% brightness and contrast per training tile, as Model 1 uses,
+since Graph-F's colour-processed photos are the weak half. Fixed split 0.325 against 0.341, so no
+folds; not adopted.
+
+### 7. The final model (HPC job 379660)
+
+Graph-W boxes as masks + rare-class sampling (t = 0.1) + scale jitter ±25% + 36-epoch schedule,
+lr 0.005, trained on all 152 training boards (4,733 tiles), stopped at epoch 28 (median of the
+folds' best epochs 22, 28, 28, 32, 24), t* = 0.69 (mean of 0.88, 0.80, 0.56, 0.57, 0.63).
+46,009,579 parameters, 45,784,235 trainable. Training took 1 h 0 min.
+
+Validation, the configuration's 5 folds:
+
+| | S_seg | AP50 | mAP | mask F1 |
+|---|---|---|---|---|
+| 5-fold mean | 0.308 ± 0.051 | 0.342 ± 0.064 | 0.257 ± 0.051 | 0.370 ± 0.046 |
+
+Test, scored once:
+
+| | S_seg | AP50 | mAP | mask F1 (P / R) |
+|---|---|---|---|---|
+| **final model** | **0.225** | 0.253 | 0.180 | 0.280 (0.278 / 0.338) |
+| final, Graph-W / Graph-F boards | 0.325 / 0.197 | 0.367 / 0.239 | 0.254 / 0.172 | 0.417 / 0.211 |
+| baseline (1, re-run) | 0.182 | 0.212 | 0.127 | 0.252 (0.285 / 0.256) |
+
+Test mask F1 at stricter IoU cutoffs: 0.280 at 0.50, 0.275 at 0.60, 0.262 at 0.70, 0.021 at 0.95
+(baseline 0.252, 0.229, 0.204, 0.006). Pooled over every instance (micro), test mask F1 is 0.582.
+
+Validation S of the 36-epoch runs rises until epoch 20 to 28 and is flat after (fixed split:
+0.341 at 20, between 0.321 and 0.337 from 22 to 36), so the schedule is long enough. Reproduced by:
+
+    python -m src.segmentation.train --name maskrcnn_v2_naive_rfs_jitter_24ep_36ep_final --set box_only_supervision=both_naive --set repeat_threshold=0.1 --set scale_jitter=0.25 --set epochs=36 --set final=true --set stop_epoch=28 --set threshold=0.69
+
+The trials were 41 training runs, 40.9 hours of training and evaluation on half a GPU each.
+
+### 8. Reading the printed designators (OCR), checked and not built (HPC job 381270, 13 min)
+
+The instructor allowed an optional, lightweight OCR step. `scripts/check_ocr.py` ran docTR
+(db_mobilenet_v3_large to find text, crnn_mobilenet_v3_small to read it; 6,261,713 parameters)
+over every validation board in 4 rotations, kept words shaped like designators (letters, then
+digits), and matched each true part to the nearest one within 1.5x its larger side. No training;
+test not read.
+
+| class (what the model mostly calls it) | designator found near it | its letters give the right class |
+|---|---|---|
+| IC (U) | 93% | 14% |
+| F (R) | 80% | 0% |
+| T (U) | 89% | 12% |
+| FB (C) | 43% | 60% |
+| D / CR (each other) | 73% / 89% | 57% / 38% |
+| L (R) | 46% | 51% |
+| all 5,815 parts | 39% | 53% |
+
+Not built. For the pairs the model confuses most (IC/U, F/R, T/U), the printed letters rarely
+give the dataset's class: they follow each board maker's convention. Only FB, D and CR could
+gain, and trusting OCR for just those three, picked on these same 28 boards, would be tuning on
+them. A rough upper estimate of the gain, +0.005 to +0.01, is at the edge of the 0.005 noise
+band, for 6.3M more parameters and a second model at inference. Results: `results/segmentation/ocr_check.json`.

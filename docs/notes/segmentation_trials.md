@@ -2,17 +2,23 @@
 
 ## In short
 
-The baseline (validation S_seg 0.276) misses rare classes, and it was still improving when
-training ended. Six changes are tried, each on its own: the two other ways to use Graph-W, two
+The baseline (validation S_seg 0.283) misses rare classes, and it was still improving when
+training ended. Six changes were tried, each on its own: the two other ways to use Graph-W, two
 fixes for rare classes, training at varied scales, and twice the epochs. The ones that beat the
-baseline are then combined. The two best candidates get 5-fold cross-validation, a second round
-tunes the winner (learning rate, and a stronger version of its changes), the result is
-retrained on every training board, all by one rule (`scripts/pick_final_seg.py`). Choices come from what Model 1 taught us and from the detection
-literature; test is only reported.
+baseline were combined, the two best candidates got 5-fold cross-validation, and two more rounds
+tuned the winner (learning rate, stronger versions of its changes), all by one rule fixed
+beforehand (`scripts/pick_final_seg.py`).
+
+**Final model**: Graph-W's boxes used as masks + rare-class sampling + scale jitter ±25% + a
+36-epoch schedule, retrained on every training board. 5-fold CV S_seg **0.308**; on the fixed
+split 0.341 against the baseline's 0.283. Reading the printed designators (OCR) was checked and
+not built. Choices come from what Model 1 taught us and from the detection literature; test is
+only reported.
 
 ## What the baseline says
 
-Validation S_seg 0.276 (test 0.171). Two things stand out:
+Validation S_seg 0.276 (test 0.171) for the first run, under the first scoring; the re-run the
+trials compare against scores 0.283 under the final scoring. Two things stand out:
 
 - **Rare classes score near zero.** Macro averaging gives every class the same weight, so RA, TP,
   FB, CR, M, F and the like pull the score down as much as R and C push it up.
@@ -197,6 +203,62 @@ slowly (about 0.15 s each), and training reads thousands of 400 KB tiles: one ch
 tiles a second when training needs about 30. So the tiles are packed once into
 `data/interim/tiles_train.tar` (2 GB), and every job unpacks it to the compute node's own disk
 in under a minute and trains from there (`scripts/slurm/stage_tiles.sh`).
+
+## What the trials found
+
+Every table is in docs/experiments.md (Exercise 2, 3 to 7). What they say:
+
+- **Graph-W's boxes are worth using, as rectangles.** Leaving Graph-W out costs 0.074. Using its
+  rectangles as masks beats skipping their mask loss (+0.013, mostly in mAP): Graph-W's
+  validation and test parts are rectangles too, so learning rectangles for that style matches
+  how they are scored.
+- **Rare classes: sampling beat weighting the loss** (+0.011 against +0.007), the reverse of
+  Model 1. The detection-specific reason above fits: a rare part also has to be found, and the
+  proposal network only learns that from tiles that contain it.
+- **Longer training was the biggest single lever**: 12 to 24 epochs +0.014, 24 to 36 another
+  +0.020 on the fixed split (+0.018 on CV). The 36-epoch curves flatten by epoch 20 to 28, so
+  more would not help.
+- **Learning rate**: half was worse (-0.016), double better at 24 epochs (+0.012), but neither
+  doubling nor doubling twice added anything on top of 36 epochs. A likely reading: at 24 epochs a
+  larger step mostly gets further in the time available, which the longer schedule already does.
+  The same check then helped Model 1 (classification_trials.md, "Learning rate, checked last").
+- **Scale jitter** was small alone (+0.004) but +0.006 on CV inside the combination; ±50% was
+  no better and took 3x as long. Brightness and contrast jitter did not help (-0.016).
+
+Final model, 5-fold CV: S_seg 0.308 ± 0.051, AP50 0.342, mAP 0.257, mask F1 0.370. On test,
+scored once: 0.225 (the baseline 0.182); Graph-W boards 0.325, Graph-F 0.197. Mask F1 holds up as
+the IoU cutoff tightens to 0.7 (0.280 at 0.5, 0.262 at 0.7) and collapses at 0.95 (0.021): every
+mask is predicted on a 28 x 28 grid and stretched over its box, so pixel-exact outlines of large
+parts are out of reach.
+
+## Reading the printed designators (OCR): checked, not built
+
+Most parts have their reference designator printed beside them (R144, C26, FB4), and its letters
+largely follow the class. Since most of the lost score is naming look-alikes (above), reading
+those letters could fix names the image alone gets wrong. The instructor allowed it as an
+optional, lightweight post-processor.
+
+**How OCR works here.** docTR, a pretrained OCR library, runs two small models. The first
+(db_mobilenet_v3_large, "differentiable binarization") predicts, for every pixel, how likely it
+is to be text, and turns the likely regions into word boxes. The second (crnn_mobilenet_v3_small)
+reads each word box: a CNN turns the crop into a sequence of feature columns, a recurrent layer
+reads them left to right, and each column votes for a character (CTC decoding merges repeats and
+blanks). Together 6.3M parameters. Board text is often printed sideways, so each tile is read in
+all four right-angle turns.
+
+**The check** (`scripts/check_ocr.py`, validation boards only, no training): keep words shaped
+like designators (1 to 3 letters, then digits), give each true part the nearest one within 1.5x
+its larger side, and count how often there is one and how often its letters give the right class.
+
+- A designator is found near 39% of parts (93% of ICs, but 30% of resistors: small parts on
+  dense boards often have no legible label close by).
+- Where one is found, its letters give the right class 53% of the time.
+- For the pairs the model confuses most, the letters rarely help: IC 14% (chips are usually
+  printed U), F 0%, T 12%. Only FB (60%), D (57%) and CR (38%) look usable.
+
+Not built. Trusting OCR for just FB, D and CR, three classes picked on these same 28 boards, would
+be tuning on them, and a rough upper estimate of the gain (+0.005 to +0.01) is at the edge of the
+0.005 noise band, for 6.3M more parameters and a second model at inference.
 
 ## Considered but not run
 

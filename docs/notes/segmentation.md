@@ -12,17 +12,23 @@ validation boards.
    background). Backbone, feature pyramid and proposal network keep their COCO weights.
 3. **Train almost everything**: 45.8M of 46.0M parameters (torchvision keeps the first, very
    generic backbone layers frozen). SGD with momentum 0.9 at lr 0.005, weight decay 1e-4, 300
-   warmup steps then cosine decay over 12 epochs, 4 tiles per step, bfloat16.
-4. **Inputs**: 1024 px tiles at full resolution, with random flips and right-angle turns.
+   warmup steps then cosine decay over 12 epochs (36 for the final model), 4 tiles per step,
+   bfloat16.
+4. **Inputs**: 1024 px tiles at full resolution, with random flips and right-angle turns (the
+   final model adds scale jitter ±25%, and draws tiles with rare classes more often).
 5. **Loss**: the sum of Mask R-CNN's five losses; the mask loss skips Graph-W's box-only parts,
-   so they teach where and what, but not shape.
+   so they teach where and what, but not shape (the final model uses their rectangles as masks
+   instead, which scored better).
 6. **Keep the best**: every 2 epochs the validation boards are predicted whole (tiled, predicted,
    stitched) and scored; the best epoch is kept and t* is chosen there.
 7. **Choose the final model**: six changes are tried one at a time, the useful ones together,
-   the best two get 5-fold cross-validation, a second round tunes the winner, and it is
+   the best two get 5-fold cross-validation, two more rounds tune the winner, and it is
    retrained on every training board (segmentation_trials.md).
 
-**Final model**: chosen by the trials in segmentation_trials.md (running).
+**Final model**: Graph-W's boxes used as masks + rare-class sampling + scale jitter ±25% + a
+36-epoch schedule, retrained on all 152 training boards and stopped at epoch 28, t* 0.69; 45.8M
+trainable parameters. 5-fold CV S_seg 0.308; on the fixed split 0.341 against the baseline's
+0.283 (segmentation_trials.md, "What the trials found").
 
 The rest of this file explains each training step, and what the inference script must rebuild.
 What is tried on the way, and how the final model is chosen: segmentation_trials.md. How tile
@@ -188,7 +194,6 @@ Everything it needs is in `best_segment.ckpt` and the code paths named here.
    COCO RLE JSON (`stitch.to_rle`); `metrics.json` with AP50, mAP, mask F1, S_seg, overall, by
    IoU and per class; `--device` falling back to CPU. With no annotation file it still writes
    predictions and images, and skips the scores.
-8. **OCR (only if adopted)**: an optional, off-by-default post-processing flag; a board with no
-   readable text gets exactly the plain model's output. Its parameters are reported.
-9. **Check**: on the official test split it must reproduce the final model's logged test numbers up
-   to float noise (training ran the model in bfloat16).
+8. **Check**: on the official test split it must reproduce the final model's logged test numbers
+   (S_seg 0.225, averaged over the 22 classes present in test) up to float noise (training ran
+   the model in bfloat16).
