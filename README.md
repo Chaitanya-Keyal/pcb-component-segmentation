@@ -223,7 +223,7 @@ Scored by `src/common/metrics.py`. A crop gets its top class when that class's p
 reaches t, and no prediction otherwise. Macro averages run over the classes present in the
 evaluated ground truth, as the instructor confirmed (CRA, V and QA have no test instances), or
 over a chosen list of classes. Under this rule the final model scores CV S_cls 0.495 and test
-S_cls 0.489. Numbers logged before 3 Oct averaged over all 25 classes (for the configuration at
+S_cls 0.489. Numbers logged before the instructor's answer averaged over all 25 classes (for the configuration at
 lr 5e-4, CV 0.406 and test 0.435, now 0.487 and 0.494), see docs/notes/evaluation.md.
 
 ## 6. Exercise 2, instance segmentation

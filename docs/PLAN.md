@@ -173,7 +173,7 @@ Every candidate is trained; this rule picks the one that goes to test.
 | Graph-W is box-only (confirmed) | Exercise 2 cannot take mask supervision from it | box_only_supervision in config.yml; annotations carry has_true_mask |
 | Graph-F masks are semantic, not instance | touching same-class components merge into one blob, which caps Exercise 2 | per-color connected components, validated against GraphPCB's counts; still needs visual checking |
 | Six classes exist only in Graph-F, and T has one instance, in test | macro-F1 averages over 25 classes, so the tail decides the score | Graph-F is mandatory for both exercises; tail-aware loss and sampling from the first trial |
-| CRA, V and QA have no test instances | caps macro-F1 at 22/25 for everyone before any modelling | the instructor's answer (3 Oct): averages run over the classes present, or a chosen list |
+| CRA, V and QA have no test instances | caps macro-F1 at 22/25 for everyone before any modelling | the instructor's answer: averages run over the classes present, or a chosen list |
 | No local GPU, one shared HPC job slot | all training is remote and queues | HPC for long runs (12 h cap per job, so runs checkpoint and resume); Kaggle (T4 x2, 30 h/week) for parallel experiments |
 | Extreme class imbalance | macro-F1 is dominated by the tail | class-balanced focal loss, sqrt inverse frequency sampling, per-class reporting from the first trial |
 | Tile-border double counting | quietly destroys AP | visually verify the stitcher on a full board before trusting metrics |

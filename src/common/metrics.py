@@ -1,7 +1,7 @@
 """Scoring for both exercises, following the assignment's definitions.
 
 Macro averages are taken over the classes present in the evaluated ground truth, or over
-a chosen list of classes (`classes`): the instructor confirmed on 3 Oct that classes absent
+a chosen list of classes (`classes`): the instructor confirmed that classes absent
 from the evaluated split are left out, and that the scoring must support choosing them.
 Micro averages pool every prediction, so a prediction of an absent class still counts as
 wrong.
