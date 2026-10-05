@@ -17,7 +17,6 @@ data/interim/
 
 # Only the two checkpoints the assignment names are tracked.
 checkpoints/*
-!checkpoints/.gitkeep
 !checkpoints/best_classification.ckpt
 !checkpoints/best_segment.ckpt
 *.pt
