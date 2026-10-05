@@ -66,7 +66,7 @@ hand.
 ## Choices the assignment leaves open, and the instructor's answers
 
 The PDF defines S_cls (macro P, R, F1) but leaves the details below open. We asked the
-instructor on 3 Oct; the answers (same day) and what we do:
+instructor; their answers and what we do:
 
 | Question | Answer | What we do |
 |---|---|---|

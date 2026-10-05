@@ -1,4 +1,4 @@
-"""Re-average every Exercise 1 row over the classes present, the instructor's rule (3 Oct).
+"""Re-average every Exercise 1 row over the classes present, the instructor's rule.
 
     python -m scripts.rescore_cls
 
