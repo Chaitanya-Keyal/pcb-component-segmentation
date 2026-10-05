@@ -390,21 +390,44 @@ have the details.
 | **Graph-W boxes as masks** | box-only parts' rectangles used as their masks | 0.295 (+0.013) | **kept** | 3 |
 | **Rare-class sampling** | repeat-factor sampling, t = 0.1 | 0.293 (+0.011) | **kept** | 3 |
 | Class-weighted loss | box-head loss scaled by n^-0.5 (Model 1's winner) | 0.290 (+0.007) | not used: below sampling, same group | 3 |
-| **Scale jitter ±25%** | training tiles resized 0.75 to 1.25x | +0.004 alone; +0.006 on CV inside the combination | **kept** (by CV) | 3 |
+| **Scale jitter +-25%** | training tiles resized 0.75 to 1.25x | +0.004 alone; +0.006 on CV inside the combination | **kept** (by CV) | 3 |
 | 24 epochs | double the schedule | 0.297 (+0.014) | kept, then 36 | 3 |
 | Learning rate x0.5 / x2 | 0.0025 / 0.01 | 0.306 (-0.016) / 0.334 (+0.012) | x2 to round 3 | 4 |
 | Sampling t = 0.2 | rare-class boost up to about 8.5x instead of 6x | 0.327 (+0.006) | to round 3 | 4 |
-| Jitter ±50% | 0.5 to 1.5x | 0.321 (0.000) | rejected | 4 |
+| Jitter +-50% | 0.5 to 1.5x | 0.321 (0.000) | rejected | 4 |
 | **36 epochs** | triple the baseline schedule | 0.341 (+0.020); CV **0.308** against 0.290 | **kept: final** | 4 |
 | Round-2 gains together | 36 epochs + t = 0.2 at lr 0.01, or at 0.02 | 0.336 / 0.334, below 0.341 | rejected | 5 |
-| Brightness and contrast jitter | ±20% per tile, as Model 1 uses | 0.325, below 0.341 | rejected | 6 |
+| Brightness and contrast jitter | +-20% per tile, as Model 1 uses | 0.325, below 0.341 | rejected | 6 |
 | OCR of printed designators | read R12, C4 beside each part to name it | right letters for 14% of IC, 0% of F, 12% of T parts | not built | 8 |
 
-Final model (7): Graph-W boxes as masks + rare-class sampling + scale jitter ±25% + 36 epochs,
-45.8M trainable parameters. 5-fold CV S_seg **0.308 ± 0.051** (baseline configuration, fixed
+Final model (7): Graph-W boxes as masks + rare-class sampling + scale jitter +-25% + 36 epochs,
+45.8M trainable parameters. 5-fold CV S_seg **0.308 +- 0.051** (baseline configuration, fixed
 split: 0.283). Test, scored once: S_seg 0.225 (baseline 0.182).
 
-Considered but not run, with the reasons, are at the end of docs/notes/segmentation_trials.md.
+Considered but not run, with the reason:
+
+- **Upscaling tiles 2x**: the small classes (R and C) are already the best; the weak ones are 48
+  to 150 px, and 2x resolution costs 4x compute.
+- **Higher-resolution masks** (a bigger mask head, PointRend): mAP/AP50 is 0.69, above Mask
+  R-CNN's about 0.62 on COCO, so outlines are not the weak point; PointRend gains about 1 AP on
+  COCO for a lot of code.
+- **Copy-paste augmentation** (pasting parts onto other tiles): sizeable gains on LVIS, but from
+  runs hundreds of epochs long, and a lot of code; Graph-W parts have no masks to paste.
+- **Seesaw or equalization losses**: more elaborate cousins of the class-weighted loss, with
+  smaller measured gains than sampling.
+- **Anchor shapes** for long parts (connectors): the default boxes already cover 48 to 500 px.
+- **Test-time flips**: likely about +0.005, and the standalone script would have to merge the
+  flipped predictions.
+- **YOLO26-seg**, a second model family: smaller (23.6M or 10.4M parameters, so 1 to 3% more from
+  the efficiency term), but its expected change in S is small and uncertain (the lost score is
+  naming look-alikes, which a different detector does not target), for about a day of work, 8 to
+  33 GPU hours and a new inference dependency.
+
+### Run by run
+
+Defaults unless a run says otherwise: Mask R-CNN v2 with COCO weights, mask loss skipped for
+Graph-W's box-only parts, 1024 px tiles with 256 px overlap, SGD at lr 0.005, 12 epochs, 4 tiles
+per step, score cutoff 0.05, validation every 2 epochs, seed 1337.
 
 ### 1. Mask R-CNN v2 baseline (HPC job 372193)
 
@@ -447,10 +470,6 @@ the configuration in front (`scripts/slurm/seg_colour.sh`), under the same rule.
 `scripts/pick_final_seg.py`; reasons:
 docs/notes/segmentation_trials.md. One job: `sbatch scripts/slurm/seg_trials.sh`.
 
-Dropped before running: upscaling (the small classes, R and C, are already the best; the weak
-ones are 48-150 px) and higher-resolution masks (mAP/AP50 is 0.69, above Mask R-CNN's
-about 0.62 on COCO).
-
 Checked first, on the baseline checkpoint and the validation boards only:
 
 - Score cutoff 0.05 vs 0.001: val S 0.2756 vs 0.2625; the extra low-scoring pieces spoil
@@ -471,7 +490,7 @@ Fixed split, one run each:
 | Graph-W boxes as masks | 0.295 | +0.013 | 0.328 | 0.247 | 0.354 |
 | rare-class sampling | 0.293 | +0.011 | 0.339 | 0.229 | 0.370 |
 | class-weighted loss | 0.290 | +0.007 | 0.335 | 0.229 | 0.362 |
-| scale jitter ±25% | 0.287 | +0.004 | 0.331 | 0.229 | 0.353 |
+| scale jitter +-25% | 0.287 | +0.004 | 0.331 | 0.229 | 0.353 |
 | 24 epochs | 0.297 | +0.014 | 0.335 | 0.236 | 0.372 |
 
 Leaving Graph-W out costs the most: its box-only parts still teach finding and naming. Using its
@@ -488,9 +507,9 @@ competes, so no trained run goes unused:
 
 | configuration | fold 0 | fold 1 | fold 2 | fold 3 | fold 4 | 5-fold mean |
 |---|---|---|---|---|---|---|
-| 24 epochs | 0.234 | 0.311 | 0.239 | 0.258 | 0.246 | 0.257 ± 0.031 |
-| boxes as masks + sampling + 24 epochs | 0.309 | 0.360 | 0.232 | 0.261 | 0.259 | 0.284 ± 0.051 |
-| **boxes as masks + sampling + jitter + 24 epochs** | 0.326 | 0.340 | 0.246 | 0.263 | 0.275 | **0.290 ± 0.041** |
+| 24 epochs | 0.234 | 0.311 | 0.239 | 0.258 | 0.246 | 0.257 +- 0.031 |
+| boxes as masks + sampling + 24 epochs | 0.309 | 0.360 | 0.232 | 0.261 | 0.259 | 0.284 +- 0.051 |
+| **boxes as masks + sampling + jitter + 24 epochs** | 0.326 | 0.340 | 0.246 | 0.263 | 0.275 | **0.290 +- 0.041** |
 
 With jitter is 0.006 ahead, outside the 0.005 band, so it wins with its extra change (ahead on 4
 folds of 5). Graph-W boxes as masks alone has 3 folds (0.312, 0.316, 0.237) and does not compete.
@@ -504,17 +523,17 @@ Fixed split, against the winner's 0.321:
 | learning rate 0.0025 (half) | 0.306 | -0.016 |
 | learning rate 0.01 (double) | 0.334 | +0.012 |
 | sampling t = 0.2 | 0.327 | +0.006 |
-| jitter ±50% | 0.321 | 0.000 |
+| jitter +-50% | 0.321 | 0.000 |
 | **36 epochs** | **0.341** | **+0.020** |
 
 36 epochs is the best, 0.005 ahead, so it gets the 5 folds:
 
 | configuration | fold 0 | fold 1 | fold 2 | fold 3 | fold 4 | 5-fold mean |
 |---|---|---|---|---|---|---|
-| winner (24 epochs) | 0.326 | 0.340 | 0.246 | 0.263 | 0.275 | 0.290 ± 0.041 |
-| **36 epochs** | 0.359 | 0.366 | 0.256 | 0.284 | 0.274 | **0.308 ± 0.051** |
+| winner (24 epochs) | 0.326 | 0.340 | 0.246 | 0.263 | 0.275 | 0.290 +- 0.041 |
+| **36 epochs** | 0.359 | 0.366 | 0.256 | 0.284 | 0.274 | **0.308 +- 0.051** |
 
-+0.018, ahead on 4 folds and level on the fifth: adopted. Jitter ±50% took 3x as long per run
++0.018, ahead on 4 folds and level on the fifth: adopted. Jitter +-50% took 3x as long per run
 (each batch is padded to its largest tile) for no gain.
 
 ### 5. Round 3, the last: round 2's gains together (HPC job 379660)
@@ -527,13 +546,13 @@ sampling bring nothing once training runs 36.
 
 ### 6. Brightness and contrast jitter (`seg_colour.sh`, HPC job 380986, 1 h 26 min)
 
-The configuration in front plus ±20% brightness and contrast per training tile, as Model 1 uses,
+The configuration in front plus +-20% brightness and contrast per training tile, as Model 1 uses,
 since Graph-F's colour-processed photos are the weak half. Fixed split 0.325 against 0.341, so no
 folds; not adopted.
 
 ### 7. The final model (HPC job 379660)
 
-Graph-W boxes as masks + rare-class sampling (t = 0.1) + scale jitter ±25% + 36-epoch schedule,
+Graph-W boxes as masks + rare-class sampling (t = 0.1) + scale jitter +-25% + 36-epoch schedule,
 lr 0.005, trained on all 152 training boards (4,733 tiles), stopped at epoch 28 (median of the
 folds' best epochs 22, 28, 28, 32, 24), t* = 0.69 (mean of 0.88, 0.80, 0.56, 0.57, 0.63).
 46,009,579 parameters, 45,784,235 trainable. Training took 1 h 0 min.
@@ -542,7 +561,7 @@ Validation, the configuration's 5 folds:
 
 | | S_seg | AP50 | mAP | mask F1 |
 |---|---|---|---|---|
-| 5-fold mean | 0.308 ± 0.051 | 0.342 ± 0.064 | 0.257 ± 0.051 | 0.370 ± 0.046 |
+| 5-fold mean | 0.308 +- 0.051 | 0.342 +- 0.064 | 0.257 +- 0.051 | 0.370 +- 0.046 |
 
 Test, scored once:
 

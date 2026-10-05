@@ -9,11 +9,14 @@ baseline were combined, the two best candidates got 5-fold cross-validation, and
 tuned the winner (learning rate, stronger versions of its changes), all by one rule fixed
 beforehand (`scripts/pick_final_seg.py`).
 
-**Final model**: Graph-W's boxes used as masks + rare-class sampling + scale jitter ±25% + a
+**Final model**: Graph-W's boxes used as masks + rare-class sampling + scale jitter +-25% + a
 36-epoch schedule, retrained on every training board. 5-fold CV S_seg **0.308**; on the fixed
 split 0.341 against the baseline's 0.283. Reading the printed designators (OCR) was checked and
 not built. Choices come from what Model 1 taught us and from the detection literature; test is
 only reported.
+
+The one-table summary of every idea, with its result and verdict, and the ideas considered but not
+run, are at the top of Exercise 2 in docs/experiments.md. This file explains each one.
 
 ## What the baseline says
 
@@ -178,7 +181,7 @@ stretched over its box.
    gain twice, the second time on all 152 boards, and there is no round 4: picking among
    many runs on the same boards would otherwise start to fit those boards by luck.
 7. **One more candidate after round 3**: the configuration in front plus brightness and contrast
-   jitter (±20% per tile, as Model 1 uses), since Graph-F's colour-processed photos are its
+   jitter (+-20% per tile, as Model 1 uses), since Graph-F's colour-processed photos are its
    weak half (`scripts/slurm/seg_colour.sh`). Same two-step rule: 0.005 better on the fixed
    split for the 5 folds, and 0.005 better on their mean to replace it.
 8. **Final model**: the winner trained on all 152 training boards (18% more data than with the
@@ -222,14 +225,17 @@ Every table is in docs/experiments.md (Exercise 2, 3 to 7). What they say:
   doubling nor doubling twice added anything on top of 36 epochs. A likely reading: at 24 epochs a
   larger step mostly gets further in the time available, which the longer schedule already does.
   The same check then helped Model 1 (classification_trials.md, "Learning rate, checked last").
-- **Scale jitter** was small alone (+0.004) but +0.006 on CV inside the combination; ±50% was
+- **Scale jitter** was small alone (+0.004) but +0.006 on CV inside the combination; +-50% was
   no better and took 3x as long. Brightness and contrast jitter did not help (-0.016).
 
-Final model, 5-fold CV: S_seg 0.308 ± 0.051, AP50 0.342, mAP 0.257, mask F1 0.370. On test,
+Final model, 5-fold CV: S_seg 0.308 +- 0.051, AP50 0.342, mAP 0.257, mask F1 0.370. On test,
 scored once: 0.225 (the baseline 0.182); Graph-W boards 0.325, Graph-F 0.197. Mask F1 holds up as
 the IoU cutoff tightens to 0.7 (0.280 at 0.5, 0.262 at 0.7) and collapses at 0.95 (0.021): every
 mask is predicted on a 28 x 28 grid and stretched over its box, so pixel-exact outlines of large
 parts are out of reach.
+
+No published instance-segmentation results exist on GraphPCB to compare with: its paper is a
+graph-network benchmark, and FPIC (where the 25 classes come from) reports no models.
 
 ## Reading the printed designators (OCR): checked, not built
 
@@ -259,18 +265,3 @@ its larger side, and count how often there is one and how often its letters give
 Not built. Trusting OCR for just FB, D and CR, three classes picked on these same 28 boards, would
 be tuning on them, and a rough upper estimate of the gain (+0.005 to +0.01) is at the edge of the
 0.005 noise band, for 6.3M more parameters and a second model at inference.
-
-## Considered but not run
-
-- **Upscaling tiles 2x**: the small classes are already the strong ones (above).
-- **Higher-resolution masks** (a bigger mask head, PointRend): our masks are not the weak point
-  (above), and PointRend's gains on COCO are about 1 AP, for a lot of code.
-- **Copy-paste augmentation** (pasting parts onto other tiles): sizeable gains on LVIS, but from
-  training runs hundreds of epochs long, and a lot of code; Graph-W parts have no masks to paste.
-- **Seesaw or equalization losses**: more elaborate cousins of the class-weighted loss, with
-  smaller measured gains than sampling.
-- **Anchor shapes** for long parts (connectors): the default boxes already cover 48 to 500 px.
-- **YOLO26-seg**: a second model family; its training loop cannot skip the mask loss for Graph-W.
-
-No published instance-segmentation results exist on GraphPCB to compare with: its paper is a
-graph-network benchmark, and FPIC (where the 25 classes come from) reports no models.

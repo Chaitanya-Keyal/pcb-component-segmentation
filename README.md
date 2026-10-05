@@ -228,6 +228,10 @@ lr 5e-4, CV 0.406 and test 0.435, now 0.487 and 0.494), see docs/notes/evaluatio
 
 ## 6. Exercise 2, instance segmentation
 
+Final model (below): 5-fold CV S_seg 0.308 +- 0.051; test S_seg 0.225 (AP50 0.253, mAP 0.180,
+mask F1 0.280), 45,784,235 trainable parameters. Every trial: `docs/experiments.md`, Exercise 2.
+Per-class tables: _TBD_ before submission.
+
 Per trial: AP50, mAP@[0.50:0.95], mask F1, class-wise AP and F1, PR behaviour and F1(t), loss
 terms, and parameter counts.
 
@@ -276,9 +280,9 @@ runs it all: `sbatch scripts/slurm/seg_trials.sh`. Slurm jobs unpack the trainin
 small files slowly.
 
 **Final model**: Graph-W rectangles as masks (`both_naive`), repeat-factor sampling (t = 0.1),
-scale jitter ±25% and a 36-epoch schedule, 45,784,235 trainable parameters (46,009,579 total),
+scale jitter +-25% and a 36-epoch schedule, 45,784,235 trainable parameters (46,009,579 total),
 trained on all 152 training boards, stopped at epoch 28 (the median best epoch of its 5
-cross-validation folds), t* = 0.69 (their mean). 5-fold CV S_seg 0.308 ± 0.051; test S_seg
+cross-validation folds), t* = 0.69 (their mean). 5-fold CV S_seg 0.308 +- 0.051; test S_seg
 0.225 (AP50 0.253, mAP 0.180, mask F1 0.280). Every trial, its result and the reasons are in
 `docs/experiments.md` (Exercise 2); reading the printed designators (OCR) was checked there and
 not built.

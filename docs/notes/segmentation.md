@@ -15,7 +15,7 @@ validation boards.
    warmup steps then cosine decay over 12 epochs (36 for the final model), 4 tiles per step,
    bfloat16.
 4. **Inputs**: 1024 px tiles at full resolution, with random flips and right-angle turns (the
-   final model adds scale jitter ±25%, and draws tiles with rare classes more often).
+   final model adds scale jitter +-25%, and draws tiles with rare classes more often).
 5. **Loss**: the sum of Mask R-CNN's five losses; the mask loss skips Graph-W's box-only parts,
    so they teach where and what, but not shape (the final model uses their rectangles as masks
    instead, which scored better).
@@ -25,7 +25,7 @@ validation boards.
    the best two get 5-fold cross-validation, two more rounds tune the winner, and it is
    retrained on every training board (segmentation_trials.md).
 
-**Final model**: Graph-W's boxes used as masks + rare-class sampling + scale jitter ±25% + a
+**Final model**: Graph-W's boxes used as masks + rare-class sampling + scale jitter +-25% + a
 36-epoch schedule, retrained on all 152 training boards and stopped at epoch 28, t* 0.69; 45.8M
 trainable parameters. 5-fold CV S_seg 0.308; on the fixed split 0.341 against the baseline's
 0.283 (segmentation_trials.md, "What the trials found").

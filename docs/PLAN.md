@@ -110,8 +110,8 @@ score S_cls and is frozen into the checkpoint.
 
 Outcome: Mask R-CNN v2 with Graph-W's boxes as masks, rare-class sampling, scale jitter and 36
 epochs, 45.8M trainable parameters, after 41 runs (docs/experiments.md, Exercise 2). YOLO26-seg
-was not trained: its training loop cannot skip the mask loss for Graph-W, and the GPU time went to
-Mask R-CNN's trials. The plan below is kept as written.
+was not trained: its expected gain is small and uncertain for the work and the new inference
+dependency (docs/experiments.md, Exercise 2). The plan below is kept as written.
 
 Can run in parallel with Stage 3 once Stage 2 lands; the two share only the evaluation
 library.
