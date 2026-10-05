@@ -214,8 +214,9 @@ The rule was fixed before the last results came in, and `scripts/pick_final.py` 
    median of the folds' best epochs and uses the mean of their thresholds.
 
 Everything runs as one HPC job, so the GPU is never released between steps (see hpc.md). The
-candidates, both kinds of means and the choice are written to
-`results/classification/final_choice.json`.
+candidates, both kinds of means and the choice go to `results/classification/final_choice.json`
+(not kept in the repository, which keeps only what the assignment asks for); the numbers are in
+docs/experiments.md, 14.
 
 ## A bigger backbone: ConvNeXt-Tiny
 

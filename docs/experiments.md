@@ -2,9 +2,10 @@
 
 Every training job, in the order it ran, with what it changed and why. The numbers come from
 `classification_stats.json` and `segmentation_stats.json`; `python -m scripts.summarize_trials
-<task>` rebuilds the tables. Each run's resolved settings are in
-`results/<task>/<run>/settings.json`. Choices are made on validation only; test numbers are
-recorded, never used to choose.
+<task>` rebuilds the tables. Each run writes its plots and resolved settings to
+`results/<task>/<run>/`; the repository keeps only what the assignment asks for, the final
+models' runs and the cross-validation folds their t* and stop epoch come from. Choices are made on
+validation only; test numbers are recorded, never used to choose.
 
 ## Exercise 1, classification
 
@@ -277,8 +278,8 @@ ConvNeXt-Tiny stays in the log as the scale check. The final model is reproduced
 
     python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
 
-(`final_choice_efficientnet.json` records the rule's choice among the EfficientNet configurations;
-`final_choice.json` the same rule after ConvNeXt was added.) Experiment 19 tried adding the box size
+(`scripts/pick_final.py` applied the rule among the EfficientNet configurations, then again after
+ConvNeXt was added.) Experiment 19 tried adding the box size
 relative to the board; it was not adopted. Experiment 20 doubled the learning rate of this
 configuration; that was adopted, and its run is now the final Model 1.
 
@@ -314,7 +315,7 @@ Judged by the same rule as every candidate.
 | + relative size | 0.447 +- 0.002 | 0.425 | 0.441 | 0.390 | 0.413 | 0.395 | **0.413 +- 0.019** |
 
 Ahead on every fold, mostly in precision (CV P 0.455 against 0.437; R 0.417 against 0.412), and the
-selection rule picks it among the EfficientNet configurations (`final_choice_efficientnet.json`).
+selection rule picks it among the EfficientNet configurations (`scripts/pick_final.py`).
 But the gain is small (+0.007, two thirds of it from fold 0; +0.001 to +0.006 on the other folds),
 and the feature makes the model depend on seeing every box of a board: at inference the board's
 median box comes from its annotations, so on a board with only a few annotated boxes (a sample or
