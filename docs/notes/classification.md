@@ -21,11 +21,12 @@ that scores best on validation.
    chosen there. The final model repeats the recipe on all 152 training boards and stops at the
    epoch validation picked.
 
-**Final model: EfficientNet-B0 with class-weighted loss** (4.0M parameters), 128 px crops shown at
-224 px with the box size as an extra input, learning rate 1e-3, trained on all 152 training
-boards. A 7x bigger ConvNeXt-Tiny was tried and was only 1.8% better on the grading criterion
-once its size is counted, inside the plan's 3% tie margin, so the smaller model was kept
-(classification_trials.md, "A bigger backbone").
+**Final model**: EfficientNet-B0 with class-weighted loss, 128 px crops shown at 224 px with the
+box size as an extra input, learning rate 1e-3, retrained on all 152 training boards and stopped
+at epoch 24, t* 0.24; 4.04M trainable parameters. 5-fold CV S_cls 0.495. A 7x bigger
+ConvNeXt-Tiny was tried and was only 1.8% better on the grading criterion once its size is
+counted, inside the plan's 3% tie margin, so the smaller model was kept (classification_trials.md,
+"A bigger backbone").
 
 The rest of this file explains each training step, and what the inference script must rebuild.
 What was tried on the way, and how the final model was chosen: classification_trials.md.
