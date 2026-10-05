@@ -15,10 +15,10 @@ data/interim/
 *.tar.gz
 *.7z
 
-# Only the two checkpoints the assignment names are tracked.
+# Only best_classification.ckpt is tracked; best_segment.ckpt (184 MB) goes in the submission
+# zip only, since the assignment asks for no large checkpoints on GitHub.
 checkpoints/*
 !checkpoints/best_classification.ckpt
-!checkpoints/best_segment.ckpt
 *.pt
 *.pth
 

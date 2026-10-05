@@ -167,12 +167,18 @@ resolved settings), and one row in `segmentation_stats.json`.
 ## For the inference script (to do)
 
 `inference_segmentation.py` must rebuild every step below with no `src/` imports, as for Model 1.
-Everything it needs is in `best_segment.ckpt` and the code paths named here.
+Everything it needs is in `best_segment.ckpt` (weights, `threshold` t* = 0.69, `model`, and the
+training `settings`: `min_score` 0.05, `detections_per_tile` 300, `tile` 1024, `overlap` 256,
+`merge_iou` 0.5) and the code paths named here. The stub's CLI needs three changes: `--annotations`
+optional (hidden boards may come without), `--nms-iou` replaced by the checkpoint's `merge_iou`
+(the stitcher joins by mask IoU, not NMS), and `--classes` added.
 
 1. **Model** (`model.py`, `build`): torchvision `maskrcnn_resnet50_fpn_v2(weights=None,
    weights_backbone=None, min_size=1024, max_size=1024, box_detections_per_img=300,
    box_score_thresh=<min_score>)`, box predictor `FastRCNNPredictor(1024, 26)` and mask predictor
    `MaskRCNNPredictor(256, 256, 26)`. Load `state_dict`; settings and t* are in the checkpoint.
+   The final model trained with scale jitter (`max_size` 1280 in `build`), but a 1024 px tile is
+   predicted at 1024 either way, so `max_size=1024` gives the same output.
 2. **Tiles** (`src/data/tiles.py`, `tile_grid` and `cut_tile`): 1024 px tiles, 256 px overlap; per
    axis the starts go 0, 768, 1536, ... and the last tile is pulled back to end at the edge; a board
    smaller than a tile is padded with black. Images RGB, uint8 to float in [0, 1].
@@ -190,10 +196,16 @@ Everything it needs is in `best_segment.ckpt` and the code paths named here.
    0.6, 0.7 and 0.95 (all ten COCO cutoffs in `metrics.json`); a `--threshold` option to
    score at another confidence than t*, since the instructor sets their own to check.
 7. **Outputs** (assignment Sec. 7): each test board with translucent predicted masks (alpha 0.45,
-   palette from the taxonomy, `viz.draw_masks`) to `results/segmentation/*.png`; predictions as
+   palette from the taxonomy, `viz.draw_masks`) to `results/segmentation/*.png`, at the top of
+   that folder as the assignment names it; predictions as
    COCO RLE JSON (`stitch.to_rle`); `metrics.json` with AP50, mAP, mask F1, S_seg, overall, by
    IoU and per class; `--device` falling back to CPU. With no annotation file it still writes
    predictions and images, and skips the scores.
 8. **Check**: on the official test split it must reproduce the final model's logged test numbers
    (S_seg 0.225, averaged over the 22 classes present in test) up to float noise (training ran
    the model in bfloat16).
+9. **Run script**: `run_segmentation.sh` calls only this file, with the test split by default;
+   paths can be given as arguments. `best_segment.ckpt` (184 MB) is not in the repository, so a
+   missing checkpoint must stop with a message saying where it goes. Tested from a fresh clone in
+   a clean environment before submission, with the runtime on CPU and GPU written in the README
+   (the GPU scored the 57 test boards in 73 s during training).

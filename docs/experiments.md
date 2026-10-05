@@ -55,7 +55,7 @@ Considered but not run, with the reason:
 - **A second-stage model on board context** (neighbours, board-wide class mix): the board vote
   showed the model's mistakes are board-wide, so pooling a board reinforces them.
 - **Reading the printed designator with OCR**: it is the label itself, but often unreadable at
-  photo resolution and needs an extra model.
+  photo resolution and needs an extra model. Checked later for Exercise 2 and not built (Exercise 2, 8).
 - **A graph network over components**: a full rewrite for a gain the board-context results suggest
   is small.
 - **ConvNeXt-Small**: about 1 point above Tiny on ImageNet, at 1.8x Tiny's parameters.
