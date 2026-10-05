@@ -225,7 +225,14 @@ row in `classification_stats.json`.
 
 `inference_classification.py` must rebuild every step below with no `src/` imports, or the model
 sees different inputs than in training. Everything it needs is in `best_classification.ckpt`
-and the code paths named here.
+(weights, `threshold` t* = 0.24, `model`, `input_size`, the training `settings`) and the code
+paths named here. The stub already has the final CLI (`--checkpoint`, `--images`,
+`--annotations`, `--out`, `--threshold`, `--device`, `--batch-size`, `--no-eval`); it still
+needs `--classes`.
+
+**Input**: an image folder and a COCO annotation file with the boxes, since this task is given
+the boxes and never finds parts. Category ids are optional: without them, or with `--no-eval`,
+it predicts and draws only, so it works on the instructor's hidden boards.
 
 1. **Model** (`models.py`): torchvision `efficientnet_b0(weights=None)`, `classifier[-1]` replaced by
    `nn.Identity()`; a size branch `BatchNorm1d(2) -> Linear(2, 32) -> ReLU`; head
@@ -239,14 +246,18 @@ and the code paths named here.
 4. **Size** (`data.to_tensors`): `log(max(w, h))` and `log(min(w, h))` of the annotated box, sides
    clamped to at least 1 px.
 5. **Predict**: softmax over the 25 logits; class id = argmax + 1. If the top probability is below
-   t* (`threshold` in the checkpoint), the box gets no prediction, which counts as a miss in recall
-   and is left out of precision (`metrics.classification_scores`).
+   t* (`threshold` in the checkpoint, or `--threshold`, since the instructor checks at their own),
+   the box gets no prediction, which counts as a miss in recall and is left out of precision
+   (`metrics.classification_scores`).
 6. **Outputs** (assignment Sec. 7): each test board with every box drawn in its predicted class's
-   colour (`viz.draw_boxes`, palette from the taxonomy) to `results/classification/*.png`;
-   `predictions.json`; `metrics.json` with macro and per-class P, R, F1 and S_cls; `--device`
-   falling back to CPU.
+   colour (`viz.draw_boxes`, palette from the taxonomy) to `results/classification/*.png`, at the
+   top of that folder as the assignment names it; `predictions.json`; `metrics.json` with macro
+   and per-class P, R, F1 and S_cls; `--device` falling back to CPU when CUDA is missing.
 7. **Check**: on the official test split it must reproduce this model's logged test numbers
    (S 0.489, averaged over the 22 classes present in test) up to float noise (training ran the
    model in bfloat16). The averages must run over the classes present in the given ground
    truth, with an option to choose the classes (`--classes`), as the instructor asked.
+8. **Run script**: `run_classification.sh` calls only this file, with the test split by default
+   (images `data/raw/graphpcb/GraphPCB`, boxes `data/interim/combined_test.json`); paths can be
+   given as arguments. Tested from a fresh clone in a clean environment before submission.
 
