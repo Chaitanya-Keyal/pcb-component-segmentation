@@ -169,7 +169,7 @@ stretched over its box.
    (36 epochs for 24, sampling threshold 0.2 for 0.1, class-weight power 0.75 for 0.5, jitter
    +-50% for +-25%). The best gets the 5 folds if it beats the winner by 0.005 on the fixed
    split, and replaces it only if its 5-fold mean is higher by 0.005 too. Round 1 fixes the
-   recipe; round 2 tunes it, using GPU time that would otherwise sit unused until 11 Oct.
+   recipe; round 2 tunes it, using GPU time that would otherwise sit unused.
 6. **Round 3, the last**: every round-2 setting that beat the winner by 0.005 on the fixed split,
    together (only the best learning rate), and, if doubling the learning rate was among them,
    the same with it doubled again (0.02): learning rate kept improving with each doubling. The

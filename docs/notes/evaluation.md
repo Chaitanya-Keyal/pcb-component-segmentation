@@ -82,8 +82,8 @@ framework"): pycocotools' detection cap raised from 100 to 10,000 per board (boa
 in Exercise 1, below t* a crop gets no prediction, a miss rather than a wrong class.
 
 Micro vs macro mask F1 changes t* and, at the margin, which trial changes qualify (AP50 and
-mAP, 70% of S_seg, are per class either way). We first assumed micro (3 Oct) and switched to
-macro once the instructor answered (4 Oct). Model 2's runs up to then were trained under micro
+mAP, 70% of S_seg, are per class either way). We first assumed micro and switched to
+macro once the instructor answered. Model 2's runs up to then were trained under micro
 (it picked their best epoch); each is re-scored with t* picked again on validation under macro
 (`scripts/rescore_seg.py`), and the trials continue under macro. The very first baseline run,
 scored with macro over all 25 classes, is kept with the Model 2 outputs

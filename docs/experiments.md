@@ -421,10 +421,10 @@ Validation S rose every validated epoch (0.221, 0.256, 0.259, 0.271, 0.276, then
 longer training may help. On validation, strong classes: R, C, RN, LED, BTN, U. Near zero: test
 points (tiny), IC, D, FB and the rare classes.
 
-Scoring changed after this run (docs/notes/evaluation.md). On 3 Oct, macro averages moved to the
+Scoring changed after this run (docs/notes/evaluation.md). First, macro averages moved to the
 classes present and S_seg briefly used micro mask F1 (every instance pooled); the baseline was
 re-run as the first trial under it, and this run's row is kept in
-`results/segmentation/maskrcnn_v2_s1337_f1macro/`. On 4 Oct the instructor's answer pointed to
+`results/segmentation/maskrcnn_v2_s1337_f1macro/`. Then the instructor's answer pointed to
 macro mask F1, which S_seg uses from then on; the runs trained under micro (which picked their
 best epochs) are re-scored with t* picked again on validation under macro. The re-run baseline
 (row `maskrcnn_v2`, best epoch 12) scores validation S_seg 0.283 and test 0.182 under macro; it is
@@ -460,7 +460,7 @@ Checked first, on the baseline checkpoint and the validation boards only:
   pairs (IC as U, FB as C, F as R, D/CR, T as U, L as R); TP, P, JP, J and RA are mostly not
   found. Model 1 names these classes no better, so re-labelling with it was not pursued.
 
-### 3. Round 1: six changes, then cross-validation (`seg_trials.sh`, 3 to 5 Oct)
+### 3. Round 1: six changes, then cross-validation (`seg_trials.sh`)
 
 Fixed split, one run each:
 
@@ -481,7 +481,7 @@ matches how they are scored. Sampling and the weighted loss both help the rare c
 up); sampling more. The combination of those clearing 0.005 is Graph-W boxes as masks + sampling
 + 24 epochs: 0.312.
 
-While S_seg used micro mask F1 (3 to 4 Oct), jitter cleared the bar, so the combination then
+While S_seg used micro mask F1, jitter cleared the bar, so the combination then
 included it, and its 5 folds and 3 of Graph-W-boxes-as-masks' were trained. Under macro the top
 two are the combination without jitter and 24 epochs. Every configuration with all 5 folds
 competes, so no trained run goes unused:
@@ -495,7 +495,7 @@ competes, so no trained run goes unused:
 With jitter is 0.006 ahead, outside the 0.005 band, so it wins with its extra change (ahead on 4
 folds of 5). Graph-W boxes as masks alone has 3 folds (0.312, 0.316, 0.237) and does not compete.
 
-### 4. Round 2: settings around the winner (`seg_trials.sh`, 4 to 5 Oct)
+### 4. Round 2: settings around the winner (`seg_trials.sh`)
 
 Fixed split, against the winner's 0.321:
 

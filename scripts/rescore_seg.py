@@ -2,8 +2,8 @@
 
     python -m scripts.rescore_seg            # on the GPU, between trial jobs
 
-The scoring changed while the trials ran (docs/notes/evaluation.md): on 3 Oct macro averages
-moved to the classes present and mask P, R and F1 gained IoU 0.6, 0.7 and 0.95; on 4 Oct
+The scoring changed while the trials ran (docs/notes/evaluation.md): first macro averages
+moved to the classes present and mask P, R and F1 gained IoU 0.6, 0.7 and 0.95; then
 S_seg's mask F1 became macro. Each run logged before that is predicted again from its best.pt
 on its own validation boards (fixed split or fold) and on test; t* is picked again on
 validation under the current S_seg, and test is scored at it. The new t* goes into the row and
