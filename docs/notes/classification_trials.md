@@ -9,7 +9,8 @@ tricks tuned after training (per-class biases, a board vote) did not survive cro
 Close calls were settled by 5-fold cross-validation by board, because the fixed 28-board split
 once ranked the runner-up first. The winner, **EfficientNet-B0 with class-weighted loss** (CV
 S_cls 0.406), was retrained on all 152 training boards. A 7x bigger ConvNeXt-Tiny scored higher
-but not by enough once its size is counted.
+but not by enough once its size is counted. A last check doubled the learning rate (CV 0.487 ->
+0.495 in the present-class averages below), and that run is the final Model 1.
 
 The one-table summary of every idea, with its result and verdict, and the ideas considered but not
 run, are at the top of Exercise 1 in docs/experiments.md. This file explains each one.
@@ -238,6 +239,27 @@ Validation score rises for 10 to 16 epochs and then stays flat to epoch 30; trai
 its floor (about 0.63; label smoothing keeps it from going lower) by epoch 15; validation loss stays
 flat instead of climbing. So 30 epochs is not underfitting, and the mild overfitting after the peak
 does not matter because the best validation epoch is kept.
+
+## Learning rate, checked last
+
+The learning rate sets the size of each weight update (classification.md, "Optimizer and
+learning rate"). 5e-4 had been used throughout without being varied; Model 2's trials found
+doubling its own helped, so the final configuration was rerun at half, double and 4x, by the
+same kind of rule (steps in docs/experiments.md, 20; present-class averages):
+
+| learning rate | fixed split, 3 seeds | 5-fold CV |
+|---|---|---|
+| 2.5e-4 | 0.474 | |
+| 5e-4 (before) | 0.481 | 0.487 |
+| **1e-3** | **0.495** | **0.495** |
+| 2e-3 | 0.489 | not run |
+
+The score rises up to 1e-3 and falls after: too small and 30 epochs move the weights too little,
+too big and the early steps start to undo what ImageNet taught (4x peaks by epoch 9 to 13).
+Double cleared the 0.005 margin on cross-validation, so it was adopted. The gain is small and
+mostly from one fold, like relative size's, but unlike relative size it changes nothing at
+inference, so there was no robustness cost to weigh against it. Its final run stops at epoch 24
+with t* 0.24.
 
 ## The final model: every training board
 
