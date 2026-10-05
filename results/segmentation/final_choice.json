@@ -1,0 +1,41 @@
+{
+  "rule": "screen each change once (seed 1337); combine those beating the baseline by 0.005, one per group; 5-fold CV for the top 2; the highest CV mean among every configuration with all 5 folds wins, fewer changes preferred within 0.005; round 2: settings around the winner screened once, the best gets 5-fold CV if it beats the winner by 0.005 and replaces it if its CV mean does too; round 3, the last: the round-2 settings that qualified, together, at the best learning rate and, if doubling it qualified, doubled again, under the same two-step rule; the final run stops at the folds' median best epoch, with their mean t*",
+  "fixed_split": {
+    "maskrcnn_v2": 0.2828,
+    "maskrcnn_v2_graphf": 0.2086,
+    "maskrcnn_v2_naive": 0.2953,
+    "maskrcnn_v2_rfs": 0.2934,
+    "maskrcnn_v2_cw": 0.2901,
+    "maskrcnn_v2_jitter": 0.2865,
+    "maskrcnn_v2_24ep": 0.2965
+  },
+  "combined": "maskrcnn_v2_naive_rfs_24ep",
+  "cv_mean": {
+    "maskrcnn_v2_naive_rfs_24ep": 0.2841,
+    "maskrcnn_v2_24ep": 0.2573,
+    "maskrcnn_v2_naive_rfs_jitter_24ep": 0.2897
+  },
+  "cv_std": {
+    "maskrcnn_v2_naive_rfs_24ep": 0.0509,
+    "maskrcnn_v2_24ep": 0.0312,
+    "maskrcnn_v2_naive_rfs_jitter_24ep": 0.0408
+  },
+  "winner": "maskrcnn_v2_naive_rfs_jitter_24ep_36ep",
+  "stop_epoch": 28,
+  "threshold": 0.69,
+  "round2": {
+    "maskrcnn_v2_naive_rfs_jitter_24ep_lrhalf": 0.3056,
+    "maskrcnn_v2_naive_rfs_jitter_24ep_lrdouble": 0.3336,
+    "maskrcnn_v2_naive_rfs_jitter_24ep_rfs02": 0.3268,
+    "maskrcnn_v2_naive_rfs_jitter_24ep_jitter05": 0.3212,
+    "maskrcnn_v2_naive_rfs_jitter_24ep_36ep": 0.3414
+  },
+  "round2_cv_mean": {
+    "maskrcnn_v2_naive_rfs_jitter_24ep": 0.2897,
+    "maskrcnn_v2_naive_rfs_jitter_24ep_36ep": 0.3077
+  },
+  "round3": {
+    "maskrcnn_v2_naive_rfs_jitter_24ep_lrdouble_rfs02_36ep": 0.3359,
+    "maskrcnn_v2_naive_rfs_jitter_24ep_lrquad_rfs02_36ep": 0.3339
+  }
+}
