@@ -10,9 +10,10 @@ that scores best on validation.
    1,000 classes), so it already recognises edges, textures and shapes.
 2. **Swap the head**: its last layer (1,280 features to 1,000 classes) is replaced by a new one
    (1,280 image features plus 32 box-size features to 25 classes). Only the new parts start random.
-3. **Train everything, gently**: all 4.04M parameters, AdamW at lr 5e-4 (small, the pretrained
-   weights only need adjusting), 1 warmup epoch then cosine decay over 30 epochs, weight decay
-   0.05, batch 256, bfloat16.
+3. **Train everything, gently**: all 4.04M parameters, AdamW at lr 1e-3 for the final model
+   (small, the pretrained weights only need adjusting; double the 5e-4 used in the trials, which a
+   last check found better), 1 warmup epoch then cosine decay over 30 epochs, weight decay 0.05,
+   batch 256, bfloat16.
 4. **Inputs**: 128 px component crops enlarged to 224 px, with random right-angle turns, flips,
    brightness and contrast.
 5. **Loss**: cross-entropy; class sampling and label smoothing are settled by ablation.
@@ -21,10 +22,10 @@ that scores best on validation.
    epoch validation picked.
 
 **Final model: EfficientNet-B0 with class-weighted loss** (4.0M parameters), 128 px crops shown at
-224 px with the box size as an extra input, trained on all 152 training boards. A 7x bigger
-ConvNeXt-Tiny was tried and was only 1.8% better on the grading criterion once its size is counted,
-inside the plan's 3% tie margin, so the smaller model was kept (classification_trials.md, "A
-bigger backbone").
+224 px with the box size as an extra input, learning rate 1e-3, trained on all 152 training
+boards. A 7x bigger ConvNeXt-Tiny was tried and was only 1.8% better on the grading criterion
+once its size is counted, inside the plan's 3% tie margin, so the smaller model was kept
+(classification_trials.md, "A bigger backbone").
 
 The rest of this file explains each training step, and what the inference script must rebuild.
 What was tried on the way, and how the final model was chosen: classification_trials.md.
@@ -143,8 +144,10 @@ generalises better and keeps the probabilities meaningful for the threshold t.
 ## Optimizer and learning rate
 
 - **Learning rate** (lr): how big each weight update is. Too big and training jumps around or
-  blows up; too small and it barely moves. 5e-4 for fine-tuning pretrained models (their weights
-  are already good, so small steps), 3e-3 for the small CNN trained from scratch.
+  blows up; too small and it barely moves. 5e-4 for fine-tuning pretrained models in the trials
+  (their weights are already good, so small steps), 3e-3 for the small CNN trained from scratch.
+  The final model uses 1e-3: a last check of half, double and 4x found double best
+  (classification_trials.md, "Learning rate, checked last").
 - **AdamW**: the optimizer. Adam gives each weight its own step size, based on how large and
   how consistent its recent gradients were. The W is **weight decay** (0.05): every step also
   shrinks each weight slightly toward 0, which discourages relying on a few huge weights, a
@@ -243,7 +246,7 @@ and the code paths named here.
    `predictions.json`; `metrics.json` with macro and per-class P, R, F1 and S_cls; `--device`
    falling back to CPU.
 7. **Check**: on the official test split it must reproduce this model's logged test numbers
-   (S 0.494, averaged over the 22 classes present in test) up to float noise (training ran the
+   (S 0.489, averaged over the 22 classes present in test) up to float noise (training ran the
    model in bfloat16). The averages must run over the classes present in the given ground
    truth, with an option to choose the classes (`--classes`), as the instructor asked.
 

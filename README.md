@@ -197,16 +197,17 @@ scaling instead of bfloat16. Every trial is listed in `docs/experiments.md`, and
 `python -m scripts.summarize_trials classification` rebuilds the results table from the log.
 
 **Final model**: EfficientNet-B0 with class-weighted loss (weight n_class^-0.5, natural sampling),
-128 px crops at 224 px, box size input, 4,040,473 trainable parameters, trained on all 152 training
-boards, stopped at epoch 18 (the median best epoch of its 5 cross-validation folds), t* = 0.21 (their
-mean):
+128 px crops at 224 px, box size input, learning rate 1e-3 (double the default, chosen by
+cross-validation, `docs/experiments.md` 20), 4,040,473 trainable parameters, trained on all 152
+training boards, stopped at epoch 24 (the median best epoch of its 5 cross-validation folds),
+t* = 0.24 (their mean):
 
 ```bash
-python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
+python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_lrdouble_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set lr=0.001 --set final=true --set stop_epoch=24 --set threshold=0.24
 ```
 
 Its weights are `checkpoints/best_classification.ckpt`: that run's `best.pt`, renamed. It holds
-`state_dict`, `threshold` (t* = 0.21), `model`, `input_size` and the training `settings`.
+`state_dict`, `threshold` (t* = 0.24), `model`, `input_size` and the training `settings`.
 
 After every epoch the model is scored on validation at its best threshold, and the best epoch is
 kept. That epoch's t* is picked on validation and saved in the checkpoint; the test split is then
@@ -219,9 +220,9 @@ S_cls = 0.20 * P_macro + 0.20 * R_macro + 0.60 * F1_macro
 Scored by `src/common/metrics.py`. A crop gets its top class when that class's probability
 reaches t, and no prediction otherwise. Macro averages run over the classes present in the
 evaluated ground truth, as the instructor confirmed (CRA, V and QA have no test instances), or
-over a chosen list of classes. Under this rule the final model scores CV S_cls 0.487 and test
-S_cls 0.494; numbers logged before 3 Oct averaged over all 25 classes (0.406 and 0.435), see
-docs/notes/evaluation.md.
+over a chosen list of classes. Under this rule the final model scores CV S_cls 0.495 and test
+S_cls 0.489. Numbers logged before 3 Oct averaged over all 25 classes (for the configuration at
+lr 5e-4, CV 0.406 and test 0.435, now 0.487 and 0.494), see docs/notes/evaluation.md.
 
 ## 6. Exercise 2, instance segmentation
 

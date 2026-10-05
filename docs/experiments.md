@@ -15,7 +15,9 @@ classes counting as 0. On 3 Oct the instructor confirmed that classes absent fro
 split are left out. On one split the old average is the new one times (classes present / 25),
 so every choice below stands (best epochs, t*, and the cross-validation ranking were checked);
 only the values rise: the final model's CV S_cls 0.406 becomes 0.487, its test S_cls 0.435
-becomes 0.494. `classification_stats.json` holds the new values.
+becomes 0.494. `classification_stats.json` holds the new values. The learning-rate check (20) ran
+after that, with the new averages; doubling the learning rate was adopted, so the final Model 1
+is now that run: CV S_cls 0.495, test S_cls 0.489.
 
 Validation scores (S_cls); "fixed split" is the 28-board validation split, 3 seeds unless noted;
 "CV" is the 5-fold board cross-validation. The numbered sections below have the details.
@@ -32,13 +34,14 @@ Validation scores (S_cls); "fixed split" is the 28-board validation split, 3 see
 | EfficientNet-B2 | 1.9x bigger | -0.005 | rejected | 8 |
 | Class sampling | natural / square-root / equal | natural 0.445, square-root 0.441, equal 0.428 | natural, with the loss below | 9 |
 | No label smoothing | plain cross-entropy | best on the fixed split (0.450) but second on CV (0.402) | not used | 10, 14 |
-| **Class-weighted loss** | each class's loss scaled by n^-0.5, natural sampling | best on CV, **0.406** | **kept: final** | 10, 14 |
+| **Class-weighted loss** | each class's loss scaled by n^-0.5, natural sampling | best on CV, **0.406** | **kept** | 10, 14 |
 | Board sides counted once | down-weight boards photographed many times | -0.011 to -0.013 | rejected | 11, 13 |
 | Choosing by CV | 5-fold CV for close calls instead of the 28-board split | the fixed split's leader dropped to second | **rule used** | 14 |
 | ConvNeXt-Tiny | 6.9x bigger, newer backbone | CV 0.431 (+0.025), only +1.8% after the efficiency term | not adopted: within the plan's 3% margin for the smaller model | 15-17 |
 | Board vote | letters that never share a board (IC/U, CR/D, S/SW, RA/RN) decided board-wide | -0.002 on nested CV | rejected | 18 |
 | Relative box size | box size divided by the board's median box | CV +0.007 | not adopted: small, and needs every box of a board | 19 |
 | Paper protocol check | random crop split, as the reference paper likely used | 98.2% accuracy vs 87.4% on unseen boards | diagnostic only | 12 |
+| **Learning rate** (new averages) | 2.5e-4, 5e-4 (before), 1e-3, 2e-3 | 1e-3 best on the fixed split (0.495 vs 0.481) and on CV (**0.495** vs 0.487); 2e-3 0.489 | **1e-3 kept: final** | 20 |
 
 Considered but not run, with the reason:
 
@@ -276,7 +279,8 @@ ConvNeXt-Tiny stays in the log as the scale check. The final model is reproduced
 
 (`final_choice_efficientnet.json` records the rule's choice among the EfficientNet configurations;
 `final_choice.json` the same rule after ConvNeXt was added.) Experiment 19 tried adding the box size
-relative to the board; it was not adopted, so this stays the final Model 1.
+relative to the board; it was not adopted. Experiment 20 doubled the learning rate of this
+configuration; that was adopted, and its run is now the final Model 1.
 
 ### 18. Board vote for letters that never share a board (rejected)
 
@@ -316,7 +320,7 @@ and the feature makes the model depend on seeing every box of a board: at infere
 median box comes from its annotations, so on a board with only a few annotated boxes (a sample or
 partial annotation file) the median is poorly estimated and the input shifts. The plain box size
 has no such dependency. For a gain this size, the simpler and more robust model is kept: the final
-Model 1 remains the one in 17. `relative_size` stays in the code, off by default.
+configuration remains the one in 17. `relative_size` stays in the code, off by default.
 
 Its final run was trained by the rule before this decision: all 152 training boards, stopped at
 epoch 7 (median of the folds' best epochs 21, 7, 4, 4, 7), t* = 0.26 (their mean). The first
@@ -330,6 +334,43 @@ submission (372873) stopped at a bug when the validation split was empty, fixed 
 Reproduced by:
 
     python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_relsize_final --set crop_size=128 --set use_size=true --set relative_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=7 --set threshold=0.26
+
+### 20. Learning rate (HPC jobs 380555, 380975 and 380983, 1 h 38 min)
+
+The learning rate (5e-4, a common value for fine-tuning) had never been varied, and in Model 2's
+round 2 doubling its learning rate helped on the fixed split, so the final configuration of 17 was rerun at other
+learning rates, by steps fixed before each ran (`scripts/slurm/cls_lr_*.sh`). Scores use the
+present-class averages.
+
+1. Half (2.5e-4) and double (1e-3), 3 seeds each on the fixed split.
+2. Double, ahead there, on the 5 folds. It replaces the configuration of 17 only if its 5-fold mean
+   is higher by 0.005 (Model 2's margin for a real gain); then it is trained on all 152 boards.
+3. 4x (2e-3), 3 seeds; on to the folds only if its 3-seed mean is at least double's.
+
+| learning rate | fixed split, 3 seeds | fold 0 | fold 1 | fold 2 | fold 3 | fold 4 | 5-fold mean |
+|---|---|---|---|---|---|---|---|
+| 2.5e-4 | 0.474 +- 0.006 | | | | | | |
+| 5e-4 (17) | 0.481 +- 0.004 | 0.481 | 0.572 | 0.423 | 0.466 | 0.492 | 0.487 +- 0.049 |
+| **1e-3** | **0.495 +- 0.006** | 0.491 | 0.572 | 0.464 | 0.454 | 0.492 | **0.495 +- 0.042** |
+| 2e-3 | 0.489 +- 0.008 | | | | | | not run |
+
+Double is adopted (+0.008). Like relative size in 19 the gain is small and uneven (+0.041 on fold
+2, -0.011 on fold 3, about 0 on folds 1 and 4); unlike it, it costs nothing at inference: same
+model, same inputs. 4x peaks early (best epochs 9 to 13, against 14 to 24 for double) and lower:
+steps that big start to undo the pretrained weights. Fold-to-fold spread is larger than in 14
+because each fold's average now runs over the classes that fold contains (19 to 23).
+
+Final run: all 152 training boards, stopped at epoch 24 (median of the folds' best epochs 8, 20,
+24, 26, 25), t* = 0.24 (their mean). Test is scored once, as before:
+
+| run | trainable parameters | 5-fold CV S | CV accuracy | test S | P | R | F1 | accuracy |
+|---|---|---|---|---|---|---|---|---|
+| **lr 1e-3, all boards (final)** | 4,040,473 | 0.495 | 83.4% | 0.489 | 0.523 | 0.471 | 0.483 | 89.2% |
+| lr 5e-4, all boards (17) | 4,040,473 | 0.487 | 83.2% | 0.494 | 0.537 | 0.470 | 0.488 | 89.2% |
+
+The final Model 1 is reproduced by:
+
+    python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_lrdouble_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set lr=0.001 --set final=true --set stop_epoch=24 --set threshold=0.24
 
 ## Exercise 2, segmentation
 
