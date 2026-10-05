@@ -75,7 +75,10 @@ crops for Exercise 1 and 1024 px tiles with 256 px overlap for Exercise 2. All o
 `scripts/check_data.py` on the full dataset, and ground-truth overlays on train and test
 boards were checked by eye.
 
-### Stage 3, Exercise 1, classification
+### Stage 3, Exercise 1, classification (done)
+
+Outcome: EfficientNet-B0 with class-weighted loss, 4.04M parameters, after about 130 runs
+(docs/experiments.md, Exercise 1). The plan below is kept as written.
 
 At least three trials, with trainable_params logged for each. The candidates double as those
 trials: each is trained with the same recipe on the same crops, and validation picks the winner.
@@ -130,7 +133,9 @@ visually check the stitcher before trusting any number.
 ### Stage 5, evaluation, plots, overlays
 
 Scoring and plotting are done (`src/common/metrics.py`, `src/common/plots.py`, tested in
-`tests/`); what remains is running them on real models. One evaluation library is used by
+`tests/`), follow the instructor's answers (docs/notes/evaluation.md), and produced every trial's
+plots and logs. What remains is the final models' test images at the top of each results folder,
+written by the inference scripts (Stage 6). One evaluation library is used by
 training, test evaluation and the standalone inference files, so a number cannot differ
 between them.
 
@@ -168,7 +173,7 @@ Every candidate is trained; this rule picks the one that goes to test.
 | Graph-W is box-only (confirmed) | Exercise 2 cannot take mask supervision from it | box_only_supervision in config.yml; annotations carry has_true_mask |
 | Graph-F masks are semantic, not instance | touching same-class components merge into one blob, which caps Exercise 2 | per-color connected components, validated against GraphPCB's counts; still needs visual checking |
 | Six classes exist only in Graph-F, and T has one instance, in test | macro-F1 averages over 25 classes, so the tail decides the score | Graph-F is mandatory for both exercises; tail-aware loss and sampling from the first trial |
-| CRA, V and QA have no test instances | caps macro-F1 at 22/25 for everyone before any modelling | report the 25-class metric as primary and a 22-class figure as a labelled diagnostic |
+| CRA, V and QA have no test instances | caps macro-F1 at 22/25 for everyone before any modelling | the instructor's answer (3 Oct): averages run over the classes present, or a chosen list |
 | No local GPU, one shared HPC job slot | all training is remote and queues | HPC for long runs (12 h cap per job, so runs checkpoint and resume); Kaggle (T4 x2, 30 h/week) for parallel experiments |
 | Extreme class imbalance | macro-F1 is dominated by the tail | class-balanced focal loss, sqrt inverse frequency sampling, per-class reporting from the first trial |
 | Tile-border double counting | quietly destroys AP | visually verify the stitcher on a full board before trusting metrics |

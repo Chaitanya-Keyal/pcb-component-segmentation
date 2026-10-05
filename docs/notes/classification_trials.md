@@ -2,7 +2,7 @@
 
 ## In short
 
-About 115 runs, in the order they were run. Four architectures were compared first; EfficientNet-B0
+About 130 runs, in the order they were run. Four architectures were compared first; EfficientNet-B0
 won on steadiness. Then 128 px crops with the box size as an extra input, shown at 224 px, each
 helped. Rare classes were the main lever: weighting the loss by class beat resampling classes, and
 tricks tuned after training (per-class biases, a board vote) did not survive cross-validation.

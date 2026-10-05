@@ -161,7 +161,9 @@ No external images are used, so r_i = 1.0 and A_i = 1.0.
 
 ## 5. Exercise 1, classification
 
-Results: _TBD._
+Final model (below): 5-fold CV S_cls 0.495 ± 0.042; test S_cls 0.489 (P 0.523, R 0.471, F1 0.483),
+accuracy 89.2%, 4,040,473 trainable parameters. Every trial: `docs/experiments.md`, Exercise 1.
+Per-class tables: _TBD_ before submission.
 
 ### Candidates
 
