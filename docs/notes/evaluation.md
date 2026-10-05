@@ -72,7 +72,7 @@ instructor; their answers and what we do:
 |---|---|---|
 | Classes with no instances in the evaluated split (CRA, V, QA in test) | left out of the averaging; the instructor's own sample may contain them, so the code must support choosing the classes | macro averages run over the classes present in the evaluated ground truth, or over a chosen list (`classes` in `src/common/metrics.py`); Model 1's rows were re-averaged (`scripts/rescore_cls.py`) |
 | Mask F1: which IoU | IoU 0.5 is the starting point; also report 0.6, 0.7 and 0.95; they set their own confidence threshold to check | S_seg uses mask F1 at IoU 0.5; P, R and F1 are also logged at every cutoff 0.50 to 0.95 (`mask_by_iou`), with F1(t) at 0.5, 0.6, 0.7 and 0.95 plotted |
-| Mask F1: micro or macro | pointed us (4 Oct) to an article whose advice is macro for an imbalanced dataset whose classes all count equally, which is ours | macro over the classes present, as in Exercise 1; micro logged beside it (`f1_micro`, `score_f1_micro`) |
+| Mask F1: micro or macro | pointed us to an article whose advice is macro for an imbalanced dataset whose classes all count equally, which is ours | macro over the classes present, as in Exercise 1; micro logged beside it (`f1_micro`, `score_f1_micro`) |
 | Who computes S | we submit our S; their implementation is released after grading | report our S with these definitions written out |
 | OCR of printed designators (Exercise 2) | allowed as an optional, lightweight post-processor; mind its parameters, and boards without printed text | checked on the validation boards (docs/experiments.md, Exercise 2, 8): the printed letters rarely give the class where the model errs, so not built |
 
