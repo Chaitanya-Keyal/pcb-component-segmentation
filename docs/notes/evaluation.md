@@ -86,8 +86,7 @@ mAP, 70% of S_seg, are per class either way). We first assumed micro and switche
 macro once the instructor answered. Model 2's runs up to then were trained under micro
 (it picked their best epoch); each is re-scored with t* picked again on validation under macro
 (`scripts/rescore_seg.py`), and the trials continue under macro. The very first baseline run,
-scored with macro over all 25 classes, is kept with the Model 2 outputs
-(`results/segmentation/maskrcnn_v2_s1337_f1macro/`).
+scored with macro over all 25 classes, is recorded in docs/experiments.md (Exercise 2, 1).
 
 ## How the scoring code was checked
 

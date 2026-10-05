@@ -446,8 +446,8 @@ points (tiny), IC, D, FB and the rare classes.
 
 Scoring changed after this run (docs/notes/evaluation.md). First, macro averages moved to the
 classes present and S_seg briefly used micro mask F1 (every instance pooled); the baseline was
-re-run as the first trial under it, and this run's row is kept in
-`results/segmentation/maskrcnn_v2_s1337_f1macro/`. Then the instructor's answer pointed to
+re-run as the first trial under it, and this run's numbers are the ones in the table above.
+Then the instructor's answer pointed to
 macro mask F1, which S_seg uses from then on; the runs trained under micro (which picked their
 best epochs) are re-scored with t* picked again on validation under macro. The re-run baseline
 (row `maskrcnn_v2`, best epoch 12) scores validation S_seg 0.283 and test 0.182 under macro; it is
@@ -603,4 +603,4 @@ Not built. For the pairs the model confuses most (IC/U, F/R, T/U), the printed l
 give the dataset's class: they follow each board maker's convention. Only FB, D and CR could
 gain, and trusting OCR for just those three, picked on these same 28 boards, would be tuning on
 them. A rough upper estimate of the gain, +0.005 to +0.01, is at the edge of the 0.005 noise
-band, for 6.3M more parameters and a second model at inference. Results: `results/segmentation/ocr_check.json`.
+band, for 6.3M more parameters and a second model at inference.

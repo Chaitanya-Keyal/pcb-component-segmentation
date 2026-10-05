@@ -149,7 +149,7 @@ board's labelling convention. Rare classes being swallowed by a common look-alik
 and L as R) is what Model 1's class-weighted loss addressed, which is why `cw` is a candidate.
 
 `scripts/compare_seg.py` draws ground truth beside the predictions on two validation boards
-(`results/segmentation/compare/`). They show the same: common parts right and tightly outlined,
+(`results/segmentation/compare/`, not kept in the repository). They show the same: common parts right and tightly outlined,
 a heatsink and a display (both unlabelled) called connectors, capacitors in dense arrays called
 resistors, and large parts with soft edges, since every mask is predicted on a 28 x 28 grid and
 stretched over its box.
@@ -190,7 +190,8 @@ stretched over its box.
 
 A run that fails (for example a learning rate that diverges) is reported in the job log and
 skipped; the rule treats it as not qualifying. The scores and the choice are written to
-`results/segmentation/final_choice.json`. Each fold's
+`results/segmentation/final_choice.json` (not kept in the repository; the numbers are in
+docs/experiments.md). Each fold's
 mean and standard deviation are reported, as the assignment asks when several runs are made.
 
 ## One job, and why the tiles are copied first
