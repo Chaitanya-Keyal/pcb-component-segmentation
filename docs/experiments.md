@@ -409,7 +409,9 @@ rate halved and doubled and a stronger version of the winner's changes, each scr
 best gets 5-fold CV if it beats the winner by 0.005 and replaces it only if its CV mean does
 too. Round 3, the last, added after round 2's screens: the round-2 settings that beat the
 winner by 0.005, together, at the best round-2 learning rate and at double it; adopted under the
-same two-step rule. Rule: `scripts/pick_final_seg.py`; reasons:
+same two-step rule. After round 3, one more candidate, brightness and contrast jitter on top of
+the configuration in front (`scripts/slurm/seg_colour.sh`), under the same rule. Rule:
+`scripts/pick_final_seg.py`; reasons:
 docs/notes/segmentation_trials.md. One job: `sbatch scripts/slurm/seg_trials.sh`.
 
 Dropped before running: upscaling (the small classes, R and C, are already the best; the weak

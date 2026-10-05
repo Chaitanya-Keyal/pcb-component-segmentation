@@ -171,7 +171,11 @@ stretched over its box.
    and replaces it only if its 5-fold mean is higher by 0.005 too. Every adoption needs that
    gain twice, the second time on all 152 boards, and there is no round 4: picking among
    many runs on the same boards would otherwise start to fit those boards by luck.
-7. **Final model**: the winner trained on all 152 training boards (18% more data than with the
+7. **One more candidate after round 3**: the configuration in front plus brightness and contrast
+   jitter (±20% per tile, as Model 1 uses), since Graph-F's colour-processed photos are its
+   weak half (`scripts/slurm/seg_colour.sh`). Same two-step rule: 0.005 better on the fixed
+   split for the 5 folds, and 0.005 better on their mean to replace it.
+8. **Final model**: the winner trained on all 152 training boards (18% more data than with the
    validation boards held out), stopping at the median of its folds' best epochs, with t* the
    mean of their thresholds (`--set final=true --set stop_epoch=... --set threshold=...`).
 

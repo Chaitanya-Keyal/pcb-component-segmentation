@@ -82,6 +82,7 @@ segmentation:
                                # fraction of tiles are drawn more often; 0 = plain shuffle
     class_weight: 0.0          # weight each class's box-head loss by n_class^-w (0 = plain loss)
     scale_jitter: 0.0          # train on tiles resized by up to +-this fraction (0.25: 768-1280 px)
+    colour_jitter: false       # random brightness and contrast (+-20%) per training tile, as Model 1
     fold: null                 # validate on cross-validation fold k of data/cv_folds.json instead
     final: false               # train on every official train board, no validation split
     stop_epoch: null           # final: stop at this epoch (the schedule still spans epochs)

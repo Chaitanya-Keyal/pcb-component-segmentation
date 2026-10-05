@@ -204,7 +204,13 @@ def make_loaders(s, held_out, device):
     """Training tiles, shuffled or drawn by repeat factor, and the validation tiles
     (None for a final run)."""
     mode = s["box_only_supervision"]
-    train_set = Tiles(TILES, lambda b: b not in held_out, mode, augment=True)
+    train_set = Tiles(
+        TILES,
+        lambda b: b not in held_out,
+        mode,
+        augment=True,
+        colour=s["colour_jitter"],
+    )
     loader_args = {
         "batch_size": s["batch_size"],
         "num_workers": s["workers"],

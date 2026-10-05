@@ -24,11 +24,13 @@ MODES = ("both_mask_loss_gated", "both_naive", "graph_f_only")
 
 
 class Tiles(torch.utils.data.Dataset):
-    def __init__(self, root, keep, mode, augment=False):
-        """keep(board name) says which boards' tiles to use."""
+    def __init__(self, root, keep, mode, augment=False, colour=False):
+        """keep(board name) says which boards' tiles to use. augment: flips and turns;
+        colour: also brightness and contrast."""
         if mode not in MODES:
             raise ValueError(f"box_only_supervision must be one of {MODES}")
         self.root, self.mode, self.augment = pathlib.Path(root), mode, augment
+        self.colour = colour
         doc = json.loads((self.root / "annotations.json").read_text())
         self.tiles = [
             im
@@ -92,7 +94,18 @@ class Tiles(torch.utils.data.Dataset):
         if self.augment:
             image, masks, boxes = flip_rotate(image, masks, boxes, size)
         target = {"boxes": boxes, "labels": labels, "masks": masks}
-        return image.float() / 255, target
+        image = image.float() / 255
+        return (brightness_contrast(image) if self.colour else image), target
+
+
+def brightness_contrast(image):
+    """Brightness and contrast each scaled by a random factor in [0.8, 1.2], as Model 1 does
+    per crop: the same board can be photographed brighter or flatter, and Graph-F's colour
+    processing changes both."""
+    brightness = 1 + 0.2 * (2 * torch.rand(()) - 1)
+    contrast = 1 + 0.2 * (2 * torch.rand(()) - 1)
+    mean = image.mean()
+    return (((image - mean) * contrast + mean) * brightness).clamp(0, 1)
 
 
 def flip_rotate(image, masks, boxes, size):

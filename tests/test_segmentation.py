@@ -8,7 +8,7 @@ import math
 
 import torch
 
-from src.segmentation.data import Tiles, flip_rotate
+from src.segmentation.data import Tiles, brightness_contrast, flip_rotate
 from src.segmentation.model import (
     UNKNOWN,
     build,
@@ -143,3 +143,11 @@ def test_validation_loss_is_at_the_tile_size_even_with_jitter():
         images, _ = model.transform([torch.rand(3, 1024, 1024)], [dict(target)])
         assert images.tensors.shape[-2:] == (1024, 1024)
     assert model.roi_heads.training  # still returns losses
+
+
+def test_brightness_contrast_keeps_range_and_shape():
+    torch.manual_seed(0)
+    image = torch.rand(3, 64, 64)
+    out = brightness_contrast(image.clone())
+    assert out.shape == image.shape and out.min() >= 0 and out.max() <= 1
+    assert not torch.equal(out, image)  # changed by random factors in [0.8, 1.2]

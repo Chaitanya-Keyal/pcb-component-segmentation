@@ -267,9 +267,10 @@ classes, a class-weighted class loss, scale jitter, and 24 epochs. Those beating
 0.005 are combined, the best two get 5-fold cross-validation by board, the highest mean among
 every configuration with all 5 folds wins (fewer changes preferred within 0.005), a second round
 tunes the winner (learning rate and a stronger version of its changes, under the same rule), a
-third and last combines the tunes that helped, and the result is retrained on all 152 training
-boards at its folds' median best epoch and mean t*. The rule is `scripts/pick_final_seg.py`; one
-job runs it all: `sbatch scripts/slurm/seg_trials.sh`. Slurm jobs unpack the training tiles from
+third and last combines the tunes that helped, one more candidate adds brightness and contrast
+jitter (`scripts/slurm/seg_colour.sh`), and the result is retrained on all 152 training boards
+at its folds' median best epoch and mean t*. The rule is `scripts/pick_final_seg.py`; one job
+runs it all: `sbatch scripts/slurm/seg_trials.sh`. Slurm jobs unpack the training tiles from
 `data/interim/tiles_train.tar` to the node's own disk first, because the shared filesystem reads
 small files slowly. Results: _TBD_.
 
