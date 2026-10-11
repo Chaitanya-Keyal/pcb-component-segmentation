@@ -62,7 +62,7 @@ verified at 37/10 and 115/47 and the split confirmed board-disjoint.
 
 ### Stage 1, data acquisition and audit (done)
 
-See DATA_AUDIT.md. Both label vocabularies are resolved from evidence and frozen in
+See the README, section 4. Both label vocabularies are resolved from evidence and frozen in
 data_mapping.json, and the Graph-W class distribution over the official split is
 computed. About 323 MB was pulled locally: all annotations, all 47 Graph-W images, and 9
 Graph-F boards chosen by greedy set cover so that all 25 mask colors appear.
