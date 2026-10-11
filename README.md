@@ -18,7 +18,7 @@ segmentation_stats.json      M    scripts/               data and weight fetch, 
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
 inference_segmentation.py    M    results/               M  <task>/*.png test images; each final run and its 5 CV folds
 run_classification.sh        M    data/                  official_splits.json, val_split.json, cv_folds.json; raw/, interim/ untracked
-run_segmentation.sh          M    docs/                  experiments.md, DATA_AUDIT.md, PLAN.md, evidence/
+run_segmentation.sh          M    docs/                  experiments.md (every trial), DATA_AUDIT.md, evidence/
 pyproject.toml, uv.lock           tests/                 scoring, stitching, models, augmentation, and the inference scripts' copies
 ```
 
@@ -259,8 +259,8 @@ Scored by `src/common/metrics.py`. A crop gets its top class when that class's p
 reaches t, and no prediction otherwise. Macro averages run over the classes present in the
 evaluated ground truth, as the instructor confirmed (CRA, V and QA have no test instances), or
 over a chosen list of classes. Under this rule the final model scores CV S_cls 0.495 and test
-S_cls 0.489. Numbers logged before the instructor's answer averaged over all 25 classes (for the configuration at
-lr 5e-4, CV 0.406 and test 0.435, now 0.487 and 0.494), see docs/notes/evaluation.md.
+S_cls 0.489. Numbers logged before the instructor's answer averaged over all 25 classes (for the
+configuration at lr 5e-4, CV 0.406 and test 0.435, now 0.487 and 0.494).
 
 ## 6. Exercise 2, instance segmentation
 
@@ -306,10 +306,9 @@ S_seg = 0.20 * AP50 + 0.50 * mAP@[0.50:0.95] + 0.30 * F1_mask
 
 AP50 and mAP come from pycocotools' mask evaluation, with the per-image detection cap raised
 from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 (macro over the classes
-present, as the instructor advised; micro logged too, see docs/notes/evaluation.md) counts
-COCO's matches at IoU 0.5 for predictions scoring at least t. Reported on the entire test split, plus a
-per-source breakdown, since Graph-W's test ground truth is box rectangles (see
-docs/DATA_AUDIT.md).
+present, as the instructor advised; micro logged too) counts COCO's matches at IoU 0.5 for
+predictions scoring at least t. Reported on the entire test split, plus a per-source breakdown,
+since Graph-W's test ground truth is box rectangles (see docs/DATA_AUDIT.md).
 
 Graph-W has no ground-truth masks, so its annotations carry `has_true_mask: false` and a
 box rectangle. The default `box_only_supervision: both_mask_loss_gated` trains detection
@@ -337,8 +336,8 @@ with all five loss terms per epoch.
 Six changes to the baseline were screened on the fixed validation split, the useful ones
 combined, the best candidates cross-validated on the 5 board folds, and the winner tuned in two
 more rounds, all by one rule fixed beforehand (`scripts/pick_final_seg.py`, run as one resumable
-job: `sbatch scripts/slurm/seg_trials.sh`). The reasons for each step are in
-docs/notes/segmentation_trials.md and every result in `docs/experiments.md`. Slurm jobs unpack the
+job: `sbatch scripts/slurm/seg_trials.sh`). The reasons for each step and every
+result are in `docs/experiments.md`. Slurm jobs unpack the
 training tiles from `data/interim/tiles_train.tar` to the node's own disk first, because the
 shared filesystem reads small files slowly.
 
@@ -511,9 +510,9 @@ Software and adapted code:
 
 `./scripts/package.sh` builds `CSF425_2026_04_Assignment-I.zip`: the committed files only
 (`git archive`, so `.venv/`, `data/`, SSH keys and API tokens cannot slip in), without
-`docs/notes/` (the group's study notes, not part of the deliverable), plus
+`docs/notes/` and `docs/PLAN.md` (the group's study notes and working plan, not part of the
+deliverable), plus
 `checkpoints/best_segment.ckpt`, all under a top folder `CSF425_2026_04/`. Before sending, unzip
 it into an empty folder and check that it holds no `csisdl_*`, `kaggle*`, `*.npz` or raw board
 images, and that both `run_*.sh` scripts work from there.
 
-Plan and open risks: [docs/PLAN.md](docs/PLAN.md).
