@@ -20,7 +20,7 @@ for k in 0 1 2 3 4; do
     .venv/bin/python -u -m src.classification.train --name "$name" --seed 1337 $args --set "fold=$k" </dev/null
 done
 final=$(.venv/bin/python - <<'PY'
-import json, statistics
+import json, statistics, sys
 rows = json.load(open("classification_stats.json"))["trials"]
 def folds(n):
     return [t for t in rows if t["config_name"] in {f"{n}_fold{k}" for k in range(5)}]
@@ -28,7 +28,6 @@ new = folds("efficientnet_crop128_size_224_weighted_loss_lrdouble")
 cur = folds("efficientnet_crop128_size_224_weighted_loss")
 m_new = statistics.mean(t["val_metrics"]["score"] for t in new)
 m_cur = statistics.mean(t["val_metrics"]["score"] for t in cur)
-import sys
 print(f"CV mean: lr 0.001 {m_new:.4f}, current {m_cur:.4f}", file=sys.stderr)
 if len(new) == 5 and m_new >= m_cur + 0.005:
     stop = int(statistics.median(t["val_metrics"]["best_epoch"] for t in new))

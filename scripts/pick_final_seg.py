@@ -59,6 +59,7 @@ FOLDS = 5
 TOP = 2
 BAND = 0.005
 RESULTS = pathlib.Path("results/segmentation")
+LR_TUNES = ("lrhalf", "lrdouble")
 
 
 def name(changes):
@@ -84,9 +85,7 @@ def score(trial):
 def screened(split):
     """{changes: fixed-split score} for the baseline and each single change run so far."""
     return {
-        cs: score(split[name(cs)])
-        for cs in [()] + [(c,) for c in CHANGES]
-        if name(cs) in split
+        cs: score(split[name(cs)]) for cs in [()] + [(c,) for c in CHANGES] if name(cs) in split
     }
 
 
@@ -133,46 +132,39 @@ def tunes(winner):
     return out
 
 
+def tuned(winner, key):
+    """The run name of a round-2 setting on top of the winner."""
+    return f"{name(winner)}_{key}"
+
+
 def round2_best(split, winner):
-    """The round-2 run with the best fixed-split score, if it beats the winner by BAND."""
-    runs = {
-        k: split[f"{name(winner)}_{k}"]
-        for k in tunes(winner)
-        if f"{name(winner)}_{k}" in split
-    }
-    if not runs:
+    """The round-2 setting with the best fixed-split score, if it beats the winner by BAND."""
+    keys = [k for k in tunes(winner) if tuned(winner, k) in split]
+    if not keys:
         return None
-    key = max(runs, key=lambda k: score(runs[k]))
-    return key if score(runs[key]) >= score(split[name(winner)]) + BAND else None
-
-
-LR_TUNES = ("lrhalf", "lrdouble")
+    key = max(keys, key=lambda k: score(split[tuned(winner, k)]))
+    return key if score(split[tuned(winner, key)]) >= score(split[name(winner)]) + BAND else None
 
 
 def round3(split, winner):
     """Round 3: {run name: trainer settings} built from round 2's runs (see the docstring)."""
+    settings = tunes(winner)
     base = score(split[name(winner)])
     good = [
         k
-        for k in tunes(winner)
-        if f"{name(winner)}_{k}" in split
-        and score(split[f"{name(winner)}_{k}"]) >= base + BAND
+        for k in settings
+        if tuned(winner, k) in split and score(split[tuned(winner, k)]) >= base + BAND
     ]
     lrs = [k for k in good if k in LR_TUNES]
-    lr = max(lrs, key=lambda k: score(split[f"{name(winner)}_{k}"])) if lrs else None
+    lr = max(lrs, key=lambda k: score(split[tuned(winner, k)])) if lrs else None
     others = [k for k in good if k not in LR_TUNES]
-    sets = {k: tunes(winner)[k] for k in others}
+    other_sets = [x for k in others for x in settings[k]]
     out = {}
     keys = ([lr] if lr else []) + others
     if len(keys) > 1:
-        lr_sets = tunes(winner)[lr] if lr else []
-        out[f"{name(winner)}_{'_'.join(keys)}"] = lr_sets + [
-            x for k in others for x in sets[k]
-        ]
+        out[tuned(winner, "_".join(keys))] = (settings[lr] if lr else []) + other_sets
     if lr == "lrdouble":
-        out[f"{name(winner)}_{'_'.join(['lrquad', *others])}"] = ["lr=0.02"] + [
-            x for k in others for x in sets[k]
-        ]
+        out[tuned(winner, "_".join(["lrquad", *others]))] = ["lr=0.02", *other_sets]
     return out
 
 
@@ -193,10 +185,10 @@ def best_of(split, candidates, against):
 def after_round2(split, folds, winner):
     """(run name, extra trainer settings) of the configuration in front after round 2."""
     key = round2_best(split, winner)
-    if key and len(folds[f"{name(winner)}_{key}"]) == FOLDS:
-        tuned = f"{name(winner)}_{key}"
-        if cv_mean(folds, tuned) >= cv_mean(folds, name(winner)) + BAND:
-            return tuned, tunes(winner)[key]
+    if key and len(folds[tuned(winner, key)]) == FOLDS:
+        run = tuned(winner, key)
+        if cv_mean(folds, run) >= cv_mean(folds, name(winner)) + BAND:
+            return run, tunes(winner)[key]
     return name(winner), []
 
 
@@ -217,9 +209,7 @@ def changes_of(run_name):
 def cross_validated(split, folds):
     """The top TOP, and every other combination of CHANGES with all of its folds."""
     done = {
-        changes_of(n)
-        for n, f in folds.items()
-        if len(f) == FOLDS and changes_of(n) is not None
+        changes_of(n) for n, f in folds.items() if len(f) == FOLDS and changes_of(n) is not None
     }
     return list(dict.fromkeys(finalists(split) + sorted(done, key=name)))
 
@@ -237,7 +227,6 @@ def choose(split, folds):
         (cs for cs in mean if mean[cs] >= best - BAND),
         key=lambda cs: (len(cs), -mean[cs]),
     )
-    runs = list(folds[name(winner)].values())
     record = {
         "rule": f"screen each change once (seed {SEED}); combine those beating the "
         f"baseline by {BAND}, one per group; {FOLDS}-fold CV for the top {TOP}; the "
@@ -252,11 +241,7 @@ def choose(split, folds):
         "combined": name(combined(split)),
         "cv_mean": {name(cs): round(m, 4) for cs, m in mean.items()},
         "cv_std": {name(cs): round(statistics.stdev(v), 4) for cs, v in cv.items()},
-        "winner": name(winner),
-        "stop_epoch": int(
-            statistics.median(t["val_metrics"]["best_epoch"] for t in runs)
-        ),
-        "threshold": round(statistics.mean(t["threshold"] for t in runs), 2),
+        "round1_winner": name(winner),
     }
     return winner, record
 
@@ -296,8 +281,8 @@ def main():
     elif args.step == "round2":
         winner, _ = choose(split, folds)
         for key, sets in tunes(winner).items():
-            if f"{name(winner)}_{key}" not in split:
-                print(trainer_args(f"{name(winner)}_{key}", winner, *sets))
+            if tuned(winner, key) not in split:
+                print(trainer_args(tuned(winner, key), winner, *sets))
     elif args.step == "round2cv":
         winner, _ = choose(split, folds)
         key = round2_best(split, winner)
@@ -305,9 +290,7 @@ def main():
             run_name = f"{name(winner)}_{key}"
             for k in range(FOLDS):
                 if k not in folds[run_name]:
-                    print(
-                        trainer_args(run_name, winner, *tunes(winner)[key], f"fold={k}")
-                    )
+                    print(trainer_args(run_name, winner, *tunes(winner)[key], f"fold={k}"))
     elif args.step in ("round3", "round3cv"):
         winner, _ = choose(split, folds)
         candidates = round3(split, winner)
@@ -321,42 +304,32 @@ def main():
             if best:
                 for k in range(FOLDS):
                     if k not in folds[best]:
-                        print(
-                            trainer_args(best, winner, *candidates[best], f"fold={k}")
-                        )
+                        print(trainer_args(best, winner, *candidates[best], f"fold={k}"))
     else:
         winner, record = choose(split, folds)
         key = round2_best(split, winner)
         candidates = round3(split, winner)
         waiting = [r for r in candidates if not attempted(r)]
-        for r in [f"{name(winner)}_{key}"] if key else []:
-            waiting += [
-                f"{r}_fold{k}" for k in range(FOLDS) if not attempted(f"{r}_fold{k}")
-            ]
+        if key:
+            r = tuned(winner, key)
+            waiting += [f"{r}_fold{k}" for k in range(FOLDS) if not attempted(f"{r}_fold{k}")]
         front, sets = after_round2(split, folds, winner)
         best = best_of(split, candidates, front)
         if best:
-            waiting += [
-                f"{best}_fold{k}"
-                for k in range(FOLDS)
-                if not attempted(f"{best}_fold{k}")
-            ]
+            waiting += [f"{best}_fold{k}" for k in range(FOLDS) if not attempted(f"{best}_fold{k}")]
         if waiting:
             print(f"final waits for {waiting}", file=sys.stderr)
             return
         record["round2"] = {
-            f"{name(winner)}_{k}": round(score(split[f"{name(winner)}_{k}"]), 4)
+            tuned(winner, k): round(score(split[tuned(winner, k)]), 4)
             for k in tunes(winner)
-            if f"{name(winner)}_{k}" in split
+            if tuned(winner, k) in split
         }
-        if key and len(folds[f"{name(winner)}_{key}"]) == FOLDS:
+        if key and len(folds[tuned(winner, key)]) == FOLDS:
             record["round2_cv_mean"] = {
-                n: round(cv_mean(folds, n), 4)
-                for n in (name(winner), f"{name(winner)}_{key}")
+                n: round(cv_mean(folds, n), 4) for n in (name(winner), tuned(winner, key))
             }
-        record["round3"] = {
-            r: round(score(split[r]), 4) for r in candidates if r in split
-        }
+        record["round3"] = {r: round(score(split[r]), 4) for r in candidates if r in split}
         if best and len(folds[best]) == FOLDS:
             record["round3_cv_mean"] = {
                 front: round(cv_mean(folds, front), 4),
@@ -367,14 +340,16 @@ def main():
         runs = list(folds[front].values())
         record.update(
             winner=front,
-            stop_epoch=int(
-                statistics.median(t["val_metrics"]["best_epoch"] for t in runs)
-            ),
+            stop_epoch=int(statistics.median(t["val_metrics"]["best_epoch"] for t in runs)),
             threshold=round(statistics.mean(t["threshold"] for t in runs), 2),
         )
         (RESULTS / "final_choice.json").write_text(json.dumps(record, indent=2) + "\n")
-        extra = [*sets, "final=true", f"stop_epoch={record['stop_epoch']}"]
-        extra.append(f"threshold={record['threshold']}")
+        extra = [
+            *sets,
+            "final=true",
+            f"stop_epoch={record['stop_epoch']}",
+            f"threshold={record['threshold']}",
+        ]
         print(trainer_args(f"{front}_final", winner, *extra))
 
 

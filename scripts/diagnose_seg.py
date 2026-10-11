@@ -15,14 +15,13 @@ import argparse
 import collections
 
 import numpy as np
-import torch
 from pycocotools import mask as mask_utils
 from pycocotools.coco import COCO
 
 from src.common import metrics
 from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS
-from src.segmentation.model import build
+from src.segmentation.model import load
 from src.segmentation.train import board_gt, evaluate, predict_boards
 
 
@@ -61,11 +60,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("checkpoint")
     args = parser.parse_args()
-    saved = torch.load(args.checkpoint, map_location="cuda", weights_only=False)
+    model, saved = load(args.checkpoint)
     s, t_star = saved["settings"], saved["threshold"]
-    model = build(False, s["detections_per_tile"], s["min_score"]).cuda()
-    model.load_state_dict(saved["state_dict"])
-    gt = board_gt("train", set(val_boards()))
+    gt = board_gt("train", set(val_boards(s.get("fold"))))
     preds, _ = predict_boards(model, gt, s)
     anns = gt["annotations"]
 
@@ -97,9 +94,7 @@ def main():
     for k in np.argsort([-p["score"] for p in preds]):
         if preds[k]["score"] >= t_star and iou[k] >= 0.5 and best[k] not in taken:
             taken[best[k]] = preds[k]["category_id"]
-    print(
-        f"\nper class at t* = {t_star:.2f}: parts, found, named right of found, top wrong name"
-    )
+    print(f"\nper class at t* = {t_star:.2f}: parts, found, named right of found, top wrong name")
     for c, ab in enumerate(ABBREVS, start=1):
         mine = [i for i, a in enumerate(anns) if a["category_id"] == c]
         if not mine:

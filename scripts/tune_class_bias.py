@@ -31,9 +31,7 @@ STEPS = (-1.0, -0.5, -0.25, 0.25, 0.5, 1.0)
 def score(labels, logp, bias):
     z = logp + bias
     p = np.exp(z - z.max(axis=1, keepdims=True))
-    return metrics.classification_scores(labels, p / p.sum(axis=1, keepdims=True))[
-        "score"
-    ]
+    return metrics.classification_scores(labels, p / p.sum(axis=1, keepdims=True))["score"]
 
 
 def tune(labels, logp, passes=4):
@@ -75,18 +73,14 @@ def main():
     gains = []
     for k in range(5):
         rest = [f for j, f in enumerate(folds) if j != k]
-        bias = tune(
-            np.concatenate([f[0] for f in rest]), np.concatenate([f[1] for f in rest])
-        )
+        bias = tune(np.concatenate([f[0] for f in rest]), np.concatenate([f[1] for f in rest]))
         before = score(*folds[k], np.zeros(NUM_CLASSES))
         after = score(*folds[k], bias)
         gains.append(after - before)
         print(f"fold {k}: score {before:.4f} -> {after:.4f} ({after - before:+.4f})")
     print(f"nested estimate of the gain: {np.mean(gains):+.4f} +- {np.std(gains):.4f}")
 
-    bias = tune(
-        np.concatenate([f[0] for f in folds]), np.concatenate([f[1] for f in folds])
-    )
+    bias = tune(np.concatenate([f[0] for f in folds]), np.concatenate([f[1] for f in folds]))
     out = pathlib.Path("results/classification") / f"{args.name}_class_bias.json"
     out.write_text(
         json.dumps(

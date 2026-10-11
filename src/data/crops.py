@@ -17,16 +17,7 @@ from PIL import Image, ImageDraw
 
 from src.common.taxonomy import ID_TO_ABBREV
 
-# Boards reach 8291x4968, well past Pillow's default bomb threshold.
-Image.MAX_IMAGE_PIXELS = None
-
 FIELDS = ("images", "labels", "ann_id", "board", "source", "bbox")
-
-
-def load_board(path):
-    """Board image as an HxWx3 uint8 RGB array."""
-    with Image.open(path) as im:
-        return np.asarray(im.convert("RGB"))
 
 
 def crop_instance(board, bbox, size, context_pad):
@@ -54,9 +45,7 @@ def crop_instance(board, bbox, size, context_pad):
 
 def crop_path(root, split, size, context_pad):
     """crops_<split>_<size>_pad<percent>.npz, e.g. crops_train_128_pad15.npz."""
-    return (
-        pathlib.Path(root) / f"crops_{split}_{size}_pad{round(context_pad * 100)}.npz"
-    )
+    return pathlib.Path(root) / f"crops_{split}_{size}_pad{round(context_pad * 100)}.npz"
 
 
 def save_crops(path, arrays):
@@ -89,9 +78,7 @@ def preview_grid(images, labels, per_class=8, seed=0):
             f"{ID_TO_ABBREV[int(cid)]} {len(idx)}",
             fill="black",
         )
-        for col, i in enumerate(
-            rng.choice(idx, size=min(per_class, len(idx)), replace=False)
-        ):
+        for col, i in enumerate(rng.choice(idx, size=min(per_class, len(idx)), replace=False)):
             tile_im = Image.fromarray(images[i]).resize((tile, tile), Image.NEAREST)
             grid.paste(tile_im, (label_w + col * (tile + gap), top))
     return grid

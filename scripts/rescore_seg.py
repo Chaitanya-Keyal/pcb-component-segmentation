@@ -20,7 +20,7 @@ import torch
 
 from src.common import metrics, plots
 from src.common.splits import val_boards
-from src.segmentation.model import build
+from src.segmentation.model import load
 from src.segmentation.train import (
     STATS,
     board_gt,
@@ -45,12 +45,8 @@ def main():
         if not t["val_metrics"].get("held_out", True):
             print(f"{run}: final run, t* from its folds; skipped")
             continue
-        saved = torch.load(
-            t["checkpoint_name"], map_location="cuda", weights_only=False
-        )
+        model, saved = load(t["checkpoint_name"])
         s = saved["settings"]
-        model = build(False, s["detections_per_tile"], s["min_score"]).cuda()
-        model.load_state_dict(saved["state_dict"])
         out_dir = pathlib.Path("results/segmentation") / run
 
         val_gt = board_gt("train", set(val_boards(s.get("fold"))))
@@ -60,9 +56,7 @@ def main():
         test_ev, test_curves = evaluate(test_gt, test_preds)
         blocks = {
             "val_metrics": summary(metrics.segmentation_scores(val_ev, t_star), t_star),
-            "test_metrics": summary(
-                metrics.segmentation_scores(test_ev, t_star), t_star
-            )
+            "test_metrics": summary(metrics.segmentation_scores(test_ev, t_star), t_star)
             | {"by_source": by_source(test_gt, test_preds, t_star)},
         }
         drift = {
@@ -93,8 +87,7 @@ def main():
         torch.save(saved, t["checkpoint_name"])
         STATS.write_text(json.dumps(doc, indent=2) + "\n")
         print(
-            f"{run}: val S {t['val_metrics']['score']:.4f} at t* {t_star:.2f} "
-            f"(was {old:.2f})",
+            f"{run}: val S {t['val_metrics']['score']:.4f} at t* {t_star:.2f} (was {old:.2f})",
             flush=True,
         )
 

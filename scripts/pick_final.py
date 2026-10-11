@@ -41,7 +41,7 @@ def load(stats_path):
         name = t["config_name"]
         if any(x in name for x in EXCLUDED):
             continue
-        m = re.fullmatch(r"(.+)_fold(\d)", name)
+        m = re.fullmatch(r"(.+)_fold(\d+)", name)
         if m:
             folds[m.group(1)][int(m.group(2))] = t
         else:

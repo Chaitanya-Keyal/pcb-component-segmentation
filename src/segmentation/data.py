@@ -35,8 +35,7 @@ class Tiles(torch.utils.data.Dataset):
         self.tiles = [
             im
             for im in doc["images"]
-            if keep(im["board"])
-            and (mode != "graph_f_only" or im["source"] == "Graph-F")
+            if keep(im["board"]) and (mode != "graph_f_only" or im["source"] == "Graph-F")
         ]
         self.anns = {im["id"]: [] for im in self.tiles}
         for a in doc["annotations"]:
@@ -69,10 +68,7 @@ class Tiles(torch.utils.data.Dataset):
         """
         classes = [{a["category_id"] for a in self.anns[t["id"]]} for t in self.tiles]
         tiles_with = collections.Counter(c for cs in classes for c in cs)
-        r = {
-            c: max(1.0, math.sqrt(threshold * len(self.tiles) / n))
-            for c, n in tiles_with.items()
-        }
+        r = {c: max(1.0, math.sqrt(threshold * len(self.tiles) / n)) for c, n in tiles_with.items()}
         return torch.tensor([max((r[c] for c in cs), default=1.0) for cs in classes])
 
     def __getitem__(self, i):
@@ -117,14 +113,10 @@ def flip_rotate(image, masks, boxes, size):
     # torch's generator, not numpy's: DataLoader workers get distinct torch seeds.
     if torch.rand(()) < 0.5:
         image, masks = image.flip(-1), masks.flip(-1)
-        boxes = torch.stack(
-            [size - boxes[:, 2], boxes[:, 1], size - boxes[:, 0], boxes[:, 3]], 1
-        )
+        boxes = torch.stack([size - boxes[:, 2], boxes[:, 1], size - boxes[:, 0], boxes[:, 3]], 1)
     for _ in range(int(torch.randint(4, ()))):
         image, masks = image.rot90(1, (-2, -1)), masks.rot90(1, (-2, -1))
-        boxes = torch.stack(
-            [boxes[:, 1], size - boxes[:, 2], boxes[:, 3], size - boxes[:, 0]], 1
-        )
+        boxes = torch.stack([boxes[:, 1], size - boxes[:, 2], boxes[:, 3], size - boxes[:, 0]], 1)
     return image.contiguous(), masks.contiguous(), boxes
 
 

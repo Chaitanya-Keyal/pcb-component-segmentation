@@ -2,6 +2,10 @@
 
     PYTHONPATH=$HOME/ocr-pkgs python -m scripts.check_ocr
 
+docTR is not a project dependency: it was installed into a folder of its own
+(`pip install --target $HOME/ocr-pkgs python-doctr`), its weights fetched from docTR's GitHub
+releases into ~/.cache/doctr/models, and both were removed once OCR was not built.
+
 Most parts have their reference designator printed beside them (R144, C26, FB4), and the
 classes largely follow its letters. A pretrained OCR model (docTR: db_mobilenet_v3_large to
 find text, crnn_mobilenet_v3_small to read it) reads every validation board tile by tile, in
@@ -21,6 +25,7 @@ import re
 
 import numpy as np
 import torch
+import yaml
 from doctr.models import ocr_predictor
 
 from src.common.splits import val_boards
@@ -29,7 +34,8 @@ from src.common.viz import load_image
 from src.data.tiles import cut_tile, tile_grid
 from src.segmentation.train import IMAGES, board_gt
 
-TILE, OVERLAP = 1024, 256
+TILING = yaml.safe_load(pathlib.Path("config.yml").read_text())["segmentation"]["tiling"]
+TILE, OVERLAP = TILING["tile"], TILING["overlap"]  # the model's own tiling
 REACH = 1.5
 MIN_CONFIDENCE = 0.5
 DESIGNATOR = re.compile(r"^([A-Z]{1,3})(\d{1,4})[A-Z]?$")
@@ -45,9 +51,7 @@ def read_board(predictor, image):
         tile = cut_tile(image, x0, y0, TILE)
         turns = [np.ascontiguousarray(np.rot90(tile, k)) for k in range(4)]
         for k, page in enumerate(predictor(turns).pages):
-            for word in (
-                w for b in page.blocks for line in b.lines for w in line.words
-            ):
+            for word in (w for b in page.blocks for line in b.lines for w in line.words):
                 match = DESIGNATOR.match(word.value.upper())
                 if not match or word.confidence < MIN_CONFIDENCE:
                     continue
@@ -79,14 +83,12 @@ def main():
             f"{im['board']}: {len(anns)} parts, {len(words)} designator-like words",
             flush=True,
         )
-        if not words:
-            for a in anns:
-                counts[ABBREVS[a["category_id"] - 1]]["parts"] += 1
-            continue
-        pos = np.array([(x, y) for _, _, x, y in words])
+        pos = np.array([(x, y) for _, _, x, y in words]).reshape(-1, 2)
         for a in anns:
             ab = ABBREVS[a["category_id"] - 1]
             counts[ab]["parts"] += 1
+            if not words:
+                continue
             x, y, w, h = a["bbox"]
             dist = np.hypot(pos[:, 0] - (x + w / 2), pos[:, 1] - (y + h / 2))
             j = int(dist.argmin())
@@ -127,9 +129,8 @@ def main():
             f"right letters of those {r['right_letters']:.0%}"
         )
     for ab, r in report.items():
-        print(
-            f"  {ab:4s} {r['parts']:5d}  near {r['designator_near']:5.0%}  right {r['right_letters']:5.0%}"
-        )
+        near, right = r["designator_near"], r["right_letters"]
+        print(f"  {ab:4s} {r['parts']:5d}  near {near:5.0%}  right {right:5.0%}")
 
 
 if __name__ == "__main__":

@@ -17,20 +17,14 @@ def test_models_give_25_scores(name, use_size):
     assert model(torch.zeros(2, 3, 64, 64), torch.ones(2, 2)).shape == (2, 25)
 
 
-@pytest.mark.parametrize(
-    ("class_balance", "rare_share"), [(0, 0.1), (0.5, 0.25), (1, 0.5)]
-)
+@pytest.mark.parametrize(("class_balance", "rare_share"), [(0, 0.1), (0.5, 0.25), (1, 0.5)])
 def test_class_balance(class_balance, rare_share):
     # 900 crops of class 0 and 100 of class 1. With weight n ** -b per crop, class 1's share
     # of draws is 100 ** (1 - b) / (900 ** (1 - b) + 100 ** (1 - b)): 0.1, 0.25 and 0.5.
     torch.manual_seed(0)
     labels = torch.cat([torch.zeros(900), torch.ones(100)]).long()
     drawn = torch.cat(
-        [
-            y
-            for _ in range(20)
-            for _, y in train_batches((labels, labels), 256, class_balance)
-        ]
+        [y for _ in range(20) for _, y in train_batches((labels, labels), 256, class_balance)]
     )
     assert drawn.float().mean().item() == pytest.approx(rare_share, abs=0.02)
 

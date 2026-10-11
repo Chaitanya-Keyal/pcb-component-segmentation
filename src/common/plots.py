@@ -39,9 +39,7 @@ def f1_by_iou(thresholds, curves, chosen, path, title, ious=(50, 60, 70, 95)):
     """Macro mask F1(t) at several IoU cutoffs (curves from metrics.sweep), t* marked."""
     fig, ax = plt.subplots(figsize=(6, 4))
     for iou in ious:
-        ax.plot(
-            thresholds, curves[f"f1_macro_iou{iou}"], label=f"IoU >= {iou / 100:.2f}"
-        )
+        ax.plot(thresholds, curves[f"f1_macro_iou{iou}"], label=f"IoU >= {iou / 100:.2f}")
     ax.axvline(chosen, color="gray", linestyle="--", label=f"t* = {chosen:.2f}")
     ax.set(
         xlabel="confidence threshold t",
@@ -74,9 +72,7 @@ def loss_curves(history, path, title):
 
 def per_class(values, path, title):
     """values: {metric name: 25 per-class values}. One row of class-colored bars per metric."""
-    fig, axes = plt.subplots(
-        len(values), 1, figsize=(10, 2.2 * len(values)), squeeze=False
-    )
+    fig, axes = plt.subplots(len(values), 1, figsize=(10, 2.2 * len(values)), squeeze=False)
     for ax, (name, v) in zip(axes[:, 0], values.items(), strict=True):
         ax.bar(ABBREVS, v, color=COLORS_HEX, edgecolor="black", linewidth=0.3)
         ax.set(ylabel=name, ylim=(0, 1.02))

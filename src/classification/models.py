@@ -79,9 +79,7 @@ class Classifier(nn.Module):
 
 
 def build(name, pretrained=True, use_size=False, relative_size=False):
-    features, dim = (
-        small_cnn() if name == "small_cnn" else torchvision_features(name, pretrained)
-    )
+    features, dim = small_cnn() if name == "small_cnn" else torchvision_features(name, pretrained)
     return Classifier(features, dim, use_size, relative_size)
 
 

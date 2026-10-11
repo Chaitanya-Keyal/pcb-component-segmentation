@@ -45,9 +45,7 @@ def mask_polygons(mask, x=0, y=0):
         mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
     )
     return [
-        (c.reshape(-1, 2) + (x, y)).reshape(-1).tolist()
-        for c in contours
-        if len(c) >= 3
+        (c.reshape(-1, 2) + np.array([x, y])).reshape(-1).tolist() for c in contours if len(c) >= 3
     ]
 
 
@@ -63,21 +61,13 @@ def _label(image, text, x, y, rgb):
     cv2.putText(image, text, (x, y - base), FONT, 0.4, (255, 255, 255), 1, cv2.LINE_AA)
 
 
-def draw_boxes(
-    image, boxes, class_ids, scores=None, scale=1.0, thickness=2, labels=True
-):
-    """[x, y, w, h] boxes in class colors, optionally tagged with class and score."""
+def draw_boxes(image, boxes, class_ids, scale=1.0, thickness=2):
+    """[x, y, w, h] boxes in class colors, each tagged with its class."""
     out = image.copy()
-    for i, (box, cid) in enumerate(zip(boxes, class_ids, strict=True)):
+    for box, cid in zip(boxes, class_ids, strict=True):
         x, y, w, h = (round(v * scale) for v in box)
         cv2.rectangle(out, (x, y), (x + w, y + h), color(cid), thickness)
-        if labels:
-            text = (
-                ID_TO_ABBREV[cid]
-                if scores is None
-                else f"{ID_TO_ABBREV[cid]} {scores[i]:.2f}"
-            )
-            _label(out, text, x, y, color(cid))
+        _label(out, ID_TO_ABBREV[cid], x, y, color(cid))
     return out
 
 

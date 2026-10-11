@@ -25,7 +25,7 @@ def test_crop_to_rle_matches_pycocotools():
 
 
 def pieces_from(board, tile, starts):
-    """Cut a labelled board (0 = background, k = component k) into tiles, as a model would see it."""
+    """Cut a labelled board (0 = background, k = component k) into tiles, as a model sees it."""
     out = []
     height, width = board.shape
     for x0 in starts:

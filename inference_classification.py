@@ -2,7 +2,7 @@
 """Standalone inference and evaluation for Exercise 1, PCB component classification.
 
 This file imports only external packages. The taxonomy, palette, model, pre- and
-post-processing, metrics and visualization are all defined here rather than imported
+post-processing, metrics and drawing are all defined here rather than imported
 from src/, so it runs from a clean checkout with nothing beside it but a checkpoint.
 
 The task gives the boxes: every annotated box is cut from its board, classified, and
@@ -23,8 +23,6 @@ Outputs:
     <out>/predictions.json   per box: board, annotation id, box, predicted class, score
     <out>/metrics.json       S_cls, macro and micro P/R/F1, accuracy, per-class values
 """
-
-from __future__ import annotations
 
 import argparse
 import json
@@ -86,9 +84,6 @@ def rgb(class_id):
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
-# --- model --------------------------------------------------------------------------
-
-
 class Classifier(nn.Module):
     """A torchvision backbone without its ImageNet layer, plus the box's two log-sides
     (BatchNorm, then 32 features) beside the image features, then a 25-class layer."""
@@ -102,9 +97,7 @@ class Classifier(nn.Module):
             dim = self.features.classifier[-1].in_features
             self.features.classifier[-1] = nn.Identity()
         self.size = (
-            nn.Sequential(nn.BatchNorm1d(2), nn.Linear(2, 32), nn.ReLU())
-            if use_size
-            else None
+            nn.Sequential(nn.BatchNorm1d(2), nn.Linear(2, 32), nn.ReLU()) if use_size else None
         )
         self.head = nn.Linear(dim + (32 if use_size else 0), NUM_CLASSES)
 
@@ -124,7 +117,10 @@ def load_model(path, device):
     return model.to(device).eval(), ckpt, params
 
 
-# --- pre-processing -----------------------------------------------------------------
+def board_name(file_name):
+    """An output name for an image without a board name: its path without the suffix, with
+    folders joined by _, so images with the same file name in two folders stay apart."""
+    return str(pathlib.Path(file_name).with_suffix("")).replace("/", "_")
 
 
 def load_board(path):
@@ -174,24 +170,17 @@ def prepare(crops, input_size):
 
 @torch.no_grad()
 def predict(model, crops, sides, input_size, device, batch_size):
-    """Class probabilities, N x 25. On a GPU the forward pass runs in 16 bits as in
-    training (bfloat16 where supported), on a CPU in 32 bits."""
-    half = (
-        torch.bfloat16
-        if device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8
-        else torch.float16
-    )
+    """Class probabilities, N x 25. On a GPU with bfloat16 (Ampere and newer) the forward
+    pass runs in it, as in training; elsewhere in 32 bits."""
+    half = device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8
     probs = []
     for i in range(0, len(crops), batch_size):
         x = prepare(crops[i : i + batch_size], input_size).to(device)
         size = torch.from_numpy(sides[i : i + batch_size]).to(device)
-        with torch.autocast(device.type, dtype=half, enabled=device.type == "cuda"):
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=half):
             logits = model(x, size).float()
         probs.append(logits.softmax(dim=1).cpu())
     return torch.cat(probs).numpy() if probs else np.zeros((0, NUM_CLASSES))
-
-
-# --- metrics ------------------------------------------------------------------------
 
 
 def _div(a, b):
@@ -224,7 +213,7 @@ def classification_scores(labels, probs, threshold, classes=None):
     def mean(v):
         return float(v[keep].mean()) if keep.any() else 0.0
 
-    out = {
+    return {
         "score": 0.2 * mean(p) + 0.2 * mean(r) + 0.6 * mean(f1),
         "p_macro": mean(p),
         "r_macro": mean(r),
@@ -248,10 +237,6 @@ def classification_scores(labels, probs, threshold, classes=None):
             if n_true[k] or n_pred[k]
         },
     }
-    return out
-
-
-# --- visualisation ------------------------------------------------------------------
 
 
 def draw_board(board, boxes, class_ids, scores, max_side):
@@ -259,11 +244,7 @@ def draw_board(board, boxes, class_ids, scores, max_side):
     without a prediction (class 0) in white; a legend of the classes drawn."""
     scale = min(1.0, max_side / max(board.shape[:2]))
     size = (round(board.shape[1] * scale), round(board.shape[0] * scale))
-    out = (
-        cv2.resize(board, size, interpolation=cv2.INTER_AREA)
-        if scale < 1
-        else board.copy()
-    )
+    out = cv2.resize(board, size, interpolation=cv2.INTER_AREA) if scale < 1 else board.copy()
     for box, cid, sc in zip(boxes, class_ids, scores, strict=True):
         x, y, w, h = (round(v * scale) for v in box)
         col = rgb(cid) if cid else ABSTAIN_RGB
@@ -273,13 +254,11 @@ def draw_board(board, boxes, class_ids, scores, max_side):
             (tw, th), base = cv2.getTextSize(text, FONT, 0.4, 1)
             ty = max(y, th + base)
             cv2.rectangle(out, (x, ty - th - base), (x + tw, ty), col, -1)
-            cv2.putText(
-                out, text, (x, ty - base), FONT, 0.4, (255, 255, 255), 1, cv2.LINE_AA
-            )
+            cv2.putText(out, text, (x, ty - base), FONT, 0.4, (255, 255, 255), 1, cv2.LINE_AA)
     ids, counts = np.unique([c for c in class_ids if c], return_counts=True)
     lines = [
         (int(c), f"{ABBREVS[c - 1]:<4s}{NAMES[c - 1]} ({n})")
-        for c, n in zip(ids, counts)
+        for c, n in zip(ids, counts, strict=True)
     ]
     lines.append((0, f"no prediction ({sum(1 for c in class_ids if not c)})"))
     panel = np.full((out.shape[0], 300, 3), 255, np.uint8)
@@ -296,14 +275,17 @@ def draw_board(board, boxes, class_ids, scores, max_side):
     return np.hstack([out, panel])
 
 
-# --- main ---------------------------------------------------------------------------
-
-
 def parse_classes(text):
-    """'R,C,U' or '1,2,3' to class ids."""
-    if not text:
-        return None
-    return [int(t) if t.isdigit() else ABBREVS.index(t) + 1 for t in text.split(",")]
+    """'R,C,U' or '1,2,3' to class ids, checked when the arguments are read."""
+    ids = []
+    for t in (t.strip().upper() for t in text.split(",")):
+        if t in ABBREVS:
+            ids.append(ABBREVS.index(t) + 1)
+        elif t.isdigit() and 1 <= int(t) <= NUM_CLASSES:
+            ids.append(int(t))
+        else:
+            raise argparse.ArgumentTypeError(f"unknown class {t!r}")
+    return ids
 
 
 def parse_args(argv=None):
@@ -311,24 +293,18 @@ def parse_args(argv=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument("--checkpoint", default="checkpoints/best_classification.ckpt")
-    p.add_argument(
-        "--images", required=True, help="folder the file_name paths are relative to"
-    )
-    p.add_argument(
-        "--annotations", required=True, help="COCO json with the component boxes"
-    )
+    p.add_argument("--images", required=True, help="folder the file_name paths are relative to")
+    p.add_argument("--annotations", required=True, help="COCO json with the component boxes")
     p.add_argument("--out", default="results/classification")
+    p.add_argument("--threshold", type=float, help="confidence t; default: t* in the checkpoint")
     p.add_argument(
-        "--threshold", type=float, help="confidence t; default: t* in the checkpoint"
-    )
-    p.add_argument(
-        "--classes", help="classes to average over, e.g. R,C,U; default: those present"
+        "--classes",
+        type=parse_classes,
+        help="classes to average over, e.g. R,C,U; default: those present",
     )
     p.add_argument("--device", default="cuda", help="cuda or cpu; falls back to cpu")
     p.add_argument("--batch-size", type=int, default=256)
-    p.add_argument(
-        "--max-side", type=int, default=2000, help="longer side of saved images"
-    )
+    p.add_argument("--max-side", type=int, default=2000, help="longer side of saved images")
     p.add_argument("--no-eval", action="store_true", help="predict and draw only")
     return p.parse_args(argv)
 
@@ -356,22 +332,15 @@ def main(argv=None):
     predictions, labels, all_probs = [], [], []
     for im in doc["images"]:
         board_anns = anns.get(im["id"], [])
-        name = im.get("board") or pathlib.Path(im["file_name"]).stem
+        name = im.get("board") or board_name(im["file_name"])
         board = load_board(pathlib.Path(args.images) / im["file_name"])
         boxes = [a["bbox"] for a in board_anns]
         crops = (
-            np.stack(
-                [
-                    crop_instance(board, b, s["crop_size"], s["context_pad"])
-                    for b in boxes
-                ]
-            )
+            np.stack([crop_instance(board, b, s["crop_size"], s["context_pad"]) for b in boxes])
             if boxes
             else np.zeros((0, s["crop_size"], s["crop_size"], 3), np.uint8)
         )
-        probs = predict(
-            model, crops, box_sides(boxes), ckpt["input_size"], device, args.batch_size
-        )
+        probs = predict(model, crops, box_sides(boxes), ckpt["input_size"], device, args.batch_size)
         top, conf = probs.argmax(axis=1) + 1, probs.max(axis=1)
         pred = np.where(conf >= threshold, top, 0)
         for a, c, sc in zip(board_anns, pred, conf, strict=True):
@@ -399,9 +368,9 @@ def main(argv=None):
         return
     scores = classification_scores(
         np.asarray(labels),
-        np.concatenate(all_probs),
+        np.concatenate(all_probs) if all_probs else np.zeros((0, NUM_CLASSES)),
         threshold,
-        parse_classes(args.classes),
+        args.classes,
     )
     scores["trainable_params"] = params
     (out / "metrics.json").write_text(json.dumps(scores, indent=2) + "\n")

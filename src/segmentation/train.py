@@ -85,9 +85,7 @@ def parse_args():
     parser.add_argument("--name", default="maskrcnn_v2", help="trial name")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
-    parser.add_argument(
-        "--device", default="cuda" if torch.cuda.is_available() else "cpu"
-    )
+    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     return parser.parse_args()
 
 
@@ -176,8 +174,7 @@ def summary(s, threshold):
     out["n_classes"] = s["n_classes"]  # classes averaged: those with ground truth
     out["threshold"] = threshold
     out["mask_by_iou"] = {
-        iou: {k: round(float(v), 4) for k, v in at.items()}
-        for iou, at in s["by_iou"].items()
+        iou: {k: round(float(v), 4) for k, v in at.items()} for iou, at in s["by_iou"].items()
     }
     out["per_class"] = {
         ab: {
@@ -254,9 +251,7 @@ def train_epoch(model, loader, optimizer, scheduler, device, sizes):
     for images, targets in loader:
         if len(sizes) > 1:
             model.transform.min_size = (sizes[int(torch.randint(len(sizes), ()))],)
-        with torch.autocast(
-            device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"
-        ):
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
             losses = model(*to_device(images, targets, device))
         loss = sum(losses.values())
         optimizer.zero_grad(set_to_none=True)
@@ -292,15 +287,16 @@ def val_loss(model, loader, device):
     return {k: sums[k] / max(n, 1) for k in LOSS_TERMS}
 
 
-def write_plots(out_dir, run, state, t_star, curves, test_s):
-    """Loss terms, P/R/F1 over t (curves: {split: sweep}), test PR and per-class scores."""
-    total = {
-        split: [
-            round(sum(v), 5)
-            for v in zip(*state[f"{split}_terms"].values(), strict=True)
-        ]
+def loss_totals(state):
+    """The sum of the loss terms per epoch, for train and val."""
+    return {
+        split: [round(sum(v), 5) for v in zip(*state[f"{split}_terms"].values(), strict=True)]
         for split in ("train", "val")
     }
+
+
+def write_plots(out_dir, run, state, total, t_star, curves, test_s):
+    """Loss terms, P/R/F1 over t (curves: {split: sweep}), test PR and per-class scores."""
     plots.loss_curves(
         {"train total": total["train"]}
         | ({"val total": total["val"]} if total["val"] else {})
@@ -338,7 +334,6 @@ def write_plots(out_dir, run, state, t_star, curves, test_s):
         out_dir / "per_class_test.png",
         f"{run}: test, t* = {t_star:.2f}",
     )
-    return total
 
 
 def write_overlays(out_dir, gt, pieces, t_star, alpha):
@@ -373,17 +368,13 @@ def main():
         return
     validate = not s["final"]
     if not validate and (s["threshold"] is None or s["stop_epoch"] is None):
-        raise SystemExit(
-            "final needs threshold and stop_epoch, from the validated runs"
-        )
+        raise SystemExit("final needs threshold and stop_epoch, from the validated runs")
     run = f"{name}_s{seed}"
     ckpt_dir = pathlib.Path("checkpoints/seg") / run
     out_dir = pathlib.Path("results/segmentation") / run
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "settings.json").write_text(
-        json.dumps({"seed": seed, **s}, indent=2) + "\n"
-    )
+    (out_dir / "settings.json").write_text(json.dumps({"seed": seed, **s}, indent=2) + "\n")
 
     torch.manual_seed(seed)
     device = torch.device(args.device)
@@ -394,9 +385,10 @@ def main():
     val_gt = board_gt("train", held_out) if validate else None
 
     model = build(
-        s["pretrained"], s["detections_per_tile"], s["min_score"], s["scale_jitter"]
-    ).to(device)
-    sizes = train_sizes(s["scale_jitter"])
+        s["pretrained"], s["detections_per_tile"], s["min_score"], s["scale_jitter"], s["tile"]
+    )
+    model.to(device)
+    sizes = train_sizes(s["scale_jitter"], s["tile"])
     params = [p for p in model.parameters() if p.requires_grad]
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(p.numel() for p in params)
@@ -415,9 +407,7 @@ def main():
     optimizer = torch.optim.SGD(
         params, lr=s["lr"], momentum=s["momentum"], weight_decay=s["weight_decay"]
     )
-    scheduler = warmup_cosine(
-        optimizer, s["warmup_iters"], s["epochs"] * len(train_loader)
-    )
+    scheduler = warmup_cosine(optimizer, s["warmup_iters"], s["epochs"] * len(train_loader))
     state = {
         "epoch": 0,
         "best_score": -1.0,
@@ -511,7 +501,8 @@ def main():
     test_by_source = by_source(test_gt, test_preds, t_star)
     eval_seconds = time.time() - started
 
-    total = write_plots(out_dir, run, state, t_star, curves, test_s)
+    total = loss_totals(state)
+    write_plots(out_dir, run, state, total, t_star, curves, test_s)
     write_overlays(out_dir, test_gt, test_pieces, t_star, alpha)
 
     if validate:
@@ -548,9 +539,7 @@ def main():
             "runtime": {
                 "train_seconds": round(state["train_seconds"], 1),
                 "eval_seconds": round(eval_seconds, 1),
-                "device": torch.cuda.get_device_name(device)
-                if device.type == "cuda"
-                else "cpu",
+                "device": torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu",
                 "world_size": 1,
             },
             "checkpoint_name": str(best),

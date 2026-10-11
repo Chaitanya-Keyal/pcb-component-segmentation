@@ -12,6 +12,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Options alone (no paths) keep the default paths.
+case "${1:-}" in --*) set -- "" "" "" "$@" ;; esac
 PYTHON="${CSF425_PYTHON:-python3}"
 
 IMAGES="${1:-${CSF425_TEST_IMAGES:-$HERE/data/raw/graphpcb/GraphPCB}}"

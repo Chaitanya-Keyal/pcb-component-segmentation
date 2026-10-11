@@ -17,10 +17,10 @@ import pathlib
 import numpy as np
 import yaml
 
+from src.common.viz import load_image
 from src.data.crops import (
     crop_instance,
     crop_path,
-    load_board,
     preview_grid,
     save_crops,
 )
@@ -43,9 +43,7 @@ def build_split(split, size, pad):
             if not path.exists():
                 skipped += 1
                 continue
-            board = load_board(
-                path
-            )  # decode once per board; Graph-F PNGs take seconds each
+            board = load_image(path)  # decode once per board; Graph-F PNGs take seconds each
             for a in anns[im["id"]]:
                 rows["images"].append(crop_instance(board, a["bbox"], size, pad))
                 rows["labels"].append(a["category_id"])
@@ -59,9 +57,7 @@ def build_split(split, size, pad):
 
 
 def main():
-    crop = yaml.safe_load(pathlib.Path("config.yml").read_text())["classification"][
-        "crop"
-    ]
+    crop = yaml.safe_load(pathlib.Path("config.yml").read_text())["classification"]["crop"]
     parser = argparse.ArgumentParser()
     parser.add_argument("--sizes", type=int, nargs="+", default=crop["sizes"])
     parser.add_argument("--context-pad", type=float, default=crop["context_pad"])
@@ -72,14 +68,10 @@ def main():
             arrays, skipped = build_split(split, size, args.context_pad)
             save_crops(crop_path(OUT, split, size, args.context_pad), arrays)
             counts = collections.Counter(arrays["labels"].tolist())
-            print(
-                f"{split} {size}px: {len(arrays['labels'])} crops, {skipped} boards skipped"
-            )
+            print(f"{split} {size}px: {len(arrays['labels'])} crops, {skipped} boards skipped")
             print(f"  per class {dict(sorted(counts.items()))}")
             if split == "train" and size == args.sizes[0]:
-                preview_grid(arrays["images"], arrays["labels"]).save(
-                    OUT / "preview_grid.png"
-                )
+                preview_grid(arrays["images"], arrays["labels"]).save(OUT / "preview_grid.png")
 
 
 if __name__ == "__main__":

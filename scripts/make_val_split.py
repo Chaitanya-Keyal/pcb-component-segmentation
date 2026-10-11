@@ -59,9 +59,7 @@ def split_source(source, path, fraction, rng):
         val_c = sum((groups[g] for g in val), collections.Counter())
         both = [c for c in all_c if 0 < val_c[c] < all_c[c]]
         train_complete = all(val_c[c] < all_c[c] for c in all_c)
-        drift = sum(abs(val_c[c] / all_c[c] - fraction) for c in both) / max(
-            len(both), 1
-        )
+        drift = sum(abs(val_c[c] / all_c[c] - fraction) for c in both) / max(len(both), 1)
         score = (train_complete, len(both), -drift)
         if best is None or score > best[0]:
             best = (score, sorted(val))
@@ -90,9 +88,7 @@ def main():
         ),
         "val_fraction": cfg["val_fraction"],
         "seed": cfg["val_seed"],
-        "sources": {
-            s: split_source(s, p, cfg["val_fraction"], rng) for s, p in SOURCES.items()
-        },
+        "sources": {s: split_source(s, p, cfg["val_fraction"], rng) for s, p in SOURCES.items()},
     }
     pathlib.Path("data/val_split.json").write_text(json.dumps(out, indent=2))
     for s, r in out["sources"].items():
@@ -102,9 +98,7 @@ def main():
         )
         print("  class  train  val")
         for ab, (tr, va) in r["class_counts"].items():
-            print(
-                f"  {ab:5s} {tr:6d} {va:4d}" + ("   <- not in val" if va == 0 else "")
-            )
+            print(f"  {ab:5s} {tr:6d} {va:4d}" + ("   <- not in val" if va == 0 else ""))
 
 
 if __name__ == "__main__":

@@ -24,23 +24,23 @@ sets="--set box_only_supervision=both_naive --set repeat_threshold=0.1 --set sca
 
 decide() {
     $py - "$1" "$front" "$name" <<'PY'
-import json, statistics, sys
+import statistics, sys
+
+from scripts.pick_final_seg import BAND, FOLDS, cv_mean, load, score
+
 step, front, name = sys.argv[1:]
-rows = {t["config_name"]: t for t in json.load(open("segmentation_stats.json"))["trials"]}
-def score(n):
-    return rows[n]["val_metrics"]["score"]
-def folds(n):
-    return [rows[f"{n}_fold{k}"] for k in range(5) if f"{n}_fold{k}" in rows]
-def cv(n):
-    return statistics.mean(t["val_metrics"]["score"] for t in folds(n))
+split, folds = load("segmentation_stats.json")
 if step == "cv":
-    print(f"fixed split: {name} {score(name):.4f}, {front} {score(front):.4f}", file=sys.stderr)
-    print("yes" if score(name) >= score(front) + 0.005 else "")
+    a, b = score(split[name]), score(split[front])
+    print(f"fixed split: {name} {a:.4f}, {front} {b:.4f}", file=sys.stderr)
+    print("yes" if a >= b + BAND else "")
 else:
-    print(f"5-fold CV: {name} {cv(name):.4f}, {front} {cv(front):.4f}", file=sys.stderr)
-    if len(folds(name)) == 5 and cv(name) >= cv(front) + 0.005:
-        stop = int(statistics.median(t["val_metrics"]["best_epoch"] for t in folds(name)))
-        thr = round(statistics.mean(t["threshold"] for t in folds(name)), 2)
+    runs = list(folds[name].values())
+    a, b = (cv_mean(folds, n) if folds[n] else float("nan") for n in (name, front))
+    print(f"5-fold CV: {name} {a:.4f}, {front} {b:.4f}", file=sys.stderr)
+    if len(runs) == FOLDS and a >= b + BAND:
+        stop = int(statistics.median(t["val_metrics"]["best_epoch"] for t in runs))
+        thr = round(statistics.mean(t["threshold"] for t in runs), 2)
         print(f"--set final=true --set stop_epoch={stop} --set threshold={thr}")
 PY
 }

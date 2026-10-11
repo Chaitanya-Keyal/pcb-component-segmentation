@@ -48,9 +48,7 @@ ID_TO_ABBREV = {cid: ab for cid, ab, _, _ in TAXONOMY}
 ABBREV_TO_ID = {ab: cid for cid, ab, _, _ in TAXONOMY}
 ID_TO_HEX = {cid: hx for cid, _, _, hx in TAXONOMY}
 
-assert [row[0] for row in TAXONOMY] == list(range(1, NUM_CLASSES + 1)), (
-    "ids must be 1..25 in order"
-)
+assert [row[0] for row in TAXONOMY] == list(range(1, NUM_CLASSES + 1)), "ids must be 1..25 in order"
 assert len(ABBREV_TO_ID) == NUM_CLASSES, "abbreviations must be unique"
 assert len(set(COLORS_HEX)) == NUM_CLASSES, "palette colors must be unique"
 

@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 import yaml
 
-from src.common.viz import draw_masks, rle_to_polygons, save_image
+from src.common.viz import draw_masks, load_image, rle_to_polygons, save_image
 from src.data.tiles import board_boxes, cut_tile, rasterise, tile_annotations, tile_grid
 
 INTERIM = pathlib.Path("data/interim")
@@ -27,29 +27,23 @@ OUT = INTERIM / "tiles"
 
 def load_boards(split):
     """(categories, [(image entry, annotations)]) over both sources of a split."""
-    boards = []
+    boards, categories = [], None
     for source in ("graph_w", "graph_f"):
         doc = json.loads((INTERIM / f"{source}_{split}.json").read_text())
+        categories = categories or doc["categories"]
         anns = collections.defaultdict(list)
         for a in doc["annotations"]:
             anns[a["image_id"]].append(a)
-        boards += [
-            (im, anns[im["id"]])
-            for im in sorted(doc["images"], key=lambda im: im["board"])
-        ]
-    return doc["categories"], boards
+        boards += [(im, anns[im["id"]]) for im in sorted(doc["images"], key=lambda im: im["board"])]
+    return categories, boards
 
 
 def preview(doc, alpha):
     """The busiest tile with its masks drawn on, for eyeballing."""
-    busiest = collections.Counter(
-        a["image_id"] for a in doc["annotations"]
-    ).most_common(1)[0][0]
+    busiest = collections.Counter(a["image_id"] for a in doc["annotations"]).most_common(1)[0][0]
     entry = doc["images"][busiest - 1]
     anns = [a for a in doc["annotations"] if a["image_id"] == busiest]
-    image = cv2.cvtColor(
-        cv2.imread(str(OUT / "train" / entry["file_name"])), cv2.COLOR_BGR2RGB
-    )
+    image = load_image(OUT / "train" / entry["file_name"])
     return draw_masks(
         image,
         [rle_to_polygons(a["segmentation"]) for a in anns],
@@ -83,15 +77,9 @@ def main():
             boxes = board_boxes(masks)
 
             for x0, y0 in tile_grid(width, height, tile, overlap):
-                tile_anns = list(
-                    tile_annotations(masks, boxes, x0, y0, tile, min_area, buffer)
-                )
+                tile_anns = list(tile_annotations(masks, boxes, x0, y0, tile, min_area, buffer))
                 # Test keeps every tile, since inference has to cover whole boards.
-                if (
-                    not tile_anns
-                    and split == "train"
-                    and rng.random() < t["drop_empty_tile_prob"]
-                ):
+                if not tile_anns and split == "train" and rng.random() < t["drop_empty_tile_prob"]:
                     stats["empty dropped"] += 1
                     continue
                 name = f"{board['board']}__x{x0}_y{y0}.jpg"
@@ -121,9 +109,7 @@ def main():
         n_tiles, n_anns = len(doc["images"]), len(doc["annotations"])
         print(f"{split}: {n_tiles} tiles, {n_anns} instances, {dict(stats)}")
         if split == "train":
-            save_image(
-                OUT / "preview.png", preview(doc, cfg["visualization"]["overlay_alpha"])
-            )
+            save_image(OUT / "preview.png", preview(doc, cfg["visualization"]["overlay_alpha"]))
 
 
 if __name__ == "__main__":

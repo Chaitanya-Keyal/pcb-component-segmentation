@@ -12,6 +12,7 @@ and its row is added to classification_stats.json.
 """
 
 import argparse
+import contextlib
 import json
 import math
 import pathlib
@@ -38,6 +39,7 @@ from src.data.crops import crop_path, load_crops
 
 CROPS = pathlib.Path("data/interim/crops")
 STATS = pathlib.Path("classification_stats.json")
+HISTORY = ("train_loss", "val_loss", "val_score", "train_accuracy", "val_accuracy")
 
 
 def settings(model, overrides):
@@ -54,25 +56,14 @@ def settings(model, overrides):
             raise SystemExit(f"unknown setting {key!r}; known: {sorted(s)}")
         s[key] = yaml.safe_load(value)
         if isinstance(s[key], str):  # YAML reads 1e-3 as text; it needs 1.0e-3
-            try:
+            with contextlib.suppress(ValueError):
                 s[key] = float(s[key])
-            except ValueError:
-                pass
     return s, cfg["project"]["seed"]
 
 
-def half_dtype(device):
-    """16-bit type for the forward pass: bfloat16 on GPUs that have it (Ampere and newer),
-    float16 on older ones such as Kaggle's T4, which then needs loss scaling."""
-    if device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8:
-        return torch.bfloat16
-    return torch.float16
-
-
 def autocast(device):
-    return torch.autocast(
-        device.type, dtype=half_dtype(device), enabled=device.type == "cuda"
-    )
+    """bfloat16 for the forward pass on the GPU, as in src/segmentation/train.py."""
+    return torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda")
 
 
 @torch.no_grad()
@@ -87,11 +78,12 @@ def predict(model, split, input_size, label_smoothing, tta=False, bias=None):
     probs, loss = [], 0.0
     for x, y, box in predict_batches(split):
         x = prepare(x, input_size)
-        views = [x.rot90(k, (2, 3)) for k in range(4)]
+        views = [x]
         if tta:
+            views = [x.rot90(k, (2, 3)) for k in range(4)]
             views += [v.flip(3) for v in views]
         with autocast(x.device):
-            logits = [model(v, box).float() for v in (views if tta else views[:1])]
+            logits = [model(v, box).float() for v in views]
         loss += F.cross_entropy(
             logits[0], y, label_smoothing=label_smoothing, reduction="sum"
         ).item()
@@ -108,9 +100,7 @@ def sweep(labels, probs):
 def summary(result, threshold):
     """A split's stats-row metrics: macro and per-class values at t*, and accuracy."""
     s = result["scores"]
-    out = {
-        k: round(float(s[k]), 4) for k in ("score", "p_macro", "r_macro", "f1_macro")
-    }
+    out = {k: round(float(s[k]), 4) for k in ("score", "p_macro", "r_macro", "f1_macro")}
     out["n_classes"] = s["n_classes"]  # classes averaged: those present
     out["threshold"] = threshold
     out["per_class"] = {
@@ -160,9 +150,7 @@ def parse_args():
     parser.add_argument("--name", help="trial name, defaults to the model name")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
-    parser.add_argument(
-        "--device", default="cuda" if torch.cuda.is_available() else "cpu"
-    )
+    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     return parser.parse_args()
 
 
@@ -177,7 +165,7 @@ def loss_weight(labels, class_weight):
     return weight * (counts > 0).sum() / weight.sum()
 
 
-def train_epoch(model, batches, optimizer, scheduler, scaler, s, weight):
+def train_epoch(model, batches, optimizer, scheduler, s, weight):
     """One pass over the sampled batches. Returns the summed loss and correct count."""
     model.train()
     if s["head_only"]:
@@ -188,13 +176,10 @@ def train_epoch(model, batches, optimizer, scheduler, scaler, s, weight):
     for x, y, box in batches:
         with autocast(device):
             logits = model(prepare(x, s["input_size"], s["augment"]), box)
-            loss = F.cross_entropy(
-                logits, y, weight=weight, label_smoothing=s["label_smoothing"]
-            )
+            loss = F.cross_entropy(logits, y, weight=weight, label_smoothing=s["label_smoothing"])
         optimizer.zero_grad(set_to_none=True)
-        scaler.scale(loss).backward()
-        scaler.step(optimizer)
-        scaler.update()
+        loss.backward()
+        optimizer.step()
         scheduler.step()
         loss_sum += loss.detach() * len(y)
         correct += (logits.argmax(dim=1) == y).sum()
@@ -251,9 +236,6 @@ def write_plots(out_dir, run, state, t_star, results):
     )
 
 
-HISTORY = ("train_loss", "val_loss", "val_score", "train_accuracy", "val_accuracy")
-
-
 def run_name(args, s):
     """The trial name; cross-validation runs are grouped by the name before _fold<k>."""
     name = args.name or args.model
@@ -273,8 +255,8 @@ def make_model(name, s, device):
     return model, params
 
 
-def make_optimizer(model, s, n_train, device):
-    """AdamW, the warmup-cosine schedule over every epoch, and the float16 loss scaler."""
+def make_optimizer(model, s, n_train):
+    """AdamW and the warmup-cosine schedule over every epoch."""
     optimizer = torch.optim.AdamW(
         [p for p in model.parameters() if p.requires_grad],
         lr=s["lr"],
@@ -284,13 +266,7 @@ def make_optimizer(model, s, n_train, device):
     scheduler = warmup_cosine(
         optimizer, s["warmup_epochs"] * steps_per_epoch, s["epochs"] * steps_per_epoch
     )
-    # float16 gradients can underflow to 0; the scaler multiplies the loss up before the
-    # backward pass and divides the gradients back down. It does nothing with bfloat16.
-    scaler = torch.amp.GradScaler(
-        device.type,
-        enabled=device.type == "cuda" and half_dtype(device) == torch.float16,
-    )
-    return optimizer, scheduler, scaler
+    return optimizer, scheduler
 
 
 def main():
@@ -298,9 +274,7 @@ def main():
     s, default_seed = settings(args.model, args.set)
     validate = not s["final"]
     if not validate and (s["threshold"] is None or s["stop_epoch"] is None):
-        raise SystemExit(
-            "final needs threshold and stop_epoch, from the validated runs"
-        )
+        raise SystemExit("final needs threshold and stop_epoch, from the validated runs")
     name = run_name(args, s)
     seed = default_seed if args.seed is None else args.seed
     run = f"{name}_s{seed}"
@@ -323,7 +297,7 @@ def main():
         s["source"],
     )
     val_labels = val[1].cpu().numpy() + 1  # back to class ids 1..25 for scoring
-    input_size, ls = s["input_size"], s["label_smoothing"]
+    input_size, smoothing = s["input_size"], s["label_smoothing"]
     weight = loss_weight(train[1], s["class_weight"])
 
     model, (total_params, trainable_params) = make_model(args.model, s, device)
@@ -338,7 +312,7 @@ def main():
         f"{s['crop_size']}px crops at {input_size}px, {device}"
     )
 
-    optimizer, scheduler, scaler = make_optimizer(model, s, len(train[1]), device)
+    optimizer, scheduler = make_optimizer(model, s, len(train[1]))
     state = {"epoch": 0, "best_score": -1.0, "best_epoch": 0, "train_seconds": 0.0}
     state |= {k: [] for k in HISTORY}
     last, best = ckpt_dir / "last.pt", ckpt_dir / "best.pt"
@@ -360,12 +334,10 @@ def main():
             s["class_balance"],
             board_once if s["board_once"] else None,
         )
-        loss_sum, correct = train_epoch(
-            model, batches, optimizer, scheduler, scaler, s, weight
-        )
+        loss_sum, correct = train_epoch(model, batches, optimizer, scheduler, s, weight)
         val_loss = val_score = val_acc = None
         if validate:
-            probs, val_loss = predict(model, val, input_size, ls, s["tta"], bias)
+            probs, val_loss = predict(model, val, input_size, smoothing, s["tta"], bias)
             val_score = float(sweep(val_labels, probs)["score"].max())
             val_acc = accuracy(val_labels, probs)
         state["train_seconds"] += time.time() - started
@@ -402,9 +374,7 @@ def main():
             },
             last,
         )
-        val_text = (
-            f"  val loss {val_loss:.4f}  val S {val_score:.4f}" if validate else ""
-        )
+        val_text = f"  val loss {val_loss:.4f}  val S {val_score:.4f}" if validate else ""
         print(
             f"epoch {epoch:3d}  train loss {state['train_loss'][-1]:.4f}{val_text}"
             f"{'  *' if state['best_epoch'] == epoch else ''}  "
@@ -418,7 +388,7 @@ def main():
     chosen = torch.load(best, map_location=device, weights_only=False)
     model.load_state_dict(chosen["state_dict"])
     if validate:
-        val_probs, _ = predict(model, val, input_size, ls, s["tta"], bias)
+        val_probs, _ = predict(model, val, input_size, smoothing, s["tta"], bias)
         t_star = round(metrics.best_threshold(sweep(val_labels, val_probs)), 2)
     else:
         t_star = s["threshold"]
@@ -429,13 +399,11 @@ def main():
     test = to_tensors(
         load_crops(crop_path(CROPS, "test", s["crop_size"], s["context_pad"])), device
     )
-    test_probs, _ = predict(model, test, input_size, ls, s["tta"], bias)
+    test_probs, _ = predict(model, test, input_size, smoothing, s["tta"], bias)
     results = {"test": evaluate(test[1].cpu().numpy() + 1, test_probs, t_star)}
     if validate:
         results["val"] = evaluate(val_labels, val_probs, t_star)
-    np.savez_compressed(
-        ckpt_dir / "probs.npz", **{k: r["probs"] for k, r in results.items()}
-    )
+    np.savez_compressed(ckpt_dir / "probs.npz", **{k: r["probs"] for k, r in results.items()})
     eval_seconds = time.time() - started
     write_plots(out_dir, run, state, t_star, results)
 
@@ -471,9 +439,7 @@ def main():
             "runtime": {
                 "train_seconds": round(state["train_seconds"], 1),
                 "eval_seconds": round(eval_seconds, 1),
-                "device": torch.cuda.get_device_name(device)
-                if device.type == "cuda"
-                else "cpu",
+                "device": torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu",
                 "world_size": 1,
             },
             "checkpoint_name": str(best),

@@ -1,4 +1,4 @@
-# Settings read by the code. A key is added when the code that reads it lands.
+# Settings read by the code.
 
 project:
   seed: 1337

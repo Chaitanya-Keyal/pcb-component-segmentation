@@ -12,8 +12,6 @@ through pixel centres would come out about half a pixel smaller when COCO fills 
 Graph-W's box rectangles are stored as polygons.
 """
 
-from __future__ import annotations
-
 import argparse
 import collections
 import json
@@ -35,18 +33,8 @@ from src.data.instances import (
 
 
 def rect_polygon(x: int, y: int, w: int, h: int) -> list[list[float]]:
-    return [
-        [
-            float(x),
-            float(y),
-            float(x + w),
-            float(y),
-            float(x + w),
-            float(y + h),
-            float(x),
-            float(y + h),
-        ]
-    ]
+    """A box as a one-polygon COCO segmentation."""
+    return [[float(v) for v in (x, y, x + w, y, x + w, y + h, x, y + h)]]
 
 
 def coco_skeleton() -> dict:
@@ -56,9 +44,7 @@ def coco_skeleton() -> dict:
             "source_repo": "CSF425_2026_04",
         },
         "licenses": [{"id": 1, "name": "MIT (GraphPCB Kaggle release)"}],
-        "categories": [
-            {"id": cid, "name": ab, "supercategory": nm} for cid, ab, nm, _ in TAXONOMY
-        ],
+        "categories": [{"id": cid, "name": ab, "supercategory": nm} for cid, ab, nm, _ in TAXONOMY],
         "images": [],
         "annotations": [],
     }
@@ -80,9 +66,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw", default="data/raw/graphpcb", type=pathlib.Path)
     parser.add_argument("--out", default="data/interim", type=pathlib.Path)
-    parser.add_argument(
-        "--splits", default="data/official_splits.json", type=pathlib.Path
-    )
+    parser.add_argument("--splits", default="data/official_splits.json", type=pathlib.Path)
     parser.add_argument("--min-area", type=int, default=16)
     parser.add_argument(
         "--report-merges",
@@ -176,9 +160,7 @@ def main() -> None:
                     "bbox": [x, y, w, h],
                     "area": instance.area,
                     "iscrowd": 0,
-                    "segmentation": crop_to_rle(
-                        instance.rect_mask, x, y, height, width
-                    ),
+                    "segmentation": crop_to_rle(instance.mask, x, y, height, width),
                     "has_true_mask": True,
                 }
             )
@@ -194,9 +176,7 @@ def main() -> None:
     for (source, split), doc in docs.items():
         path = args.out / f"{source.lower().replace('-', '_')}_{split}.json"
         path.write_text(json.dumps(doc))
-        print(
-            f"wrote {path}  images={len(doc['images'])} anns={len(doc['annotations'])}"
-        )
+        print(f"wrote {path}  images={len(doc['images'])} anns={len(doc['annotations'])}")
 
     for split in ("train", "test"):
         merged = coco_skeleton()
@@ -207,15 +187,11 @@ def main() -> None:
                 merged["annotations"] += doc["annotations"]
         path = args.out / f"combined_{split}.json"
         path.write_text(json.dumps(merged))
-        print(
-            f"wrote {path}  images={len(merged['images'])} anns={len(merged['annotations'])}"
-        )
+        print(f"wrote {path}  images={len(merged['images'])} anns={len(merged['annotations'])}")
 
     print(f"\nbuilt in {time.time() - started:.0f}s", file=sys.stderr)
     if missing_split:
-        print(
-            f"WARNING boards with no official split ({len(missing_split)}): {missing_split[:5]}"
-        )
+        print(f"WARNING boards with no official split ({len(missing_split)}): {missing_split[:5]}")
     if unknown_colors:
         print(f"WARNING masks with unmapped colors: {unknown_colors}")
     n_ignored = sum(ignored_total.values())
@@ -227,9 +203,7 @@ def main() -> None:
     for cid, ab, _, _ in TAXONOMY:
         row = [counts[c][cid] for c in columns]
         totals[cid] = sum(row)
-        print(
-            f"{cid:2d} {ab:4s}" + "".join(f" {n:6d}" for n in row) + f" {sum(row):7d}"
-        )
+        print(f"{cid:2d} {ab:4s}" + "".join(f" {n:6d}" for n in row) + f" {sum(row):7d}")
     row = [sum(counts[c].values()) for c in columns]
     print("   ALL " + "".join(f" {n:6d}" for n in row) + f" {sum(totals.values()):7d}")
 

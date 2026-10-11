@@ -194,8 +194,7 @@ Crops are stored at 64 and 128 px (`crop_size` picks one; the model sees `input_
 beside the image features, since resizing every crop to one square hides a component's size;
 `relative_size: true` adds the same sides relative to the board's median box.
 With `tta: true`, predictions are averaged over the 8 flips and right-angle turns of each crop.
-Trials can also run on a Kaggle T4 (`scripts/kaggle/push.sh`), which uses float16 with loss
-scaling instead of bfloat16. Every trial is listed in `docs/experiments.md`, and
+Every trial is listed in `docs/experiments.md`, and
 `python -m scripts.summarize_trials classification` rebuilds the results table from the log.
 
 **Final model**: EfficientNet-B0 with class-weighted loss (weight n_class^-0.5, natural sampling),
