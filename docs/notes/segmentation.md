@@ -30,7 +30,7 @@ validation boards.
 trainable parameters. 5-fold CV S_seg 0.308; on the fixed split 0.341 against the baseline's
 0.283 (segmentation_trials.md, "What the trials found").
 
-The rest of this file explains each training step, and what the inference script must rebuild.
+The rest of this file explains each training step, and what the inference script rebuilds.
 What is tried on the way, and how the final model is chosen: segmentation_trials.md. How tile
 predictions are joined back into whole boards: stitching.md.
 
@@ -164,14 +164,14 @@ segmentation_trials.md). Each run writes `checkpoints/seg/<name>_s<seed>/best.pt
 while it runs, for resuming), `results/segmentation/<name>_s<seed>/` (plots, overlays and the
 resolved settings), and one row in `segmentation_stats.json`.
 
-## For the inference script (to do)
+## The inference script
 
-`inference_segmentation.py` must rebuild every step below with no `src/` imports, as for Model 1.
-Everything it needs is in `best_segment.ckpt` (weights, `threshold` t* = 0.69, `model`, and the
-training `settings`: `min_score` 0.05, `detections_per_tile` 300, `tile` 1024, `overlap` 256,
-`merge_iou` 0.5) and the code paths named here. The stub's CLI needs three changes: `--annotations`
-optional (hidden boards may come without), `--nms-iou` replaced by the checkpoint's `merge_iou`
-(the stitcher joins by mask IoU, not NMS), and `--classes` added.
+`inference_segmentation.py` rebuilds every step below with no `src/` imports, as for Model 1;
+`tests/test_inference.py` checks its copies against the code named here. Everything it needs is
+in `best_segment.ckpt` (weights, `threshold` t* = 0.69, `model`, and the training `settings`:
+`min_score` 0.05, `detections_per_tile` 300, `tile` 1024, `overlap` 256, `merge_iou` 0.5). The
+annotation file is optional: without one it predicts and draws every image in the folder, for
+hidden boards.
 
 1. **Model** (`model.py`, `build`): torchvision `maskrcnn_resnet50_fpn_v2(weights=None,
    weights_backbone=None, min_size=1024, max_size=1024, box_detections_per_img=300,
@@ -201,11 +201,11 @@ optional (hidden boards may come without), `--nms-iou` replaced by the checkpoin
    COCO RLE JSON (`stitch.to_rle`); `metrics.json` with AP50, mAP, mask F1, S_seg, overall, by
    IoU and per class; `--device` falling back to CPU. With no annotation file it still writes
    predictions and images, and skips the scores.
-8. **Check**: on the official test split it must reproduce the final model's logged test numbers
-   (S_seg 0.225, averaged over the 22 classes present in test) up to float noise (training ran
-   the model in bfloat16).
+8. **Check** (`scripts/slurm/inference_check.sh`, on the GPU): on the official test split it
+   reproduces the final model's logged test numbers exactly: S_seg 0.2246, AP50 0.2527, mAP
+   0.1799, mask F1 0.2803 (micro 0.5824), over the 22 classes present. 2 minutes for the 57
+   test boards.
 9. **Run script**: `run_segmentation.sh` calls only this file, with the test split by default;
-   paths can be given as arguments. `best_segment.ckpt` (184 MB) is not in the repository, so a
-   missing checkpoint must stop with a message saying where it goes. Tested from a fresh clone in
-   a clean environment before submission, with the runtime on CPU and GPU written in the README
-   (the GPU scored the 57 test boards in 73 s during training).
+   paths and options can be given as arguments. `best_segment.ckpt` (184 MB) is not in the
+   repository, so a missing checkpoint stops with a message saying where it goes. On a CPU it
+   takes seconds for a small board and minutes for the largest.
