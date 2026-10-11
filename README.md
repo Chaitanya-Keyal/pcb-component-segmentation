@@ -499,11 +499,11 @@ Software and adapted code:
 - [x] Private repo named exactly `CSF425_2026_04`, required folders present
 - [x] No private SSH key or dataset dump tracked (`.gitignore` blocks `csisdl_*`, `data/raw/`, archives)
 - [x] `best_classification.ckpt` and `best_segment.ckpt` exist and are readable
-- [ ] Both inference shell scripts run from a clean environment
+- [x] Both inference shell scripts run from a clean environment
 - [x] Plots and overlays use the required colors; JSON valid and consistent across ablations
 - [x] README has full reproduction instructions, versions and parameter counts
 - [x] External data, pretrained weights and third-party code cited
-- [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key, no dataset and no `docs/notes/`
+- [x] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key, no dataset and no `docs/notes/`
 - [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment (or a Drive
       link to it if the archive is too large to attach)
 
