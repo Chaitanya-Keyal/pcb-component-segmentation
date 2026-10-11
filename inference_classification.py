@@ -6,7 +6,7 @@ post-processing, metrics and drawing are all defined here rather than imported
 from src/, so it runs from a clean checkout with nothing beside it but a checkpoint.
 
 The task gives the boxes: every annotated box is cut from its board, classified, and
-drawn on the board in its predicted class's colour. Category ids in the annotation file
+drawn on the board in its predicted class's color. Category ids in the annotation file
 are optional; without them (or with --no-eval) the script predicts and draws only.
 
 Usage:
@@ -18,7 +18,7 @@ Usage:
         [--threshold 0.3] [--classes R,C,U] [--device cpu] [--no-eval]
 
 Outputs:
-    <out>/<board>.png        the board, each box in its predicted class's colour (boxes
+    <out>/<board>.png        the board, each box in its predicted class's color (boxes
                              whose top probability is below t are drawn white)
     <out>/predictions.json   per box: board, annotation id, box, predicted class, score
     <out>/metrics.json       S_cls, macro and micro P/R/F1, accuracy, per-class values
@@ -70,7 +70,7 @@ TAXONOMY = [
 NUM_CLASSES = len(TAXONOMY)
 ABBREVS = [ab for _, ab, _, _ in TAXONOMY]
 NAMES = [nm for _, _, nm, _ in TAXONOMY]
-ABSTAIN_RGB = (255, 255, 255)  # boxes below t; white is not a class colour
+ABSTAIN_RGB = (255, 255, 255)  # boxes below t; white is not a class color
 
 Image.MAX_IMAGE_PIXELS = None  # boards reach 8291 x 4968
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -240,7 +240,7 @@ def classification_scores(labels, probs, threshold, classes=None):
 
 
 def draw_board(board, boxes, class_ids, scores, max_side):
-    """The board shrunk to max_side, each box in its class colour with a label; boxes
+    """The board shrunk to max_side, each box in its class color with a label; boxes
     without a prediction (class 0) in white; a legend of the classes drawn."""
     scale = min(1.0, max_side / max(board.shape[:2]))
     size = (round(board.shape[1] * scale), round(board.shape[0] * scale))

@@ -66,8 +66,7 @@ would be, so a correct stitcher gets close to 1.0:
 | Stitched | 0.9996 | 0.9996 | 6,180 (true count 6,181) |
 
 Graph-F comes back exactly (1.0000). The one miss is a pair of overlapping same-class Graph-W
-boxes that got joined. (S_seg here used the first scoring, mask F1 averaged over all 25 classes,
-so it stayed below 1 on subsets lacking some classes; absent classes are now left out.)
+boxes that got joined.
 
 ## A bug the check found: polygons vs RLE
 

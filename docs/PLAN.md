@@ -47,8 +47,8 @@ acceptance or manual cleanup. Any leakage invalidates the relative score.
 
 This is enforced by structure rather than discipline. Validation is carved from the
 official train partition at board level, t* is selected on validation and written into
-the checkpoint before test is read, and test evaluation is a separate entry point that
-will not run without a frozen threshold.
+the checkpoint before test is read, and test is scored once, at that frozen t*, after the
+run's choices are made.
 
 ## Stages
 
@@ -70,8 +70,8 @@ Graph-F boards chosen by greedy set cover so that all 25 mask colors appear.
 ### Stage 2, preprocessing (done)
 
 Both sources unified into COCO instance annotations (33,445 instances, validated exactly
-against GraphPCB's published counts), a validation split grouped by physical board, 64x64
-crops for Exercise 1 and 1024 px tiles with 256 px overlap for Exercise 2. All of it passes
+against GraphPCB's published counts), a validation split grouped by physical board, 64 and
+128 px crops for Exercise 1 and 1024 px tiles with 256 px overlap for Exercise 2. All of it passes
 `scripts/check_data.py` on the full dataset, and ground-truth overlays on train and test
 boards were checked by eye.
 
@@ -135,23 +135,22 @@ pixels wide with hundreds of components around 20 px across, and an instance cro
 tile border has to be merged rather than counted twice, or AP collapses. Build and
 visually check the stitcher before trusting any number.
 
-### Stage 5, evaluation, plots, overlays
+### Stage 5, evaluation, plots, overlays (done)
 
 Scoring and plotting are done (`src/common/metrics.py`, `src/common/plots.py`, tested in
 `tests/`), follow the instructor's answers (docs/notes/evaluation.md), and produced every trial's
-plots and logs. What remains is the final models' test images at the top of each results folder,
-written by the inference scripts (Stage 6). One evaluation library is used by
-training, test evaluation and the standalone inference files, so a number cannot differ
-between them.
+plots and logs; the inference scripts drew the final models' test images. One evaluation
+library is used by training and test evaluation, and the standalone inference files carry a
+copy that `tests/test_inference.py` checks, so a number cannot differ between them.
 
 - Classification: P(t), R(t), F1(t), train and validation loss, accuracy, confusion
   matrix, per-class table.
-- Segmentation: PR curves, F1(t), AP50, mAP@[.50:.95], class-wise AP and F1, loss terms.
+- Segmentation: PR curves, F1(t), AP50, mAP@[0.50:0.95], class-wise AP and F1, loss terms.
 - Overlays: colored predicted boxes for Exercise 1, translucent masks at alpha 0.45 for
   Exercise 2, palette taken only from src/common/taxonomy.py.
 - Stats files written only through src/common/stats.py.
 
-### Stage 6, standalone inference and clean-environment test
+### Stage 6, standalone inference and clean-environment test (done)
 
 Fill in inference_classification.py and inference_segmentation.py with external imports
 only and everything project-specific inlined. Then test properly: fresh environment,
@@ -177,13 +176,13 @@ Every candidate is trained; this rule picks the one that goes to test.
 |---|---|---|
 | Graph-W is box-only (confirmed) | Exercise 2 cannot take mask supervision from it | box_only_supervision in config.yml; annotations carry has_true_mask |
 | Graph-F masks are semantic, not instance | touching same-class components merge into one blob, which caps Exercise 2 | per-color connected components, validated against GraphPCB's counts; still needs visual checking |
-| Six classes exist only in Graph-F, and T has one instance, in test | macro-F1 averages over 25 classes, so the tail decides the score | Graph-F is mandatory for both exercises; tail-aware loss and sampling from the first trial |
+| Six classes exist only in Graph-F, and T has one instance, in test | macro-F1 averages over the classes present, so the tail weighs as much as the head | Graph-F is mandatory for both exercises; tail-aware loss and sampling from the first trial |
 | CRA, V and QA have no test instances | caps macro-F1 at 22/25 for everyone before any modelling | the instructor's answer: averages run over the classes present, or a chosen list |
-| No local GPU, one shared HPC job slot | all training is remote and queues | HPC for long runs (12 h cap per job, so runs checkpoint and resume); Kaggle (T4 x2, 30 h/week) for parallel experiments |
-| Extreme class imbalance | macro-F1 is dominated by the tail | class-balanced focal loss, sqrt inverse frequency sampling, per-class reporting from the first trial |
+| No local GPU, one shared HPC job slot | all training is remote and queues | HPC for long runs (12 h cap per job, so runs checkpoint and resume), all trials of a stage in one resumable job |
+| Extreme class imbalance | macro-F1 is dominated by the tail | class-weighted loss (Exercise 1) and repeat-factor sampling (Exercise 2), chosen by ablation; per-class reporting from the first trial |
 | Tile-border double counting | quietly destroys AP | visually verify the stitcher on a full board before trusting metrics |
-| Large boards make inference slow | the grader reruns our scripts | keep tiled inference batched and bounded, and document expected runtime |
+| Large boards make inference slow | the grader reruns our scripts | tiled inference batched and bounded; runtime documented in the README |
 
 ## Not blocking, but needed
 
-- GitHub usernames of the other five members, to add as collaborators.
+- GitHub usernames of the two members not yet added as collaborators (three of five are).

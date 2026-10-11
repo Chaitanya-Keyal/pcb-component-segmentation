@@ -31,7 +31,7 @@ bigger model has to earn its size because the grade counts parameters.
 
 - Built from **filters**: tiny learned grids (e.g. 3x3) that slide over the image and respond
   where they match a pattern.
-- Early layers learn edges and colours, middle layers shapes (pads, legs), deep layers whole
+- Early layers learn edges and colors, middle layers shapes (pads, legs), deep layers whole
   parts. Between layers the image is shrunk, so later filters see larger areas.
 - For a 64x64 crop: 64x64x3 -> 32x32x32 -> 16x16x64 -> 8x8x128 -> averaged to 128 numbers ->
   25 class scores. Highest score is the prediction.
@@ -54,8 +54,9 @@ assignment if disclosed.
   refine the rectangle.
 - **Mask R-CNN**: adds a third head that predicts which pixels inside each rectangle belong to
   the object. That gives instance masks.
-- For Graph-W components we train the class and rectangle heads but skip the mask head, since
-  there is no true outline.
+- For Graph-W components the default trains the class and rectangle heads but skips the mask
+  head, since there is no true outline; the final model instead uses their rectangles as masks,
+  which scored better because Graph-W's test parts are scored as rectangles too.
 - **YOLO** does it all in one pass: faster and smaller, usually slightly worse on tiny objects.
 
 ## Choosing starting models (evidence, then validation decides)
@@ -78,6 +79,7 @@ picks the winner.
 | MobileNetV3-Small | 2.5M | 67.7% |
 | RegNetY-400MF | 4.3M | 75.8% |
 | EfficientNet-B0 | 5.3M | 77.7% |
+
 ResNet18 dropped: 11.7M params and only 69.8%.
 
 ### Model 2 shortlist (COCO mask AP)
@@ -94,8 +96,9 @@ ResNet18 dropped: 11.7M params and only 69.8%.
 - YOLO26m beats Mask R-CNN v2 at half the params. Caveat: its built-in training loop makes the
   Graph-W mask-loss switch hard, so for YOLO Graph-W is either left out or its rectangles are
   used as outlines. Ultralytics is AGPL-3.0; cite it.
-- In the end YOLO was parked for time; Mask R-CNN covers the required trials
-  (segmentation_trials.md).
+- In the end YOLO was not trained: once the trials showed most of the lost score is naming
+  look-alike parts, which a different detector does not target, its expected gain was small and
+  uncertain for the work and a new inference dependency (docs/experiments.md, Exercise 2).
 
 **Freezing**: keeping a pretrained model's early layers fixed and training only later ones.
 Fewer trainable parameters improves the efficiency term, maybe at some accuracy cost.
@@ -123,4 +126,5 @@ Makwana et al., 2023, Expert Systems with Applications. Full text was not access
 Marks depend on score x efficiency, E = 1 + 0.05 * log10(P_med / P). So a model with 10x more
 trainable parameters loses about 5% on E. A bigger model wins only if its validation score is
 higher by more than about 5% (relative) per 10x parameters. Every candidate is trained; the rule
-picks the winner.
+picks the winner, preferring the smaller model when S x E is within about 3% (the plan's tie
+margin; this kept EfficientNet-B0 over ConvNeXt-Tiny, docs/experiments.md 17).

@@ -43,10 +43,12 @@ the same split (train or test) as its board.
 
 - **Context padding**: cut the box plus 15% extra around it. The surroundings (pads, silkscreen
   label) help the model decide.
-- **Letterboxing**: resize to fit 64x64 without stretching, fill the rest with black. Stretching
+- **Letterboxing**: resize to fit a 64 or 128 px square (the final model uses 128) without
+  stretching, fill the rest with black. Stretching
   would destroy the aspect ratio, which is informative (resistors are long, ICs are square).
-- Q, RA, CR and CRA look nearly identical as crops (same small package). Expect the classifier
-  to confuse them; the confusion matrix will show it.
+- Q, RA, CR and CRA look nearly identical as crops (same small package). In the event the
+  classifier's weakest classes are such look-alikes and the rarest ones (IC, D, CR, and RA, M,
+  T, F near zero on test; README, section 5).
 
 ## Tiles (Exercise 2 input)
 
@@ -66,9 +68,10 @@ the same split (train or test) as its board.
 
 ## Things the data does that the model will feel
 
-- **Domain gap**: Graph-F images are colour-processed (HSI colour transform plus CLAHE contrast
+- **Domain gap**: Graph-F images are color-processed (HSI color transform plus CLAHE contrast
   equalisation), so boards look green/purple/blue. Graph-W are normal photos. The model sees two
-  "styles" of image. Colour augmentation helps it not rely on colour.
+  "styles" of image. Brightness and contrast jitter keeps the classifier from leaning on overall
+  color (hue is not changed); for Model 2 it did not help (segmentation_trials.md).
 - **Missing labels**: Graph-F leaves many large components unlabelled. During training these act
   as "background", so the model learns to ignore some real components. During evaluation, a
   correct detection of one counts as a false positive. Every group has this; it lowers

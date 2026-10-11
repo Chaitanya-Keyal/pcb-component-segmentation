@@ -25,7 +25,7 @@ Outputs:
     <out>/<board>.png        the board with translucent masks for the predictions scoring
                              at least t, in the assignment palette
     <out>/predictions.json   every prediction as a COCO result (RLE mask, box, class, score)
-    <out>/metrics.json       S_seg, AP50, mAP@[.50:.95], mask P/R/F1 at IoU 0.50 to 0.95,
+    <out>/metrics.json       S_seg, AP50, mAP@[0.50:0.95], mask P/R/F1 at IoU 0.50 to 0.95,
                              per class, and per source when the images name one
 """
 
@@ -341,7 +341,7 @@ def coco_eval(gt, predictions):
 
 
 def segmentation_scores(ev, threshold, classes=None):
-    """S_seg = 0.2 AP50 + 0.5 mAP@[.50:.95] + 0.3 F1_mask. AP from COCO's mask evaluation
+    """S_seg = 0.2 AP50 + 0.5 mAP@[0.50:0.95] + 0.3 F1_mask. AP from COCO's mask evaluation
     over all predictions. Mask F1 counts COCO's matches (same class) among predictions
     scoring at least t, at IoU 0.5, macro over the classes present (or the given class
     ids); P, R and F1 also at every IoU cutoff 0.50 to 0.95, and micro (every instance
@@ -417,7 +417,7 @@ def segmentation_scores(ev, threshold, classes=None):
 
 
 def draw_board(image, pieces, max_side, alpha=0.45):
-    """The board shrunk to max_side with a translucent class-coloured fill and an outline
+    """The board shrunk to max_side with a translucent class-colored fill and an outline
     per instance, plus a legend of the classes drawn."""
     scale = min(1.0, max_side / max(image.shape[:2]))
     size = (round(image.shape[1] * scale), round(image.shape[0] * scale))

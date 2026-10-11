@@ -12,7 +12,7 @@ Exercise 1 (classification)
     S_cls uses macro P, R and F1.
 
 Exercise 2 (instance segmentation)
-    AP50 and mAP@[.50:.95] come from pycocotools' mask evaluation, following COCO's
+    AP50 and mAP@[0.50:0.95] come from pycocotools' mask evaluation, following COCO's
     conventions. Mask F1 reuses COCO's matches (same class) and counts predictions
     scoring at least t. S_seg uses its macro average over the classes present, at IoU
     0.5: the instructor pointed to macro for an imbalanced dataset whose classes all
@@ -127,7 +127,7 @@ def coco_eval(gt, predictions):
 
 
 def segmentation_scores(ev, threshold=0.0, classes=None):
-    """AP50, mAP@[.50:.95] and mask F1 at a threshold, overall and per class; mask P, R
+    """AP50, mAP@[0.50:0.95] and mask F1 at a threshold, overall and per class; mask P, R
     and F1 also at each of COCO's IoU cutoffs 0.50 to 0.95. classes: the class ids to
     average over (default: those with ground truth)."""
     prec = ev.eval["precision"][:, :, :, 0, -1]  # [IoU cutoff, recall level, class]

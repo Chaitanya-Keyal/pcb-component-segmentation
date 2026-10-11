@@ -3,7 +3,7 @@
 ## In short
 
 GraphPCB combines two datasets labelled differently: Graph-W (47 boards, boxes only) and Graph-F
-(162 boards, colour masks per class, split into instances by connected components). Both were
+(162 boards, color masks per class, split into instances by connected components). Both were
 mapped onto the assignment's 25 classes, and our counts match the authors' exactly. Classes are
 very imbalanced (12,626 resistors, 37 QA), three classes have no test instances, and Graph-W can
 teach where and what a component is but not its outline. Everything is stored as COCO JSON
@@ -18,13 +18,13 @@ with exact RLE masks.
 ## They are annotated completely differently
 
 - **Graph-W**: XML files (PASCAL VOC format) with **boxes only**. No masks at all.
-- **Graph-F**: colour-coded PNG masks where each class is one flat colour.
+- **Graph-F**: color-coded PNG masks where each class is one flat color.
 
 ## Semantic mask vs instance mask
 
 A Graph-F mask paints every resistor the same red. Two resistors that touch become one red blob.
 That is a **semantic** mask. We need **instance** masks (each resistor separate), so we recover
-them with **connected components**: every separate blob of one colour becomes one instance.
+them with **connected components**: every separate blob of one color becomes one instance.
 Weakness: two touching components of the same class merge into one.
 
 ## Label mapping
@@ -32,7 +32,7 @@ Weakness: two touching components of the same class merge into one.
 Both datasets use their own label names. Everything had to be mapped to the assignment's 25
 classes.
 
-- Graph-F: its 25 mask colours matched the FPIC palette exactly, a clean one-to-one mapping.
+- Graph-F: its 25 mask colors matched the FPIC palette exactly, a clean one-to-one mapping.
 - Graph-W: 33 label types. 61.7% were not components at all (silkscreen text, bare pads), so they
   were marked **ignore/void** rather than invented into a 26th class. Some types were ambiguous
   ("connector" could be J, P or JP), so the designator (J5, P3, JP1) was used to decide.
@@ -79,5 +79,6 @@ Lets training use Graph-W boxes without teaching the model that components are r
 ### Mask loss gating
 
 A segmentation model has several losses: one for the class, one for the box, one for the mask.
-For Graph-W objects we keep the class and box losses but switch off the mask loss, because the
-"mask" is fake. Graph-F objects train all three.
+For Graph-W objects the default keeps the class and box losses but switches off the mask loss,
+because the "mask" is fake. Graph-F objects train all three. (The final Model 2 uses Graph-W's
+rectangles as masks instead, `both_naive`: segmentation_trials.md.)

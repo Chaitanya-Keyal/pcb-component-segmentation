@@ -16,7 +16,8 @@ that scores best on validation.
    batch 256, bfloat16.
 4. **Inputs**: 128 px component crops enlarged to 224 px, with random right-angle turns, flips,
    brightness and contrast.
-5. **Loss**: cross-entropy; class sampling and label smoothing are settled by ablation.
+5. **Loss**: cross-entropy with each class weighted by n^-0.5 and label smoothing 0.1, crops
+   drawn in their natural mix; the alternatives were settled by ablation.
 6. **Keep the best**: validation is scored after every epoch, the best epoch is kept and t* is
    chosen there. The final model repeats the recipe on all 152 training boards and stops at the
    epoch validation picked.
@@ -105,14 +106,15 @@ was trained at some stage.)
 ## One training step, with shapes
 
 1. **Data on the GPU.** All train crops are loaded once as a uint8 tensor of shape
-   N x 3 x 64 x 64 (channels first, which is what PyTorch convolutions expect). 27,621 crops take
-   about 340 MB, so there is no per-batch disk reading at all.
-2. **Pick a batch** of 256 indices (see class balancing below). Result: 256 x 3 x 64 x 64.
+   N x 3 x 128 x 128 (channels first, which is what PyTorch convolutions expect; the trials also
+   used 64 px crops). 27,621 crops take about 1.4 GB at 128 px, so there is no per-batch disk
+   reading at all.
+2. **Pick a batch** of 256 indices (see class balancing below). Result: 256 x 3 x 128 x 128.
 3. **Scale to 0..1** by dividing by 255, then **augment** (below).
-4. **Resize** to the model's input size: 64 for the small CNN, 128 for the pretrained ones.
-5. **Normalise** each colour channel with ImageNet's mean and standard deviation, the input
+4. **Resize** to the model's input size: 224 px for the final model (64 for the small CNN).
+5. **Normalise** each color channel with ImageNet's mean and standard deviation, the input
    format the pretrained weights were trained on.
-6. **Forward pass**: the model maps 256 x 3 x 128 x 128 to **logits**, 256 x 25. A logit is a raw
+6. **Forward pass**: the model maps 256 x 3 x 224 x 224 to **logits**, 256 x 25. A logit is a raw
    score per class; higher means more likely. They are not probabilities yet.
 7. **Loss**: cross-entropy between the logits and the true labels (a single number, below).
 8. **Backward pass**: PyTorch computes the **gradient** of the loss with respect to every weight,
@@ -169,12 +171,15 @@ Each crop is drawn with weight n_class ^ -b, where n_class is how many train cro
 | b | Meaning | R share of draws | M share of draws |
 |---|---|---|---|
 | 0 | natural mix | 38% | 0.04% |
-| 0.5 (default) | square-root balancing | 18% | 0.6% |
+| 0.5 (config default) | square-root balancing | 18% | 0.6% |
 | 1 | every class equally | 4% | 4% |
 
 b = 1 shows the 9 M crops as often as the 8,400 R crops, so the model sees the same few M crops
 over and over and memorises them (**overfitting**: fitting the train set in a way that does not
-carry over to new data). 0.5 is a common middle ground. b is an ablation.
+carry over to new data). 0.5 is a common middle ground. b is an ablation; the final model keeps
+the natural mix (b = 0) and weights the loss instead: each class's cross-entropy is scaled by
+n_class^-0.5, so rare classes count more without their few crops being repeated
+(classification_trials.md, "Weighting the loss instead of the sampling").
 
 ## Augmentation
 
@@ -185,7 +190,7 @@ pixels twice and has to learn what actually identifies the class. Done on the GP
   any right angle and either way round, so the class does not change. Together these give all 8
   orientations of a square.
 - **Brightness and contrast** each scaled by a random factor in 0.8..1.2, since photos and scans
-  differ in lighting. No colour (hue) changes: Graph-F images are false-colour, so colour carries
+  differ in lighting. No color (hue) changes: Graph-F images are false-color, so color carries
   information.
 
 Only training batches are augmented. Validation and test crops are scored as they are.
@@ -250,7 +255,7 @@ it predicts and draws only, so it works on the instructor's hidden boards.
    the box gets no prediction, which counts as a miss in recall and is left out of precision
    (`metrics.classification_scores`).
 6. **Outputs** (assignment Sec. 7): each test board with every box drawn in its predicted class's
-   colour (`viz.draw_boxes`, palette from the taxonomy) to `results/classification/*.png`, at the
+   color (`viz.draw_boxes`, palette from the taxonomy) to `results/classification/*.png`, at the
    top of that folder as the assignment names it; `predictions.json`; `metrics.json` with macro
    and per-class P, R, F1 and S_cls; `--device` falling back to CPU when CUDA is missing.
 7. **Check** (`scripts/slurm/inference_check.sh`, on the GPU): on the official test split it

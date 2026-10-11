@@ -115,7 +115,7 @@ stitching and spoil their outlines. So 0.05 stays.
 
 ## Where the baseline loses points: finding or naming
 
-(Scored with the first, macro mask F1. The conclusions do not depend on it.)
+(Scored with the first scoring, macro over all 25 classes. The conclusions do not depend on it.)
 
 `scripts/diagnose_seg.py` scores the baseline's validation predictions three ways:
 
@@ -181,7 +181,7 @@ stretched over its box.
    gain twice, the second time on all 152 boards, and there is no round 4: picking among
    many runs on the same boards would otherwise start to fit those boards by luck.
 7. **One more candidate after round 3**: the configuration in front plus brightness and contrast
-   jitter (+-20% per tile, as Model 1 uses), since Graph-F's colour-processed photos are its
+   jitter (+-20% per tile, as Model 1 uses), since Graph-F's color-processed photos are its
    weak half (`scripts/slurm/seg_colour.sh`). Same two-step rule: 0.005 better on the fixed
    split for the 5 folds, and 0.005 better on their mean to replace it.
 8. **Final model**: the winner trained on all 152 training boards (18% more data than with the
@@ -198,8 +198,9 @@ mean and standard deviation are reported, as the assignment asks when several ru
 
 `scripts/slurm/seg_trials.sh` runs the steps in order. Runs already logged are skipped and an
 interrupted run resumes from its last epoch, so submitting the same script again continues where
-a job stopped. The GPU limit is 12 hours per job and all of it takes about 20 to 35 hours, so the
-same script is queued two more times, each starting when the previous one ends. A finished run deletes its resume file
+a job stopped. The GPU limit is 12 hours per job and the trials took 40.9 GPU hours in all, so
+the same script was queued again each time, starting when the previous job ended. A finished run
+deletes its resume file
 (`last.pt`, twice the size of `best.pt`) to save space.
 
 The HPC's shared filesystem reads one large file quickly (about 86 MB/s) but each small file
