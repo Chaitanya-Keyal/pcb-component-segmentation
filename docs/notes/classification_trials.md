@@ -22,7 +22,6 @@ so every choice below stands (best epochs, t*, and the cross-validation ranking 
 only the values rise: the final model's CV S_cls 0.406 becomes 0.487, its test S_cls 0.435
 becomes 0.494. `classification_stats.json` holds the new values.
 
-
 ## The four candidates
 
 | Model | Trainable params (25 classes) | Input | Starts from |
@@ -98,8 +97,9 @@ With `tta: true`, each crop is predicted 8 times (the 4 right-angle turns, each 
 and the 8 probability vectors are averaged. Training already showed the model all 8
 orientations, so each view is a fair second opinion, and averaging smooths out answers that
 depend on one particular orientation. It is allowed: it adds no parameters, no training data,
-and never looks at test labels. It is part of prediction, so the standalone inference script does
-it too, and it costs 8x the prediction time. It is kept only if it helps on validation.
+and never looks at test labels. It would be part of prediction, so the standalone inference
+script would do it too, at 8x the prediction time. It gained +0.002 on the fixed split (+0.006 on
+cross-validation at 128 px, still below the 224 px configurations), so it is not used.
 
 ## Decoupled head retraining (cRT)
 
@@ -169,10 +169,10 @@ mistake unanimous.
 
 Crops normally include 15% of the box size as margin on each side (`context_pad`). Some
 look-alikes differ by their surroundings more than by themselves (a resistor array sits in a row,
-a plug at the board edge), so 50% margin is tried (crops files are named by size and margin,
-e.g. `crops_train_128_pad50.npz`). EfficientNet-B2 (about 7.7M trainable parameters with our
-head, 80.6% on ImageNet vs B0's 77.7%) tests whether more capacity helps enough to pay for the
-efficiency term (about -1.4% for 1.9x the parameters).
+a plug at the board edge), so 50% margin was tried (crops files are named by size and margin,
+e.g. `crops_train_128_pad50.npz`): -0.014, so 15% stays. EfficientNet-B2 (about 7.7M trainable
+parameters with our head, 80.6% on ImageNet vs B0's 77.7%) tested whether more capacity helps
+enough to pay for the efficiency term (about -1.4% for 1.9x the parameters): -0.005, so no.
 
 ## Weighting the loss instead of the sampling
 
@@ -180,7 +180,8 @@ Another way to handle rare classes: keep the natural mix of crops, but make mist
 cost more. **Class-weighted cross-entropy** multiplies each crop's loss by a weight for its class,
 here n_class ^ -0.5 (scaled to average 1), so a mistake on a class with 9 crops counts about 30x
 more than one on a class with 8,400. It is the loss-side twin of square-root sampling
-(`class_weight`, with `class_balance: 0`). Tried as an ablation; see docs/experiments.md.
+(`class_weight`, with `class_balance: 0`). It was the best configuration on cross-validation
+(docs/experiments.md, 14) and is the final model's loss.
 
 ## Why a random crop split overstates accuracy
 

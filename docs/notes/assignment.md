@@ -44,8 +44,9 @@ The assignment says box-only detection is not a substitute for Exercise 2. It mu
   High precision = few false alarms.
 - **Recall** = of the real X's, how many the model found. High recall = few misses.
 - **F1** = harmonic mean of the two: 2PR / (P + R). Punishes being bad at either one.
-- **Macro average** = compute the metric per class, then average the 25 numbers equally.
-  A class with 37 examples counts as much as one with 12,000. This is why rare classes matter.
+- **Macro average** = compute the metric per class, then average over the classes present
+  equally. A class with 37 examples counts as much as one with 12,000. This is why rare classes
+  matter.
 - **Accuracy** is not enough here: a model that always says "capacitor" would get decent accuracy
   and be useless.
 - **Threshold t.** Models output a confidence. Only predictions above t count. Raising t means
@@ -74,7 +75,7 @@ S_cls = 0.20 * P_macro + 0.20 * R_macro + 0.60 * F1_macro
 
 - Per class: precision (of what was called X, how much was X), recall (of the real X, how
   much was found), F1 = 2PR / (P + R).
-- Macro: average over the 25 classes equally, so a 37-example class counts as much as a
+- Macro: average over the classes present equally, so a 37-example class counts as much as a
   12,000-example one.
 - Example: model calls 10 crops QA, 7 are right (P = 0.70); 14 real QA exist, 7 found
   (R = 0.50); F1 = 0.58.
@@ -98,7 +99,7 @@ S_seg = 0.20 * AP50 + 0.50 * mAP@[0.50:0.95] + 0.30 * F1_mask
 
 ### From score to marks
 
-U = S * E * A (E efficiency +/-10%, A = 1 for no extra data).
+U = S * E * A (E efficiency +-10%, A = 1 for no extra data).
 Marks = 8 * U / best group's U (Ex. 1), 10 * U / best group's U (Ex. 2).
 Example: best group U = 0.80, ours 0.72: 8 * 0.72 / 0.80 = 7.2 of 8.
 
@@ -134,6 +135,6 @@ only the favourable part of the test split. Leakage voids the whole relative sco
 
 ### Size
 
-Gmail attachments cap at 25 MB and the checkpoints go inside the zip (Mask R-CNN is about 170 MB).
+Gmail attachments cap at 25 MB and the checkpoints go inside the zip (Mask R-CNN is 184 MB).
 Decision: if the zip is too big, submit it as a Google Drive link. Model choice stays based on
 performance, not file size.

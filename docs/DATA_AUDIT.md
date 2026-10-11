@@ -142,21 +142,14 @@ CRA (54 train), V (41 train) and QA (37 train) never appear in test. Two more ar
 to absent: S has 3 test instances, and TP has 1 in Graph-F.
 
 This is a property of the official partition, not of our pipeline, so every group hits
-it. It matters because macro-F1 averages over all 25 classes:
+it. Averaged over all 25 classes, a class with no test ground truth would contribute a 0
+(undefined precision and recall), capping macro-F1 at 22/25 = 0.88 before any modelling,
+and predicting one of those classes could only add false positives.
 
-- A class with no test ground truth has undefined precision and recall. Under the usual
-  `zero_division=0` convention it contributes 0, so three unavoidable zeros cap macro-F1
-  at 22/25 = 0.88 before any modelling.
-- Predicting one of those classes on a test image can only produce false positives, which
-  lowers precision for nothing.
-
-Our policy is to report the assignment's metric as specified, plus a diagnostic:
-
-1. Primary, and what we report: macro over all 25 classes with `zero_division=0`, exactly
-   as the assignment defines S_cls and S_seg. Relative grading normalises by the best
-   group and every group carries the same three zeros, so this stays fair and comparable.
-2. Secondary, diagnostic only: macro over the 22 classes present in test, clearly
-   labelled, so the ablation table shows real progress rather than a constant offset.
+The instructor confirmed that classes absent from the evaluated split are left out: macro
+averages run over the classes present in the evaluated ground truth (22 on test), and the
+scoring code can also take a chosen list of classes (`--classes`). That is what every
+reported score uses (docs/notes/evaluation.md).
 
 No test labels were consulted to derive this. Class presence in the official split is
 public dataset structure, and no threshold, checkpoint or hyper-parameter is selected
@@ -168,7 +161,8 @@ using it. t* is still chosen on validation alone.
    by construction. See `box_only_supervision` in `config.yml`.
 2. Graph-F carries the tail of the taxonomy. Six classes (RA, CR, M, CRA, V, QA) have no
    instances in Graph-W, and T has exactly one, in the test split. Macro-F1 averages over
-   25 classes, so these classes decide the score and only Graph-F can train them.
+   the classes present, so these classes weigh as much as any other and only Graph-F can
+   train them.
 3. Imbalance spans about three orders of magnitude, from C at 12,365 instances to QA at
    37.
 4. Instance recovery from semantic masks is a core preprocessing step, and its quality

@@ -47,7 +47,7 @@ PY
 
 # shellcheck disable=SC2086  # sets is several trainer arguments
 $py -u -m src.segmentation.train --name "$name" --seed 1337 $sets </dev/null
-if [ -z "$(decide cv)" ]; then echo "== colour jitter not better on the fixed split: stop"; exit 0; fi
+if [ -z "$(decide cv)" ]; then echo "== color jitter not better on the fixed split: stop"; exit 0; fi
 for k in 0 1 2 3 4; do
     # shellcheck disable=SC2086
     $py -u -m src.segmentation.train --name "$name" --seed 1337 $sets --set "fold=$k" </dev/null

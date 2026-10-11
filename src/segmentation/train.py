@@ -206,7 +206,7 @@ def make_loaders(s, held_out, device):
         lambda b: b not in held_out,
         mode,
         augment=True,
-        colour=s["colour_jitter"],
+        color=s["colour_jitter"],
     )
     loader_args = {
         "batch_size": s["batch_size"],

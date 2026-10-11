@@ -16,9 +16,10 @@ classes counting as 0. Later the instructor confirmed that classes absent from t
 split are left out. On one split the old average is the new one times (classes present / 25),
 so every choice below stands (best epochs, t*, and the cross-validation ranking were checked);
 only the values rise: the final model's CV S_cls 0.406 becomes 0.487, its test S_cls 0.435
-becomes 0.494. `classification_stats.json` holds the new values (`scripts/rescore_cls.py`). The learning-rate check (20) ran
-after that, with the new averages; doubling the learning rate was adopted, so the final Model 1
-is now that run: CV S_cls 0.495, test S_cls 0.489.
+becomes 0.494. `classification_stats.json` holds the new values (`scripts/rescore_cls.py`). The
+numbered sections 1 to 19 below use the old averages too; the learning-rate check (20) ran after
+the answer, with the new ones. Doubling the learning rate was adopted, so the final Model 1 is
+that run: CV S_cls 0.495, test S_cls 0.489.
 
 Validation scores (S_cls); "fixed split" is the 28-board validation split, 3 seeds unless noted;
 "CV" is the 5-fold board cross-validation. The numbered sections below have the details.
@@ -43,6 +44,10 @@ Validation scores (S_cls); "fixed split" is the 28-board validation split, 3 see
 | Relative box size | box size divided by the board's median box | CV +0.007 | not adopted: small, and needs every box of a board | 19 |
 | Paper protocol check | random crop split, as the reference paper likely used | 98.2% accuracy vs 87.4% on unseen boards | diagnostic only | 12 |
 | **Learning rate** (new averages) | 2.5e-4, 5e-4 (before), 1e-3, 2e-3 | 1e-3 best on the fixed split (0.495 vs 0.481) and on CV (**0.495** vs 0.487); 2e-3 0.489 | **1e-3 kept: final** | 20 |
+
+Final model (17, 20): EfficientNet-B0 with class-weighted loss, 128 px crops at 224 px with the box
+size input, learning rate 1e-3, 4,040,473 trainable parameters. 5-fold CV S_cls **0.495 +- 0.042**.
+Test, scored once: S_cls 0.489, accuracy 89.2%.
 
 Considered but not run, with the reason:
 
@@ -112,12 +117,9 @@ validation split is a noisy judge between close configurations.
 
 ### 4. Kaggle attempt (Kaggle kernel, failed twice, no results)
 
-Test-time augmentation (3 seeds), 224 px input and a no-TTA control, on a Kaggle T4. The first
-push failed because the dataset is mounted at `/kaggle/input/datasets/irislan/graphpcb`, not
-where assumed (fixed then: the kernel searched for it, and `build_annotations` now stops when it
-finds no boards). The second built the data but every run failed downloading ImageNet weights: the
-account's kernels have no internet until its phone number is verified. The same runs were moved
-to the HPC (7), and the Kaggle scripts were later removed.
+The runs of 7 were first tried on a Kaggle T4: one push failed on the dataset's mount path, the
+next because the account's kernels had no internet to fetch ImageNet weights. They moved to the
+HPC (7), and the Kaggle scripts were later removed.
 
 ### 5. Cross-validation (HPC job 372244, about 30 min)
 
@@ -274,7 +276,8 @@ ConvNeXt-Tiny is ahead on the grading criterion (cross-validated S x E) by 1.8%,
 set in docs/PLAN.md before any training ("prefer the smaller one only when performance is within
 about 3 percent"), and smaller than either model's fold-to-fold spread (0.016 to 0.020). So the
 smaller model is kept: **EfficientNet-B0 with class-weighted loss**, 4,040,473 trainable parameters.
-ConvNeXt-Tiny stays in the log as the scale check. The final model is reproduced by:
+The test scores in 16 were not used: the margin and cross-validation decide. ConvNeXt-Tiny stays in
+the log as the scale check. The final model is reproduced by:
 
     python -m src.classification.train --model efficientnet_b0 --name efficientnet_crop128_size_224_weighted_loss_final --set crop_size=128 --set use_size=true --set input_size=224 --set class_balance=0 --set class_weight=0.5 --set final=true --set stop_epoch=18 --set threshold=0.21
 
@@ -323,8 +326,8 @@ partial annotation file) the median is poorly estimated and the input shifts. Th
 has no such dependency. For a gain this size, the simpler and more robust model is kept: the final
 configuration remains the one in 17. `relative_size` stays in the code, off by default.
 
-Its final run was trained by the rule before this decision: all 152 training boards, stopped at
-epoch 7 (median of the folds' best epochs 21, 7, 4, 4, 7), t* = 0.26 (their mean). The first
+The rule had already queued its final run, reported here for completeness; the decision above
+rests on the inference dependency. It trained on all 152 training boards, stopped at epoch 7 (median of the folds' best epochs 21, 7, 4, 4, 7), t* = 0.26 (their mean). The first
 submission (372873) stopped at a bug when the validation split was empty, fixed in
 `data.to_tensors`.
 
@@ -444,14 +447,13 @@ Validation S rose every validated epoch (0.221, 0.256, 0.259, 0.271, 0.276, then
 longer training may help. On validation, strong classes: R, C, RN, LED, BTN, U. Near zero: test
 points (tiny), IC, D, FB and the rare classes.
 
-Scoring changed after this run (docs/notes/evaluation.md). First, macro averages moved to the
-classes present and S_seg briefly used micro mask F1 (every instance pooled); the baseline was
-re-run as the first trial under it, and this run's numbers are the ones in the table above.
-Then the instructor's answer pointed to
-macro mask F1, which S_seg uses from then on; the runs trained under micro (which picked their
-best epochs) are re-scored with t* picked again on validation under macro. The re-run baseline
-(row `maskrcnn_v2`, best epoch 12) scores validation S_seg 0.283 and test 0.182 under macro; it is
-the baseline the trials compare against.
+This run was scored under the first scoring (macro over all 25 classes); its numbers are the ones
+in the table above. The scoring then changed (docs/notes/evaluation.md): macro averages moved to
+the classes present, S_seg briefly used micro mask F1, and then, on the instructor's answer, macro
+mask F1, which it uses from then on. The baseline was re-run (row `maskrcnn_v2`, best epoch 12),
+and every run trained under micro was re-scored with t* picked again on validation under macro.
+The re-run baseline scores validation S_seg 0.283 and test 0.182; it is the baseline the trials
+compare against.
 
 ### 2. The trials and their selection rule
 
@@ -547,7 +549,7 @@ sampling bring nothing once training runs 36.
 ### 6. Brightness and contrast jitter (`seg_colour.sh`, HPC job 380986, 1 h 26 min)
 
 The configuration in front plus +-20% brightness and contrast per training tile, as Model 1 uses,
-since Graph-F's colour-processed photos are the weak half. Fixed split 0.325 against 0.341, so no
+since Graph-F's color-processed photos are the weak half. Fixed split 0.325 against 0.341, so no
 folds; not adopted.
 
 ### 7. The final model (HPC job 379660)

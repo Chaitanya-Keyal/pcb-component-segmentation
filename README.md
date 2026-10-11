@@ -1,7 +1,5 @@
 # PCB Component Classification & Instance Segmentation
 
-> Work in progress. Sections marked _TBD_ are filled as the corresponding stage lands.
-
 **Group 04:** Keyal Chaitanya (2023B4A70727H), Kejriwal Yash (2023B4A70770H),
 Pratap Punya (2023B3A70280H), Dasireddy Sai Shrijhari Reddy (2023B4A70574H),
 Badrinarayanan S P (2023B3A70756H), Anumula Srihitha Sowgandhi (2023B3A70578H)
@@ -18,10 +16,10 @@ data_mapping.json            M    src/classification/    Exercise 1
 classification_stats.json    M    src/segmentation/      Exercise 2
 segmentation_stats.json      M    scripts/               data and weight fetch, annotations, split, crops, tiles, checks, slurm/
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
-inference_segmentation.py    M    results/               M  classification/*.png, segmentation/*.png
-run_classification.sh        M    data/                  official_splits.json, plus untracked raw/ and interim/
-run_segmentation.sh          M    docs/                  DATA_AUDIT.md, PLAN.md, evidence/
-pyproject.toml, uv.lock           tests/                 scoring, stitching, model, batching, mask-loss gating and augmentation checks
+inference_segmentation.py    M    results/               M  <task>/*.png test images; each final run and its 5 CV folds
+run_classification.sh        M    data/                  official_splits.json, val_split.json, cv_folds.json; raw/, interim/ untracked
+run_segmentation.sh          M    docs/                  experiments.md, DATA_AUDIT.md, PLAN.md, evidence/
+pyproject.toml, uv.lock           tests/                 scoring, stitching, models, augmentation, and the inference scripts' copies
 ```
 
 ## 2. Environment
@@ -44,7 +42,14 @@ Code is linted and formatted with ruff (settings in `pyproject.toml`); before a 
 uv run ruff format . && uv run ruff check . && uv run python -m pytest tests
 ```
 
-_TBD: resolved versions and per-run hardware, before submission._
+Resolved versions (`uv.lock`): Python 3.12, PyTorch 2.14.0 and torchvision 0.29.0 (CPU build or
+CUDA 13.0 build), NumPy 2.5.3, OpenCV 5.0.0 (headless), Pillow 12.3.0, pycocotools 2.0.11,
+Matplotlib 3.11.2, PyYAML 6.0.3; for tests and lint pytest 9.1.1, scikit-learn 1.9.1, ruff 0.17.0.
+
+Hardware: every training and evaluation run used half of one NVIDIA RTX PRO 6000 Blackwell
+Server Edition (an MPS share of the institute HPC's GPU node), 4 CPU cores and 48 GB of memory,
+one job at a time; the GPU and run times of each trial are in the `runtime` field of the stats
+files. The inference scripts were also run on a laptop CPU.
 
 ## 3. Canonical 25-class taxonomy
 
@@ -71,8 +76,7 @@ and JSON stay consistent.
 Two names repeat, exactly as printed in the assignment: U (3) and IC (11) are both
 "Integrated Circuit", and SW (18) and S (23) are both "Switch". Since the names are not
 unique, the abbreviation is what we key on and label with. Class ids are 1 to 25 as in
-the assignment; model logits are 0-indexed, converted with `to_model_index` and
-`to_class_id`.
+the assignment; model outputs are 0-indexed, so output i is class i + 1.
 
 ## 4. Data and label mapping
 
@@ -108,7 +112,7 @@ python -m scripts.build_annotations        # raw sources to COCO instance annota
 
 Generated from `src/common/source_maps.py`; the same maps are in `data_mapping.json`.
 
-Graph-F mask colour to class (FPIC-component palette):
+Graph-F mask color to class (FPIC-component palette):
 
 | | | | | |
 |---|---|---|---|---|
@@ -163,7 +167,39 @@ No external images are used, so r_i = 1.0 and A_i = 1.0.
 
 Final model (below): 5-fold CV S_cls 0.495 +- 0.042; test S_cls 0.489 (P 0.523, R 0.471, F1 0.483),
 accuracy 89.2%, 4,040,473 trainable parameters. Every trial: `docs/experiments.md`, Exercise 1.
-Per-class tables: _TBD_ before submission.
+
+Per class on the test split, at t* = 0.24 (CRA, V and QA have no test instances and are left out
+of the averages, as the instructor confirmed):
+
+| class | test boxes | precision | recall | F1 |
+|---|---:|---:|---:|---:|
+| R | 2033 | 0.960 | 0.964 | 0.962 |
+| C | 2580 | 0.977 | 0.970 | 0.974 |
+| U | 305 | 0.639 | 0.777 | 0.701 |
+| Q | 93 | 0.608 | 0.699 | 0.650 |
+| J | 155 | 0.799 | 0.716 | 0.755 |
+| L | 92 | 0.518 | 0.478 | 0.497 |
+| RA | 5 | 0.000 | 0.000 | 0.000 |
+| D | 64 | 0.404 | 0.297 | 0.342 |
+| RN | 56 | 0.851 | 0.714 | 0.777 |
+| TP | 96 | 0.860 | 0.510 | 0.640 |
+| IC | 61 | 0.154 | 0.131 | 0.142 |
+| P | 37 | 0.651 | 0.757 | 0.700 |
+| CR | 31 | 0.487 | 0.613 | 0.543 |
+| M | 65 | 0.000 | 0.000 | 0.000 |
+| BTN | 16 | 0.889 | 0.500 | 0.640 |
+| FB | 11 | 1.000 | 0.364 | 0.533 |
+| SW | 14 | 0.350 | 0.500 | 0.412 |
+| T | 7 | 0.000 | 0.000 | 0.000 |
+| F | 18 | 0.000 | 0.000 | 0.000 |
+| LED | 57 | 0.982 | 0.930 | 0.955 |
+| S | 3 | 0.000 | 0.000 | 0.000 |
+| JP | 25 | 0.379 | 0.440 | 0.407 |
+
+Plots of the final run and its 5 cross-validation folds (P(t), R(t), F1(t), loss, accuracy,
+confusion matrices, per-class scores) are in `results/classification/<run>/`, and every test board
+with its boxes in the predicted class's color in `results/classification/<board>.png` (white:
+no prediction, top probability below t*).
 
 ### Candidates
 
@@ -229,12 +265,43 @@ lr 5e-4, CV 0.406 and test 0.435, now 0.487 and 0.494), see docs/notes/evaluatio
 
 Final model (below): 5-fold CV S_seg 0.308 +- 0.051; test S_seg 0.225 (AP50 0.253, mAP 0.180,
 mask F1 0.280), 45,784,235 trainable parameters. Every trial: `docs/experiments.md`, Exercise 2.
-Per-class tables: _TBD_ before submission.
+
+Per class on the test split (mask P, R and F1 at IoU 0.5 and t* = 0.69):
+
+| class | test instances | AP50 | mAP | mask P | mask R | mask F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| R | 2033 | 0.801 | 0.542 | 0.665 | 0.921 | 0.772 |
+| C | 2580 | 0.725 | 0.534 | 0.418 | 0.911 | 0.573 |
+| U | 305 | 0.331 | 0.252 | 0.311 | 0.587 | 0.406 |
+| Q | 93 | 0.349 | 0.248 | 0.386 | 0.602 | 0.471 |
+| J | 155 | 0.358 | 0.261 | 0.275 | 0.490 | 0.353 |
+| L | 92 | 0.186 | 0.149 | 0.219 | 0.424 | 0.289 |
+| RA | 5 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| D | 64 | 0.109 | 0.080 | 0.151 | 0.234 | 0.184 |
+| RN | 56 | 0.540 | 0.386 | 0.540 | 0.607 | 0.571 |
+| TP | 96 | 0.007 | 0.005 | 0.023 | 0.052 | 0.032 |
+| IC | 61 | 0.021 | 0.019 | 0.074 | 0.147 | 0.099 |
+| P | 37 | 0.449 | 0.344 | 0.371 | 0.622 | 0.465 |
+| CR | 31 | 0.182 | 0.165 | 0.353 | 0.194 | 0.250 |
+| M | 65 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| BTN | 16 | 0.257 | 0.137 | 1.000 | 0.250 | 0.400 |
+| FB | 11 | 0.310 | 0.212 | 0.333 | 0.273 | 0.300 |
+| SW | 14 | 0.125 | 0.111 | 0.167 | 0.214 | 0.188 |
+| T | 7 | 0.174 | 0.028 | 0.095 | 0.286 | 0.143 |
+| F | 18 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| LED | 57 | 0.628 | 0.483 | 0.702 | 0.579 | 0.635 |
+| S | 3 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| JP | 25 | 0.009 | 0.004 | 0.033 | 0.040 | 0.036 |
+
+Mask F1 at stricter IoU: 0.280 at 0.5, 0.275 at 0.6, 0.262 at 0.7, 0.021 at 0.95. By source:
+Graph-W boards S_seg 0.325, Graph-F boards 0.197. Plots of the final run and its 5 folds (PR,
+F1(t) at IoU 0.5/0.6/0.7/0.95, losses, class-wise AP and F1) are in `results/segmentation/<run>/`,
+and every test board with its translucent predicted masks in `results/segmentation/<board>.png`.
 
 Per trial: AP50, mAP@[0.50:0.95], mask F1, class-wise AP and F1, PR behaviour and F1(t), loss
 terms, and parameter counts.
 
-S_seg = 0.20 * AP50 + 0.50 * mAP@[.50:.95] + 0.30 * F1_mask
+S_seg = 0.20 * AP50 + 0.50 * mAP@[0.50:0.95] + 0.30 * F1_mask
 
 AP50 and mAP come from pycocotools' mask evaluation, with the per-image detection cap raised
 from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 (macro over the classes
@@ -248,7 +315,8 @@ box rectangle. The default `box_only_supervision: both_mask_loss_gated` trains d
 and classification on both sources but applies the mask loss only to Graph-F, so Graph-W
 teaches localisation without teaching the mask head that components are rectangles.
 `both_naive` (rectangles as masks) and `graph_f_only` are the alternatives; the final model uses
-`both_naive`, which scored better, since Graph-W's validation and test parts are rectangles too.
+`both_naive`, which scored better on validation, since Graph-W's validation and test parts are
+rectangles too.
 
 ### Training
 
@@ -265,18 +333,13 @@ with all five loss terms per epoch.
 
 ### Trials and the final model
 
-Six changes to the baseline, each trained once on the fixed validation split: Graph-W left out
-(`graph_f_only`), Graph-W rectangles as masks (`both_naive`), repeat-factor sampling for rare
-classes, a class-weighted class loss, scale jitter, and 24 epochs. Those beating the baseline by
-0.005 are combined, the best two get 5-fold cross-validation by board, the highest mean among
-every configuration with all 5 folds wins (fewer changes preferred within 0.005), a second round
-tunes the winner (learning rate and a stronger version of its changes, under the same rule), a
-third and last combines the tunes that helped, one more candidate adds brightness and contrast
-jitter (`scripts/slurm/seg_colour.sh`), and the result is retrained on all 152 training boards
-at its folds' median best epoch and mean t*. The rule is `scripts/pick_final_seg.py`; one job
-runs it all: `sbatch scripts/slurm/seg_trials.sh`. Slurm jobs unpack the training tiles from
-`data/interim/tiles_train.tar` to the node's own disk first, because the shared filesystem reads
-small files slowly.
+Six changes to the baseline were screened on the fixed validation split, the useful ones
+combined, the best candidates cross-validated on the 5 board folds, and the winner tuned in two
+more rounds, all by one rule fixed beforehand (`scripts/pick_final_seg.py`, run as one resumable
+job: `sbatch scripts/slurm/seg_trials.sh`). The reasons for each step are in
+docs/notes/segmentation_trials.md and every result in `docs/experiments.md`. Slurm jobs unpack the
+training tiles from `data/interim/tiles_train.tar` to the node's own disk first, because the
+shared filesystem reads small files slowly.
 
 **Final model**: Graph-W rectangles as masks (`both_naive`), repeat-factor sampling (t = 0.1),
 scale jitter +-25% and a 36-epoch schedule, 45,784,235 trainable parameters (46,009,579 total),
@@ -290,8 +353,9 @@ not built.
 python -m src.segmentation.train --name maskrcnn_v2_naive_rfs_jitter_24ep_36ep_final --set box_only_supervision=both_naive --set repeat_threshold=0.1 --set scale_jitter=0.25 --set epochs=36 --set final=true --set stop_epoch=28 --set threshold=0.69
 ```
 
-Its weights will be `checkpoints/best_segment.ckpt`, that run's `best.pt` renamed (about 180 MB,
-so it ships in the submission zip rather than the repository).
+Its weights are `checkpoints/best_segment.ckpt`, that run's `best.pt` renamed (184 MB, so it ships
+in the submission zip rather than the repository). It holds `state_dict`, `threshold` (t* = 0.69),
+`model` and the training `settings` (tiling, detection limits, stitching).
 
 ### Stitching
 
@@ -301,7 +365,7 @@ when their masks reach IoU >= 0.5 inside the area the two tiles share; joined pr
 one instance with the union of their masks and the class and score of the most confident one.
 This removes the duplicates the overlap creates and rebuilds components bigger than a tile.
 `python -m scripts.check_stitching` feeds the ground-truth tiles through the stitcher as if they
-were predictions: the rebuilt boards score AP50 0.9996 and mAP 0.9996 against the board ground
+were predictions: on a local subset of training boards the rebuilt boards score AP50 0.9996 and mAP 0.9996 against the board ground
 truth (1.0000 on Graph-F), against 0.58 and 0.57 for the unstitched tiles.
 
 Graph-F masks are stored as COCO RLE, which keeps the exact pixels. A polygon traced through
@@ -319,16 +383,57 @@ rejected rather than written:
 `checkpoint_name`.
 
 `trainable_params` of the best model is the P_i in the efficiency term
-E_i = clip(1 + 0.05 * [log10(P_med) - log10(P_i)], 0.90, 1.10).
+E_i = clip(1 + 0.05 * [log10(P_med) - log10(P_i)], 0.90, 1.10). The final rows' `checkpoint_name`
+is the run's `checkpoints/<task>/<run>/best.pt`; the submitted checkpoints are those files renamed
+(sections 5 and 6). Metric fields inside `val_metrics` and `test_metrics` grew as the scoring was
+extended (per-IoU mask scores, re-scoring notes), so older rows carry fewer of them.
 
-## 8. Reproduction
+Seeds: 1337 for every run (`project.seed` in `config.yml`); Exercise 1's multi-seed comparisons
+add 1338 and 1339 and report mean +- standard deviation. Cross-validated configurations report
+the mean +- standard deviation over their 5 folds.
+
+## 8. Inference
+
+Each script is standalone: it imports only external packages and rebuilds the model, pre- and
+post-processing, scoring and drawing itself. The run scripts call it with the project environment
+(`.venv`, after `uv sync`) or `python3` from PATH (override with `CSF425_PYTHON`).
 
 ```bash
-uv sync --extra cu130 --group data
-uv run ./scripts/fetch_data.sh             # 1. data
+./run_classification.sh [images_root] [annotations_json] [out_dir] [options]
+./run_segmentation.sh   [images_root] [annotations_json|none] [out_dir] [options]
+```
+
+- With no paths they run on the official test split: images in `data/raw/graphpcb/GraphPCB`, the
+  COCO annotations `data/interim/combined_test.json` (built by `scripts.build_annotations`,
+  section 9), outputs to `results/<task>/`.
+- `images_root` is the folder the annotation `file_name` paths are relative to. Classification
+  needs the boxes (the task gives them); category ids are optional, and without them it predicts
+  and draws only. For segmentation, `none` predicts and draws every image in `images_root`.
+- Options: `--threshold t` (default: t* from the checkpoint), `--classes R,C,U` (the classes the
+  macro averages run over; default: those present in the ground truth), `--device cpu` (CUDA is
+  used when available, else the CPU), `--no-eval`, `--max-side` (saved image size).
+- Outputs: `<board>.png` for every board, `predictions.json`, and with ground truth `metrics.json`
+  (S, macro and micro P/R/F1, per class; for segmentation AP50, mAP, mask P/R/F1 at IoU 0.50 to
+  0.95 and per source).
+- Checkpoints: `checkpoints/best_classification.ckpt` and `checkpoints/best_segment.ckpt` (or
+  `CSF425_CLS_CKPT` / `CSF425_SEG_CKPT`).
+
+On the official test split they reproduce the logged test scores: segmentation exactly (S_seg
+0.2246), classification S_cls 0.4895 against 0.4887 (4 of 5,824 boxes change class under bfloat16
+rounding with different batches). Runtime for the 57 test boards on half an RTX PRO 6000: 3.4
+minutes (classification, mostly reading the images) and 2 minutes (segmentation). On a CPU, about
+10 seconds per board for classification; for segmentation seconds for a small board and minutes
+for the largest.
+
+## 9. Reproduction
+
+```bash
+uv sync --extra cu130 --group data         # or --extra cpu; then source .venv/bin/activate
+./scripts/fetch_data.sh                    # 1. data (needs a Kaggle API token in ~/.kaggle/)
 python -m src.common.make_data_mapping     # 2. label map
 python -m scripts.build_annotations        # 3. COCO annotations
 python -m scripts.make_val_split           # 4. validation boards (already committed)
+python -m scripts.make_cv_folds            #    5 board folds for cross-validation (already committed)
 python -m scripts.build_crops              # 5. Exercise 1 crops, at 64 and 128 px
 python -m scripts.build_tiles              # 6. Exercise 2 tiles
 tar -cf data/interim/tiles_train.tar -C data/interim/tiles train   # packed for Slurm jobs
@@ -337,13 +442,15 @@ python -m scripts.check_data               #    verify all of the above (needs t
 ./scripts/fetch_weights.sh                 # 7. ImageNet weights for the pretrained models
 python -m src.classification.train --model efficientnet_b0   # 8. one Exercise 1 trial
 python -m src.segmentation.train           #    one Exercise 2 trial
+# the final models: the two commands in sections 5 and 6, then copy each run's best.pt to
+# checkpoints/best_classification.ckpt and checkpoints/best_segment.ckpt
 ./run_classification.sh                    # 9. standalone inference, Exercise 1
 ./run_segmentation.sh                      #    standalone inference, Exercise 2
 ```
 
 Seeds are set and reported; multi-seed runs report mean and standard deviation.
 
-## 9. Citations
+## 10. Citations
 
 - GraphPCB: <https://github.com/BlueSkyLT/GraphPCB>, images and masks via
   <https://www.kaggle.com/datasets/irislan/graphpcb> (MIT). Official partitions.
@@ -352,19 +459,49 @@ Seeds are set and reported; multi-seed runs report mean and standard deviation.
 - FPIC-component: <https://datasetninja.com/fpic-component>, palette via
   <https://github.com/dataset-ninja/fpic-component>. Canonical taxonomy, source behind
   Graph-F.
-- PcbSegClassNet, Makwana et al. Reference point for the parameter-efficient target.
+- PcbSegClassNet, Makwana et al.:
+  <https://www.researchgate.net/publication/364257730_Pcbsegclassnet_-_a_Light-Weight_Network_for_Segmentation_and_Classification_of_Pcb_Component>.
+  Reference point for the parameter-efficient target.
 
-_TBD: pretrained weights and adapted third-party code, before submission._
+No external images were used (r_i = 1.0).
 
-## 10. Submission checklist (Sec. 8, all or nothing)
+Pretrained weights, all from torchvision (BSD-3-Clause), downloaded by `scripts/fetch_weights.sh`:
+
+- ImageNet-1k classifiers: EfficientNet-B0 (`IMAGENET1K_V1`, the final Model 1) and, in the
+  trials, MobileNetV3-Small, RegNetY-400MF, EfficientNet-B2 and ConvNeXt-Tiny. ImageNet: Deng et
+  al., "ImageNet: A Large-Scale Hierarchical Image Database", CVPR 2009.
+- COCO Mask R-CNN v2 (`MaskRCNN_ResNet50_FPN_V2_Weights.COCO_V1`, the final Model 2). COCO: Lin et
+  al., "Microsoft COCO: Common Objects in Context", ECCV 2014.
+
+Models and methods:
+
+- Tan and Le, "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks", ICML 2019.
+- Howard et al., "Searching for MobileNetV3", ICCV 2019. Radosavovic et al., "Designing Network
+  Design Spaces" (RegNet), CVPR 2020. Liu et al., "A ConvNet for the 2020s" (ConvNeXt), CVPR 2022.
+- He et al., "Mask R-CNN", ICCV 2017; the v2 recipe from Li et al., "Benchmarking Detection
+  Transfer Learning with Vision Transformers", 2021.
+- Gupta, Dollar and Girshick, "LVIS: A Dataset for Large Vocabulary Instance Segmentation", CVPR
+  2019 (repeat-factor sampling).
+- Kang et al., "Decoupling Representation and Classifier for Long-Tailed Recognition", ICLR 2020
+  (cRT, tried in Exercise 1).
+
+Software and adapted code:
+
+- PyTorch and torchvision. `src/segmentation/model.py` adapts torchvision's Mask R-CNN mask and
+  box-head losses (`roi_heads.maskrcnn_loss`, `fastrcnn_loss`) to skip box-only instances and to
+  weight classes.
+- pycocotools (the COCO API) for AP50 and mAP, NumPy, OpenCV, Pillow, Matplotlib, PyYAML.
+- docTR (Mindee) for the OCR feasibility check only; not part of either model.
+
+## 11. Submission checklist (Sec. 8, all or nothing)
 
 - [x] Private repo named exactly `CSF425_2026_04`, required folders present
 - [x] No private SSH key or dataset dump tracked (`.gitignore` blocks `csisdl_*`, `data/raw/`, archives)
-- [ ] `best_classification.ckpt` and `best_segment.ckpt` exist and are readable
+- [x] `best_classification.ckpt` and `best_segment.ckpt` exist and are readable
 - [ ] Both inference shell scripts run from a clean environment
-- [ ] Plots and overlays use the required colors; JSON valid and consistent across ablations
-- [ ] README has full reproduction instructions, versions and parameter counts
-- [ ] External data, pretrained weights and third-party code cited
+- [x] Plots and overlays use the required colors; JSON valid and consistent across ablations
+- [x] README has full reproduction instructions, versions and parameter counts
+- [x] External data, pretrained weights and third-party code cited
 - [ ] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key, no dataset and no `docs/notes/`
 - [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment (or a Drive
       link to it if the archive is too large to attach)
