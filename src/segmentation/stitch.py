@@ -24,7 +24,7 @@ class Piece:
     mask: np.ndarray  # bool, (h, w)
     label: int
     score: float
-    tile: tuple  # (x0, y0, x1, y1) of the tile it was predicted in, in board pixels
+    tile: tuple | None  # (x0, y0, x1, y1) of the tile it was predicted in, in board pixels
 
     @property
     def box(self):
@@ -78,6 +78,8 @@ def shared_iou(a, b):
 
 
 def union(pieces):
+    """One instance from several pieces: the union of their masks, with the class and score of
+    the most confident one. It belongs to no single tile."""
     x0 = min(p.x for p in pieces)
     y0 = min(p.y for p in pieces)
     x1 = max(p.box[2] for p in pieces)

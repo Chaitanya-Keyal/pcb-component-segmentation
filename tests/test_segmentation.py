@@ -1,4 +1,4 @@
-"""Mask R-CNN gating, class weighting, tile augmentation and repeat-factor sampling checks.
+"""Mask R-CNN loss gating and class weighting, augmentation, sampling and scale-jitter checks.
 
 python -m pytest tests
 """
@@ -75,9 +75,7 @@ def test_model_trains_with_a_gated_instance():
     masks[0, 100:140, 100:180] = 1
     masks[1] = UNKNOWN  # a Graph-W instance: box and class only
     target = {
-        "boxes": torch.tensor(
-            [[100.0, 100.0, 180.0, 140.0], [500.0, 500.0, 560.0, 530.0]]
-        ),
+        "boxes": torch.tensor([[100.0, 100.0, 180.0, 140.0], [500.0, 500.0, 560.0, 530.0]]),
         "labels": torch.tensor([1, 2]),
         "masks": masks,
     }
@@ -100,9 +98,7 @@ def tiles_with_one_rare_class(tmp_path):
     images = [{"id": i, "board": "b", "source": "Graph-F"} for i in range(11)]
     anns = [{"image_id": i, "category_id": 1} for i in range(10)]
     anns.append({"image_id": 0, "category_id": 2})
-    (tmp_path / "annotations.json").write_text(
-        json.dumps({"images": images, "annotations": anns})
-    )
+    (tmp_path / "annotations.json").write_text(json.dumps({"images": images, "annotations": anns}))
     return Tiles(tmp_path, lambda b: True, "graph_f_only")
 
 

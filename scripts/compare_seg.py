@@ -12,7 +12,6 @@ import argparse
 import pathlib
 
 import numpy as np
-import torch
 import yaml
 
 from src.common.splits import val_boards
@@ -26,7 +25,7 @@ from src.common.viz import (
     save_image,
 )
 from src.segmentation.infer import predict_board
-from src.segmentation.model import build
+from src.segmentation.model import load
 from src.segmentation.train import IMAGES, board_gt
 
 OUT = pathlib.Path("results/segmentation/compare")
@@ -36,14 +35,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("checkpoint")
     args = parser.parse_args()
-    alpha = yaml.safe_load(pathlib.Path("config.yml").read_text())["visualization"][
-        "overlay_alpha"
-    ]
-    saved = torch.load(args.checkpoint, map_location="cuda", weights_only=False)
+    alpha = yaml.safe_load(pathlib.Path("config.yml").read_text())["visualization"]["overlay_alpha"]
+    model, saved = load(args.checkpoint)
     s, t_star = saved["settings"], saved["threshold"]
-    model = build(False, s["detections_per_tile"], s["min_score"]).cuda()
-    model.load_state_dict(saved["state_dict"])
-    gt = board_gt("train", set(val_boards()))
+    gt = board_gt("train", set(val_boards(s.get("fold"))))
     count = {im["id"]: 0 for im in gt["images"]}
     for a in gt["annotations"]:
         count[a["image_id"]] += 1
@@ -57,9 +52,7 @@ def main():
         board = load_image(IMAGES / im["file_name"])
         pieces = [
             p
-            for p in predict_board(
-                model, board, s["tile"], s["overlap"], s["merge_iou"]
-            )
+            for p in predict_board(model, board, s["tile"], s["overlap"], s["merge_iou"])
             if p.score >= t_star
         ]
         image, scale = fit_image(board, 2400)

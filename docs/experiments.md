@@ -16,7 +16,7 @@ classes counting as 0. Later the instructor confirmed that classes absent from t
 split are left out. On one split the old average is the new one times (classes present / 25),
 so every choice below stands (best epochs, t*, and the cross-validation ranking were checked);
 only the values rise: the final model's CV S_cls 0.406 becomes 0.487, its test S_cls 0.435
-becomes 0.494. `classification_stats.json` holds the new values. The learning-rate check (20) ran
+becomes 0.494. `classification_stats.json` holds the new values (`scripts/rescore_cls.py`). The learning-rate check (20) ran
 after that, with the new averages; doubling the learning rate was adopted, so the final Model 1
 is now that run: CV S_cls 0.495, test S_cls 0.489.
 
@@ -114,10 +114,10 @@ validation split is a noisy judge between close configurations.
 
 Test-time augmentation (3 seeds), 224 px input and a no-TTA control, on a Kaggle T4. The first
 push failed because the dataset is mounted at `/kaggle/input/datasets/irislan/graphpcb`, not
-where assumed (fixed: the kernel now searches for it, and `build_annotations` stops when it finds
-no boards). The second built the data but every run failed downloading ImageNet weights: the
+where assumed (fixed then: the kernel searched for it, and `build_annotations` now stops when it
+finds no boards). The second built the data but every run failed downloading ImageNet weights: the
 account's kernels have no internet until its phone number is verified. The same runs were moved
-to the HPC (7).
+to the HPC (7), and the Kaggle scripts were later removed.
 
 ### 5. Cross-validation (HPC job 372244, about 30 min)
 

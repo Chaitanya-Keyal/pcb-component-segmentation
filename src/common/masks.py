@@ -21,9 +21,7 @@ def crop_to_rle(mask, x, y, height, width):
     joined = np.flatnonzero(starts_ends[1:-1:2] == starts_ends[2::2]) * 2 + 1
     starts_ends = np.delete(starts_ends, np.concatenate([joined, joined + 1]))
     counts = np.diff(np.concatenate([[0], starts_ends, [height * width]]))
-    if (
-        counts[-1] == 0
-    ):  # the mask reaches the last pixel, so there is no final run of 0s
+    if counts[-1] == 0:  # the mask reaches the last pixel, so there is no final run of 0s
         counts = counts[:-1]
     rle = mask_utils.frPyObjects(
         {"counts": counts.tolist(), "size": [height, width]}, height, width

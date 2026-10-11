@@ -127,9 +127,7 @@ def pred(cid, seg, score):
 
 def test_perfect_segmentation():
     s = metrics.segmentation_scores(
-        metrics.coco_eval(
-            GT, [pred(1, square(10, 10), 0.9), pred(2, square(50, 50), 0.9)]
-        )
+        metrics.coco_eval(GT, [pred(1, square(10, 10), 0.9), pred(2, square(50, 50), 0.9)])
     )
     assert s["ap50"] == pytest.approx(1) and s["map"] == pytest.approx(1)
     assert s["f1_macro"] == pytest.approx(1) and s["f1_micro"] == pytest.approx(1)
@@ -140,20 +138,14 @@ def test_shifted_mask():
     # Shifted 2 px: overlap 80, union 120, IoU 0.667. It counts at IoU cutoffs 0.50 to 0.65
     # (4 of the 10), so class 1 gets AP50 1 and mAP 0.4.
     s = metrics.segmentation_scores(
-        metrics.coco_eval(
-            GT, [pred(1, square(12, 10), 0.9), pred(2, square(50, 50), 0.9)]
-        )
+        metrics.coco_eval(GT, [pred(1, square(12, 10), 0.9), pred(2, square(50, 50), 0.9)])
     )
     assert s["ap50_per_class"][0] == pytest.approx(1)
     assert s["map_per_class"][0] == pytest.approx(0.4)
-    assert s["map"] == pytest.approx(
-        (0.4 + 1) / 2
-    )  # only classes with ground truth count
+    assert s["map"] == pytest.approx((0.4 + 1) / 2)  # only classes with ground truth count
     # Mask F1 by IoU cutoff: class 1's mask (IoU 0.667) matches up to 0.65, class 2's always.
     assert s["by_iou"]["0.65"]["f1_micro"] == pytest.approx(1)
-    assert s["by_iou"]["0.70"]["f1_micro"] == pytest.approx(
-        0.5
-    )  # 1 of 2 right, 1 of 2 found
+    assert s["by_iou"]["0.70"]["f1_micro"] == pytest.approx(0.5)  # 1 of 2 right, 1 of 2 found
     assert s["by_iou"]["0.70"]["f1_macro"] == pytest.approx(0.5)  # class 1 0, class 2 1
     assert s["f1_macro_iou95"] == pytest.approx(0.5)  # class 1 F1 0, class 2 F1 1
 

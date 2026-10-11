@@ -15,8 +15,6 @@ prefix) override where the designator disambiguates, falling back to a
 type-level default. The judgement calls are listed in GRAPH_W_NOTES.
 """
 
-from __future__ import annotations
-
 import re
 
 from src.common.taxonomy import ABBREV_TO_ID, IGNORE_ID
@@ -209,13 +207,3 @@ def map_graph_w(type_name: str, designator: str = "") -> int:
         if override is not None:
             return override
     return GRAPH_W_TYPE_TO_ID[type_name]
-
-
-def map_graph_f(hex_color: str) -> int:
-    """Map a Graph-F mask color to a class id, or IGNORE_ID for background."""
-    hx = hex_color.upper()
-    if hx == GRAPH_F_BACKGROUND:
-        return IGNORE_ID
-    if hx not in GRAPH_F_COLOR_TO_ID:
-        raise KeyError(f"unmapped Graph-F mask color: {hx}")
-    return GRAPH_F_COLOR_TO_ID[hx]

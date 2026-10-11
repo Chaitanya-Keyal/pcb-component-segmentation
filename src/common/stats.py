@@ -8,22 +8,6 @@ a key, or carries one outside the schema, is rejected.
 import json
 import pathlib
 
-REQUIRED_KEYS = [
-    "config_name",
-    "seed",
-    "epochs",
-    "total_params",
-    "trainable_params",
-    "train_loss",
-    "val_loss",
-    "val_metrics",
-    "test_metrics",
-    "threshold",
-    "data_ratio",
-    "runtime",
-    "checkpoint_name",
-]
-
 SCHEMA_DOC = {
     "config_name": "trial name, e.g. the model and the setting it changes",
     "seed": "random seed used for this run",
@@ -39,6 +23,7 @@ SCHEMA_DOC = {
     "runtime": "{train_seconds, eval_seconds, device, world_size}",
     "checkpoint_name": "filename of the checkpoint this row describes",
 }
+REQUIRED_KEYS = list(SCHEMA_DOC)
 
 
 def _empty(task):

@@ -28,4 +28,3 @@ __pycache__/
 
 # Training logs
 logs/
-kaggle_out/

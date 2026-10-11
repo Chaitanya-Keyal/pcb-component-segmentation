@@ -16,7 +16,7 @@ def grid_starts(length, tile, overlap):
     """Tile offsets along one axis; the last tile is pulled back to end at the edge."""
     if length <= tile:
         return [0]
-    return list(range(0, length - tile, tile - overlap)) + [length - tile]
+    return [*range(0, length - tile, tile - overlap), length - tile]
 
 
 def tile_grid(width, height, tile, overlap):
@@ -32,7 +32,7 @@ def cut_tile(image, x0, y0, tile):
     crop = image[y0 : y0 + tile, x0 : x0 + tile]
     if crop.shape[:2] == (tile, tile):
         return crop
-    out = np.full((tile, tile) + image.shape[2:], 0, dtype=image.dtype)
+    out = np.zeros((tile, tile, *image.shape[2:]), dtype=image.dtype)
     out[: crop.shape[0], : crop.shape[1]] = crop
     return out
 

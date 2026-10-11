@@ -1,4 +1,4 @@
-"""Does a lower detection score cutoff help? The baseline checkpoint, validation boards only.
+"""Does a lower detection score cutoff help? One checkpoint, its validation boards only.
 
     python -m scripts.check_min_score checkpoints/seg/maskrcnn_v2_s1337/best.pt
 
@@ -11,11 +11,9 @@ checkpoint at each cutoff, S_seg at its best threshold. No training, and test is
 import argparse
 import time
 
-import torch
-
 from src.common import metrics
 from src.common.splits import val_boards
-from src.segmentation.model import build
+from src.segmentation.model import load
 from src.segmentation.train import board_gt, evaluate, predict_boards
 
 CUTOFFS = (0.05, 0.001)
@@ -25,13 +23,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("checkpoint")
     args = parser.parse_args()
-    saved = torch.load(args.checkpoint, map_location="cuda", weights_only=False)
-    s = saved["settings"]
-    gt = board_gt("train", set(val_boards()))
     for cutoff in CUTOFFS:
         started = time.time()
-        model = build(False, s["detections_per_tile"], cutoff).cuda()
-        model.load_state_dict(saved["state_dict"])
+        model, saved = load(args.checkpoint, min_score=cutoff)
+        s = saved["settings"]
+        gt = board_gt("train", set(val_boards(s.get("fold"))))
         preds, _ = predict_boards(model, gt, s)
         ev, curves = evaluate(gt, preds)
         t = metrics.best_threshold(curves)

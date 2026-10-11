@@ -42,6 +42,7 @@ def to_tensors(arrays, device):
 
 def load_split(crops_path, held_out, device, random_val=0.0, source=None):
     """Official train crops split into train and val by board: val is the held_out boards.
+    Returns the two splits and, per train crop, its board_side_weights (for board_once).
 
     For comparison with papers that split crops at random, random_val > 0 instead holds out
     that fraction of crops at random (crops of one board can land on both sides), and

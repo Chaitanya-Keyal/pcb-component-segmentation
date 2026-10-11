@@ -34,7 +34,7 @@ def test_models_take_the_training_state_dicts():
     seg = build_segmenter(pretrained=False, scale_jitter=0.25)
     keys = set(seg.state_dict())
     torchvision_model = iseg.maskrcnn_resnet50_fpn_v2(
-        weights=None, weights_backbone=None, num_classes=26
+        weights=None, weights_backbone=None, num_classes=iseg.NUM_CLASSES + 1
     )
     assert keys == set(torchvision_model.state_dict())
 

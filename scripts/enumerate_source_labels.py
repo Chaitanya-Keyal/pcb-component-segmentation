@@ -7,8 +7,6 @@ Graph-F's is a set of RGB colors, since its masks encode class by color.
 Writes source_labels_graph_w.json and source_labels_graph_f.json.
 """
 
-from __future__ import annotations
-
 import argparse
 import collections
 import json
@@ -18,13 +16,13 @@ import xml.etree.ElementTree as ET
 
 from PIL import Image
 
-from src.data.instances import split_object_name
+from src.data.instances import iter_masks, iter_xmls, split_object_name
 
 Image.MAX_IMAGE_PIXELS = None
 
 
 def scan_graph_w(root: pathlib.Path) -> dict:
-    xmls = sorted((root / "GraphPCB" / "Graph-W" / "mask_dir").glob("*.xml"))
+    xmls = list(iter_xmls(root))
     types: collections.Counter = collections.Counter()
     raw_names: collections.Counter = collections.Counter()
     boards_per_type: dict[str, set] = collections.defaultdict(set)
@@ -62,7 +60,7 @@ def scan_graph_w(root: pathlib.Path) -> dict:
 
 
 def scan_graph_f(root: pathlib.Path) -> dict:
-    masks = sorted((root / "GraphPCB" / "Graph-F" / "mask_dir").glob("*_mask.png"))
+    masks = list(iter_masks(root))
     pixels: collections.Counter = collections.Counter()
     boards_per_color: dict[tuple, set] = collections.defaultdict(set)
     sizes: dict[str, tuple[int, int]] = {}
@@ -112,9 +110,7 @@ def main() -> None:
     if not args.skip_masks:
         print("Graph-F", file=sys.stderr)
         f = scan_graph_f(args.raw)
-        (args.out / "source_labels_graph_f.json").write_text(
-            json.dumps(f, indent=2) + "\n"
-        )
+        (args.out / "source_labels_graph_f.json").write_text(json.dumps(f, indent=2) + "\n")
         print(f"  {f['n_distinct_colors']} colors", file=sys.stderr)
 
 

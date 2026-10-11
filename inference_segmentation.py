@@ -2,14 +2,15 @@
 """Standalone inference and evaluation for Exercise 2, PCB component instance segmentation.
 
 This file imports only external packages. The taxonomy, palette, model, tiling, stitching,
-metrics and visualization are all defined here rather than imported from src/, so it runs
+metrics and drawing are all defined here rather than imported from src/, so it runs
 from a clean checkout with nothing beside it but a checkpoint.
 
 Each board is cut into overlapping 1024 px tiles, every tile is predicted, and the pieces
 are joined back into whole-board instances: two pieces from different tiles are one
 component when their masks agree (IoU >= 0.5) inside the area the two tiles share. The
-annotation file is optional; without it (or with --no-eval) the script predicts and draws
-every image in --images.
+annotation file is optional: without it the script predicts and draws every image in
+--images (point it at a folder of board photos), and so does --no-eval for the images the
+file lists, without scoring them.
 
 Usage:
     python inference_segmentation.py \
@@ -26,8 +27,6 @@ Outputs:
     <out>/metrics.json       S_seg, AP50, mAP@[.50:.95], mask P/R/F1 at IoU 0.50 to 0.95,
                              per class, and per source when the images name one
 """
-
-from __future__ import annotations
 
 import argparse
 import contextlib
@@ -79,9 +78,7 @@ TAXONOMY = [
 NUM_CLASSES = len(TAXONOMY)
 ABBREVS = [ab for _, ab, _, _ in TAXONOMY]
 NAMES = [nm for _, _, nm, _ in TAXONOMY]
-MAX_DETS = (
-    10_000  # a board holds up to about 1000 parts; COCO's default 100 cuts them off
-)
+MAX_DETS = 10_000  # a board holds up to about 1000 parts; COCO's default 100 cuts them off
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
 
 Image.MAX_IMAGE_PIXELS = None  # boards reach 8291 x 4968
@@ -93,7 +90,15 @@ def rgb(class_id):
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
-# --- model --------------------------------------------------------------------------
+def load_board(path):
+    with Image.open(path) as im:
+        return np.asarray(im.convert("RGB"))
+
+
+def board_name(file_name):
+    """An output name for an image without a board name: its path without the suffix, with
+    folders joined by _, so images with the same file name in two folders stay apart."""
+    return str(pathlib.Path(file_name).with_suffix("")).replace("/", "_")
 
 
 def load_model(path, device):
@@ -120,14 +125,11 @@ def load_model(path, device):
     return model.to(device).eval(), ckpt, params
 
 
-# --- tiling and stitching -----------------------------------------------------------
-
-
 def grid_starts(length, tile, overlap):
     """Tile offsets along one axis; the last tile is pulled back to end at the edge."""
     if length <= tile:
         return [0]
-    return list(range(0, length - tile, tile - overlap)) + [length - tile]
+    return [*range(0, length - tile, tile - overlap), length - tile]
 
 
 def cut_tile(image, x0, y0, tile):
@@ -244,14 +246,17 @@ def stitch(pieces, merge_iou):
 
 
 @torch.no_grad()
-def predict_board(model, image, s, device, batch_size=4):
+def predict_board(model, image, settings, device, batch_size=4):
     """Whole-board instances (Pieces) for an H x W x 3 uint8 RGB image. On a GPU the
-    forward pass runs in bfloat16 as in training, on a CPU in 32 bits."""
-    tile, height, width = s["tile"], *image.shape[:2]
+    forward pass runs in bfloat16 as in training where the GPU has it (Ampere and newer),
+    elsewhere in 32 bits."""
+    tile, overlap = settings["tile"], settings["overlap"]
+    height, width = image.shape[:2]
+    half = device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8
     starts = [
         (x0, y0)
-        for y0 in grid_starts(height, tile, s["overlap"])
-        for x0 in grid_starts(width, tile, s["overlap"])
+        for y0 in grid_starts(height, tile, overlap)
+        for x0 in grid_starts(width, tile, overlap)
     ]
     pieces = []
     for i in range(0, len(starts), batch_size):
@@ -264,9 +269,7 @@ def predict_board(model, image, s, device, batch_size=4):
             / 255
             for x0, y0 in batch
         ]
-        with torch.autocast(
-            device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"
-        ):
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=half):
             outputs = model(tiles)
         for (x0, y0), out in zip(batch, outputs, strict=True):
             masks = (out["masks"][:, 0] > 0.5).cpu().numpy()
@@ -276,7 +279,7 @@ def predict_board(model, image, s, device, batch_size=4):
                 p = piece(m, label, score, x0, y0, tile, width, height)
                 if p is not None:
                     pieces.append(p)
-    return stitch(pieces, s["merge_iou"])
+    return stitch(pieces, settings["merge_iou"])
 
 
 def to_rle(p, height, width):
@@ -300,9 +303,6 @@ def to_rle(p, height, width):
     )
     rle["counts"] = rle["counts"].decode("ascii")
     return rle
-
-
-# --- metrics ------------------------------------------------------------------------
 
 
 def _div(a, b):
@@ -399,9 +399,7 @@ def segmentation_scores(ev, threshold, classes=None):
         "threshold": float(threshold),
         "n_classes": int(keep.sum()),
         "classes": [ABBREVS[i] for i in np.flatnonzero(keep)],
-        "mask_by_iou": {
-            f"{iou:.2f}": prf(t)[3] for iou, t in zip(ious, tp, strict=True)
-        },
+        "mask_by_iou": {f"{iou:.2f}": prf(t)[3] for iou, t in zip(ious, tp, strict=True)},
         "per_class": {
             ABBREVS[k]: {
                 "ap50": float(ap[0, k]),
@@ -417,19 +415,12 @@ def segmentation_scores(ev, threshold, classes=None):
     }
 
 
-# --- visualisation ------------------------------------------------------------------
-
-
 def draw_board(image, pieces, max_side, alpha=0.45):
     """The board shrunk to max_side with a translucent class-coloured fill and an outline
     per instance, plus a legend of the classes drawn."""
     scale = min(1.0, max_side / max(image.shape[:2]))
     size = (round(image.shape[1] * scale), round(image.shape[0] * scale))
-    base = (
-        cv2.resize(image, size, interpolation=cv2.INTER_AREA)
-        if scale < 1
-        else image.copy()
-    )
+    base = cv2.resize(image, size, interpolation=cv2.INTER_AREA) if scale < 1 else image.copy()
     shapes = []
     for p in pieces:
         contours, _ = cv2.findContours(
@@ -437,7 +428,7 @@ def draw_board(image, pieces, max_side, alpha=0.45):
         )
         shapes.append(
             [
-                np.round((c.reshape(-1, 2) + (p.x, p.y)) * scale).astype(np.int32)
+                np.round((c.reshape(-1, 2) + np.array([p.x, p.y])) * scale).astype(np.int32)
                 for c in contours
             ]
         )
@@ -457,14 +448,17 @@ def draw_board(image, pieces, max_side, alpha=0.45):
     return np.hstack([out, panel])
 
 
-# --- main ---------------------------------------------------------------------------
-
-
 def parse_classes(text):
-    """'R,C,U' or '1,2,3' to class ids."""
-    if not text:
-        return None
-    return [int(t) if t.isdigit() else ABBREVS.index(t) + 1 for t in text.split(",")]
+    """'R,C,U' or '1,2,3' to class ids, checked when the arguments are read."""
+    ids = []
+    for t in (t.strip().upper() for t in text.split(",")):
+        if t in ABBREVS:
+            ids.append(ABBREVS.index(t) + 1)
+        elif t.isdigit() and 1 <= int(t) <= NUM_CLASSES:
+            ids.append(int(t))
+        else:
+            raise argparse.ArgumentTypeError(f"unknown class {t!r}")
+    return ids
 
 
 def parse_args(argv=None):
@@ -472,23 +466,17 @@ def parse_args(argv=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument("--checkpoint", default="checkpoints/best_segment.ckpt")
-    p.add_argument(
-        "--images", required=True, help="folder the file_name paths are relative to"
-    )
-    p.add_argument(
-        "--annotations", help="COCO json; without it every image in --images"
-    )
+    p.add_argument("--images", required=True, help="folder the file_name paths are relative to")
+    p.add_argument("--annotations", help="COCO json; without it every image in --images")
     p.add_argument("--out", default="results/segmentation")
+    p.add_argument("--threshold", type=float, help="confidence t; default: t* in the checkpoint")
     p.add_argument(
-        "--threshold", type=float, help="confidence t; default: t* in the checkpoint"
-    )
-    p.add_argument(
-        "--classes", help="classes to average over, e.g. R,C,U; default: those present"
+        "--classes",
+        type=parse_classes,
+        help="classes to average over, e.g. R,C,U; default: those present",
     )
     p.add_argument("--device", default="cuda", help="cuda or cpu; falls back to cpu")
-    p.add_argument(
-        "--max-side", type=int, default=2000, help="longer side of saved images"
-    )
+    p.add_argument("--max-side", type=int, default=2000, help="longer side of saved images")
     p.add_argument("--no-eval", action="store_true", help="predict and draw only")
     return p.parse_args(argv)
 
@@ -515,9 +503,7 @@ def main(argv=None):
     if args.annotations:
         doc = json.loads(pathlib.Path(args.annotations).read_text())
     else:
-        files = sorted(
-            f for f in images_dir.rglob("*") if f.suffix.lower() in IMAGE_SUFFIXES
-        )
+        files = sorted(f for f in images_dir.rglob("*") if f.suffix.lower() in IMAGE_SUFFIXES)
         doc = {
             "images": [
                 {"id": i, "file_name": str(f.relative_to(images_dir))}
@@ -529,11 +515,11 @@ def main(argv=None):
 
     predictions = []
     for im in doc["images"]:
-        image = np.asarray(Image.open(images_dir / im["file_name"]).convert("RGB"))
+        image = load_board(images_dir / im["file_name"])
         height, width = image.shape[:2]
         im.setdefault("height", height)
         im.setdefault("width", width)
-        name = im.get("board") or pathlib.Path(im["file_name"]).stem
+        name = im.get("board") or board_name(im["file_name"])
         pieces = predict_board(model, image, ckpt["settings"], device)
         for p in pieces:
             predictions.append(
@@ -548,9 +534,7 @@ def main(argv=None):
                 }
             )
         shown = [p for p in pieces if p.score >= threshold]
-        Image.fromarray(draw_board(image, shown, args.max_side)).save(
-            out / f"{name}.png"
-        )
+        Image.fromarray(draw_board(image, shown, args.max_side)).save(out / f"{name}.png")
         print(f"{name}: {len(pieces)} predictions, {len(shown)} at t or above")
 
     (out / "predictions.json").write_text(json.dumps(predictions) + "\n")
@@ -559,7 +543,7 @@ def main(argv=None):
         return
     if not predictions:
         sys.exit("nothing predicted, nothing to score")
-    classes = parse_classes(args.classes)
+    classes = args.classes
     gt = ground_truth(doc)
     scores = segmentation_scores(coco_eval(gt, predictions), threshold, classes)
     scores["trainable_params"] = params
@@ -585,9 +569,7 @@ def main(argv=None):
         f"S_seg {scores['score']:.4f}  AP50 {scores['ap50']:.4f}  mAP {scores['map']:.4f}"
         f"  mask F1 {scores['f1_macro']:.4f}  ({scores['n_classes']} classes)\n"
         "mask F1 at IoU 0.5 / 0.6 / 0.7 / 0.95: "
-        + " / ".join(
-            f"{by_iou[k]['f1_macro']:.3f}" for k in ("0.50", "0.60", "0.70", "0.95")
-        )
+        + " / ".join(f"{by_iou[k]['f1_macro']:.3f}" for k in ("0.50", "0.60", "0.70", "0.95"))
     )
 
 

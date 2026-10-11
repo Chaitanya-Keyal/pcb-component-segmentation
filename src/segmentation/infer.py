@@ -25,9 +25,7 @@ def predict_board(model, image, tile, overlap, merge_iou, batch_size=4):
             torch.tensor(cut_tile(image, x0, y0, tile)).permute(2, 0, 1).to(device)
             for x0, y0 in batch
         ]
-        with torch.autocast(
-            device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"
-        ):
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
             outputs = model([t.float() / 255 for t in tiles])
         for (x0, y0), out in zip(batch, outputs, strict=True):
             masks = (out["masks"][:, 0] > 0.5).cpu().numpy()

@@ -2,7 +2,7 @@
 
     python -m scripts.make_cv_folds
 
-One validation split of about 35 boards is a noisy judge between close configurations:
+One validation split of 28 boards is a noisy judge between close configurations:
 many rare classes have 1 to 30 crops in it. Training K times, each time holding out a
 different fold, and averaging the K validation scores gives a steadier comparison. Test
 boards are never involved.

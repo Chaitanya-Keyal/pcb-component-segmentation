@@ -26,9 +26,7 @@ UNKNOWN = 255
 def gated_maskrcnn_loss(mask_logits, proposals, gt_masks, gt_labels, mask_matched_idxs):
     """torchvision's mask loss, leaving out proposals matched to an UNKNOWN mask."""
     size = mask_logits.shape[-1]
-    labels = torch.cat(
-        [lab[i] for lab, i in zip(gt_labels, mask_matched_idxs, strict=True)]
-    )
+    labels = torch.cat([lab[i] for lab, i in zip(gt_labels, mask_matched_idxs, strict=True)])
     targets = torch.cat(
         [
             roi_heads.project_masks_on_boxes(m, p, i, size)
@@ -44,13 +42,9 @@ def gated_maskrcnn_loss(mask_logits, proposals, gt_masks, gt_labels, mask_matche
 
 def weighted_fastrcnn_loss(weight, class_logits, box_regression, labels, targets):
     """torchvision's box-head loss with each class's cross-entropy scaled by weight."""
-    _, box_loss = torchvision_fastrcnn_loss(
-        class_logits, box_regression, labels, targets
-    )
+    _, box_loss = torchvision_fastrcnn_loss(class_logits, box_regression, labels, targets)
     labels = torch.cat(labels)
-    return F.cross_entropy(
-        class_logits, labels, weight.to(class_logits.device)
-    ), box_loss
+    return F.cross_entropy(class_logits, labels, weight.to(class_logits.device)), box_loss
 
 
 def weight_classes(weight):
@@ -69,18 +63,18 @@ def train_sizes(jitter, tile=1024):
     multiples of 32, with tile last. Training draws one per batch (train.train_epoch);
     validation, test and inference always see tiles at tile px."""
     sizes = {round(tile * (1 + jitter * k / 2) / 32) * 32 for k in (-2, -1, 1, 2)}
-    return sorted(sizes - {tile}) + [tile] if jitter else [tile]
+    return [*sorted(sizes - {tile}), tile] if jitter else [tile]
 
 
-def build(pretrained=True, detections_per_tile=300, min_score=0.05, scale_jitter=0.0):
-    """Tiles go in at their own 1024 px, so small components are not shrunk further. With
+def build(pretrained=True, detections_per_tile=300, min_score=0.05, scale_jitter=0.0, tile=1024):
+    """Tiles go in at their own size, so small components are not shrunk further. With
     scale_jitter, training resizes each batch (masks and boxes with it) on the GPU, so the
     largest size is allowed here."""
     model = maskrcnn_resnet50_fpn_v2(
         weights="DEFAULT" if pretrained else None,
         weights_backbone=None,
-        min_size=1024,
-        max_size=max(train_sizes(scale_jitter)),
+        min_size=tile,
+        max_size=max(train_sizes(scale_jitter, tile)),
         box_detections_per_img=detections_per_tile,
         box_score_thresh=min_score,
     )
@@ -91,3 +85,14 @@ def build(pretrained=True, detections_per_tile=300, min_score=0.05, scale_jitter
     )
     heads.mask_predictor = MaskRCNNPredictor(256, 256, NUM_CLASSES + 1)
     return model
+
+
+def load(path, device="cuda", min_score=None):
+    """A trained model from its best.pt, on device, with its saved settings and t*.
+    min_score replaces the saved detection cutoff (scripts/check_min_score.py)."""
+    saved = torch.load(path, map_location=device, weights_only=True)
+    s = saved["settings"]
+    cutoff = s["min_score"] if min_score is None else min_score
+    model = build(False, s["detections_per_tile"], cutoff, tile=s["tile"])
+    model.load_state_dict(saved["state_dict"])
+    return model.to(device), saved

@@ -19,17 +19,13 @@ STATS = pathlib.Path("classification_stats.json")
 
 def rescore(m):
     present = [c for c in m["per_class"].values() if c["support"] > 0]
-    mean = {
-        k: statistics.mean(c[k] for c in present) for k in ("precision", "recall", "f1")
-    }
+    mean = {k: statistics.mean(c[k] for c in present) for k in ("precision", "recall", "f1")}
     m.update(
         p_macro=round(mean["precision"], 4),
         r_macro=round(mean["recall"], 4),
         f1_macro=round(mean["f1"], 4),
         n_classes=len(present),
-        score=round(
-            0.2 * mean["precision"] + 0.2 * mean["recall"] + 0.6 * mean["f1"], 4
-        ),
+        score=round(0.2 * mean["precision"] + 0.2 * mean["recall"] + 0.6 * mean["f1"], 4),
     )
     m.pop("f1_macro_present", None)
 

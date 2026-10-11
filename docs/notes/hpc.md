@@ -6,7 +6,7 @@ Training runs on the institute's HPC through Slurm: half of one RTX PRO 6000, on
 12 hours per job, nothing heavy on the login node. The account is shared by the group, so no
 personal credentials live there. Jobs checkpoint every epoch and resume, all trials go into one
 job so the GPU is not lost between them, and Exercise 2 copies its tiles to the node's own disk
-because the shared filesystem is slow with small files. Kaggle was set up as a second GPU.
+because the shared filesystem is slow with small files.
 
 ## uv
 
@@ -123,18 +123,8 @@ queue again. What we do about it:
    that names the course QOS without `--gres=mps:...` is rejected. Data preparation uses only
    CPUs, so it requests `--gres=mps:10` (a 10% slice), which can fit on a GPU with a little
    room left where a 50% share would not.
-7. **A second GPU source**: Kaggle notebooks, which the assignment allows, run in parallel.
 
 Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6_csis_hyd` (the
 whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),
 `sacct -u csisdl_04 -X -S today` (finished jobs), `scontrol update JobId=<id> JobName=<name>`,
 `scancel <id>`.
-
-## Kaggle as a second GPU
-
-`scripts/kaggle/push.sh <username>` uploads the committed code as a private Kaggle dataset and
-starts a kernel that builds the crops and runs `scripts/kaggle/jobs.txt` on a T4 GPU; `kaggle
-kernels output` downloads the results, and `summarize_trials --merge` adds their rows to the log.
-The T4 has no bfloat16, so there the trainer uses float16 with **loss scaling**: float16 cannot
-hold very small numbers, so small gradients would round to 0; the loss is multiplied by a large
-factor before the backward pass and the gradients divided back before the update.

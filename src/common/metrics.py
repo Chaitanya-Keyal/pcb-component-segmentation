@@ -60,9 +60,7 @@ def _prf(tp, n_pred, n_true, classes=None):
     f1 = _div(2 * p * r, p + r)
     keep = selected(n_true, classes)
     pool = np.ones(NUM_CLASSES, bool) if classes is None else keep
-    p_micro, r_micro, f1_micro = _micro(
-        tp[pool], n_pred[pool], np.asarray(n_true)[pool]
-    )
+    p_micro, r_micro, f1_micro = _micro(tp[pool], n_pred[pool], np.asarray(n_true)[pool])
     mean = (lambda x: float(x[keep].mean())) if keep.any() else (lambda x: 0.0)
     return {
         "precision": p,

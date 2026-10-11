@@ -12,10 +12,7 @@ dependencies = [
     "opencv-python-headless>=4.9",
     "pycocotools>=2.0.7",
     "matplotlib>=3.8",
-    "scikit-learn>=1.4",
     "pyyaml>=6.0",
-    "tqdm>=4.66",
-    "pandas>=2.2",
 ]
 
 [project.optional-dependencies]
@@ -31,8 +28,9 @@ cu130 = ["torch>=2.7", "torchvision>=0.22"]
 [dependency-groups]
 # Dataset fetch tooling; not needed to run or grade the submission.
 data = ["kaggle>=1.8.0"]
-# Tests, lint and formatting; not needed to run or grade the submission.
-dev = ["pytest>=8", "ruff>=0.6"]
+# Tests (scikit-learn cross-checks the metrics), lint and formatting; not needed to run or
+# grade the submission.
+dev = ["pytest>=8", "ruff>=0.17", "scikit-learn>=1.4"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -59,3 +57,16 @@ torchvision = [
 package = false
 default-groups = []
 conflicts = [[{ extra = "cpu" }, { extra = "cu130" }]]
+
+[tool.ruff]
+# The width the docs wrap at.
+line-length = 100
+# Python only: the code blocks in the docs are shell commands and excerpts.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, modern syntax, likely bugs, simplifications,
+# comprehensions, naming, ruff's own rules.
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "PIE", "RET", "PTH", "N", "RUF"]
+# `import torch.nn.functional as F` is the convention.
+ignore = ["N812"]

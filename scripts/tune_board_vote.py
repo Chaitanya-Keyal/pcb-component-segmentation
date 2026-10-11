@@ -31,12 +31,15 @@ STRENGTHS = np.arange(0, 3.01, 0.25)
 MIN_GAIN = 0.003
 
 
+def logit(p):
+    return np.log(p) - np.log1p(-p)
+
+
 def board_vote(probs, boards, strength):
-    """probs (N, 25) with boards (N,): each pair's probabilities pulled toward the board's letter."""
+    """probs (N, 25), boards (N,): each pair's probabilities pulled toward the board's letter."""
     out = probs.copy()
     if strength == 0:
         return out
-    logit = lambda p: np.log(p) - np.log1p(-p)
     for a, b in PAIRS:
         ia, ib = ABBREVS.index(a), ABBREVS.index(b)
         for board in np.unique(boards):
@@ -66,9 +69,7 @@ def tune(folds, strengths):
 
 def score(fold, strength, t):
     labels, probs, boards = fold
-    return metrics.classification_scores(
-        labels, board_vote(probs, boards, strength), t
-    )["score"]
+    return metrics.classification_scores(labels, board_vote(probs, boards, strength), t)["score"]
 
 
 def train_rows():

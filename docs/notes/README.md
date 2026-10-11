@@ -12,7 +12,7 @@ docs/experiments.md.
 - [preprocessing.md](preprocessing.md): validation split, crops, tiles, and the data checks
 - [models.md](models.md): deep learning basics, CNNs, Mask R-CNN, pretraining, model choice
 - [evaluation.md](evaluation.md): how the scores are computed, and how the scoring code was checked
-- [hpc.md](hpc.md): the cluster, its rules, Slurm, CUDA, checkpoints, and Kaggle
+- [hpc.md](hpc.md): the cluster, its rules, Slurm, CUDA and checkpoints
 
 ## Exercise 1: classification
 
