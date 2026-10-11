@@ -28,7 +28,7 @@ ConvNeXt-Tiny was tried and was only 1.8% better on the grading criterion once i
 counted, inside the plan's 3% tie margin, so the smaller model was kept (classification_trials.md,
 "A bigger backbone").
 
-The rest of this file explains each training step, and what the inference script must rebuild.
+The rest of this file explains each training step, and what the inference script rebuilds.
 What was tried on the way, and how the final model was chosen: classification_trials.md.
 
 Code: `src/classification/` (`data.py`, `models.py`, `train.py`). Settings: `classification.train`
@@ -222,14 +222,13 @@ Each run writes `checkpoints/cls/<name>_s<seed>/` (best.pt, last.pt, and the val
 probabilities), `results/classification/<name>_s<seed>/` (plots and the resolved settings), and one
 row in `classification_stats.json`.
 
-## For the inference script (to do)
+## The inference script
 
-`inference_classification.py` must rebuild every step below with no `src/` imports, or the model
-sees different inputs than in training. Everything it needs is in `best_classification.ckpt`
-(weights, `threshold` t* = 0.24, `model`, `input_size`, the training `settings`) and the code
-paths named here. The stub already has the final CLI (`--checkpoint`, `--images`,
-`--annotations`, `--out`, `--threshold`, `--device`, `--batch-size`, `--no-eval`); it still
-needs `--classes`.
+`inference_classification.py` rebuilds every step below with no `src/` imports (the assignment
+allows only external packages), so the model sees the same inputs as in training;
+`tests/test_inference.py` checks its copies against the code named here. Everything it needs is
+in `best_classification.ckpt` (weights, `threshold` t* = 0.24, `model`, `input_size`, the
+training `settings`).
 
 **Input**: an image folder and a COCO annotation file with the boxes, since this task is given
 the boxes and never finds parts. Category ids are optional: without them, or with `--no-eval`,
@@ -254,11 +253,14 @@ it predicts and draws only, so it works on the instructor's hidden boards.
    colour (`viz.draw_boxes`, palette from the taxonomy) to `results/classification/*.png`, at the
    top of that folder as the assignment names it; `predictions.json`; `metrics.json` with macro
    and per-class P, R, F1 and S_cls; `--device` falling back to CPU when CUDA is missing.
-7. **Check**: on the official test split it must reproduce this model's logged test numbers
-   (S 0.489, averaged over the 22 classes present in test) up to float noise (training ran the
-   model in bfloat16). The averages must run over the classes present in the given ground
-   truth, with an option to choose the classes (`--classes`), as the instructor asked.
+7. **Check** (`scripts/slurm/inference_check.sh`, on the GPU): on the official test split it
+   gives S 0.4895 (P 0.5239, R 0.4714, F1 0.4841, accuracy 89.25%) against the logged 0.4887
+   (0.5230, 0.4709, 0.4832, 89.18%), averaged over the 22 classes present. 4 of 5,824 boxes
+   change their top class: the forward pass runs in bfloat16, whose rounding depends on how
+   crops are batched (per board here, 1,024 at a time in training). The averages run over the
+   classes present in the given ground truth, or over `--classes`, as the instructor asked.
+   3.4 minutes for the 57 test boards, most of it reading the board images.
 8. **Run script**: `run_classification.sh` calls only this file, with the test split by default
    (images `data/raw/graphpcb/GraphPCB`, boxes `data/interim/combined_test.json`); paths can be
-   given as arguments. Tested from a fresh clone in a clean environment before submission.
+   given as arguments, with options after them.
 

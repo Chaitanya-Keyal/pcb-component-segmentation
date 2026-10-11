@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Standalone inference for Exercise 2. Runs exactly one Python file.
 #
-#   ./run_segmentation.sh [images_root] [annotations_json] [out_dir]
+#   ./run_segmentation.sh [images_root] [annotations_json] [out_dir] [options]
+#
+# With no arguments it runs on the official test split. Options after the three paths go
+# to inference_segmentation.py, e.g. --threshold 0.5, --classes R,C,U, --no-eval, --device cpu.
+# Give 'none' as annotations_json to predict every image in images_root without scoring.
 #
 # Paths default to the layout in README.md; override them positionally or through
 # the CSF425_* environment variables.
@@ -16,15 +20,14 @@ OUT="${3:-$HERE/results/segmentation}"
 CKPT="${CSF425_SEG_CKPT:-$HERE/checkpoints/best_segment.ckpt}"
 DEVICE="${CSF425_DEVICE:-cuda}"
 
+shift $(( $# < 3 ? $# : 3 ))
+
 echo "python      : $("$PYTHON" -V 2>&1)"
 echo "checkpoint  : $CKPT"
 echo "images      : $IMAGES"
 echo "annotations : $ANNOTATIONS"
 echo "out         : $OUT"
 
-exec "$PYTHON" "$HERE/inference_segmentation.py" \
-    --checkpoint "$CKPT" \
-    --images "$IMAGES" \
-    --annotations "$ANNOTATIONS" \
-    --out "$OUT" \
-    --device "$DEVICE"
+args=(--checkpoint "$CKPT" --images "$IMAGES" --out "$OUT" --device "$DEVICE")
+if [ "$ANNOTATIONS" != none ]; then args+=(--annotations "$ANNOTATIONS"); fi
+exec "$PYTHON" "$HERE/inference_segmentation.py" "${args[@]}" "$@"
