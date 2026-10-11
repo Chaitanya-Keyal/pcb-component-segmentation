@@ -42,7 +42,8 @@ Code is linted and formatted with ruff (settings in `pyproject.toml`); before a 
 uv run ruff format . && uv run ruff check . && uv run python -m pytest tests
 ```
 
-Resolved versions (`uv.lock`): Python 3.12, PyTorch 2.14.0 and torchvision 0.29.0 (CPU build or
+Resolved versions (`uv.lock`; Python pinned in `.python-version`, so `uv sync` picks it even when
+the system Python is newer): Python 3.12, PyTorch 2.14.0 and torchvision 0.29.0 (CPU build or
 CUDA 13.0 build), NumPy 2.5.3, OpenCV 5.0.0 (headless), Pillow 12.3.0, pycocotools 2.0.11,
 Matplotlib 3.11.2, PyYAML 6.0.3; for tests and lint pytest 9.1.1, scikit-learn 1.9.1, ruff 0.17.0.
 
