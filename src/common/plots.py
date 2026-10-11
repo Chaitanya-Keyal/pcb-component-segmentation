@@ -17,16 +17,15 @@ def _save(fig, path):
     plt.close(fig)
 
 
-def threshold_curves(thresholds, curves, chosen, path, title, average="macro"):
-    """P(t), R(t) and F1(t) from metrics.sweep, with the chosen threshold marked;
-    average is "macro" (per class, then averaged) or "micro" (every instance pooled)."""
+def threshold_curves(thresholds, curves, chosen, path, title):
+    """Macro P(t), R(t) and F1(t) from metrics.sweep, with the chosen threshold marked."""
     fig, ax = plt.subplots(figsize=(6, 4))
     for key, label in (("p", "Precision"), ("r", "Recall"), ("f1", "F1")):
-        ax.plot(thresholds, curves[f"{key}_{average}"], label=label)
+        ax.plot(thresholds, curves[f"{key}_macro"], label=label)
     ax.axvline(chosen, color="gray", linestyle="--", label=f"t* = {chosen:.2f}")
     ax.set(
         xlabel="confidence threshold t",
-        ylabel=f"{average} average",
+        ylabel="macro average",
         title=title,
         xlim=(0, 1),
         ylim=(0, 1.02),

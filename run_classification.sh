@@ -13,7 +13,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Options alone (no paths) keep the default paths.
 case "${1:-}" in --*) set -- "" "" "" "$@" ;; esac
-PYTHON="${CSF425_PYTHON:-python3}"
+# The project environment (uv sync) if there is one, else python3 from PATH.
+if [ -x "$HERE/.venv/bin/python" ]; then DEFAULT_PYTHON="$HERE/.venv/bin/python"; else DEFAULT_PYTHON=python3; fi
+PYTHON="${CSF425_PYTHON:-$DEFAULT_PYTHON}"
 
 IMAGES="${1:-${CSF425_TEST_IMAGES:-$HERE/data/raw/graphpcb/GraphPCB}}"
 ANNOTATIONS="${2:-${CSF425_TEST_ANNOTATIONS:-$HERE/data/interim/combined_test.json}}"

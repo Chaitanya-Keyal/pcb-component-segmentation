@@ -287,7 +287,7 @@ def main():
         winner, _ = choose(split, folds)
         key = round2_best(split, winner)
         if key:
-            run_name = f"{name(winner)}_{key}"
+            run_name = tuned(winner, key)
             for k in range(FOLDS):
                 if k not in folds[run_name]:
                     print(trainer_args(run_name, winner, *tunes(winner)[key], f"fold={k}"))

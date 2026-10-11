@@ -269,7 +269,7 @@ def draw_board(board, boxes, class_ids, scores, max_side):
             (8, y),
             (22, y + 14),
             rgb(cid) if cid else (0, 0, 0),
-            1 if not cid else -1,
+            -1 if cid else 1,
         )
         cv2.putText(panel, text, (30, y + 12), FONT, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
     return np.hstack([out, panel])
