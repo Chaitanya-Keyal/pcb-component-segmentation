@@ -1,6 +1,4 @@
-# Settings read by the code. A key is added when the code that reads it lands;
-# the one exception is box_only_supervision, a decision recorded ahead of the
-# segmentation trainer that will read it.
+# Settings read by the code. A key is added when the code that reads it lands.
 
 project:
   seed: 1337
@@ -66,6 +64,29 @@ segmentation:
   #   both_naive:           treat Graph-W rectangles as real masks.
   #   graph_f_only:         leave Graph-W out of training.
   box_only_supervision: both_mask_loss_gated
+
+  train:
+    epochs: 12
+    batch_size: 4              # tiles per step
+    lr: 0.005                  # SGD; torchvision's reference 0.02 for 16 images, scaled to 4
+    momentum: 0.9
+    weight_decay: 1.0e-4
+    warmup_iters: 300
+    val_every: 2               # epochs between whole-board validation passes
+    min_score: 0.05            # detections below this are dropped per tile
+    detections_per_tile: 300   # the busiest tile holds about 220 components
+    merge_iou: 0.5             # stitching: IoU inside the shared strip to join two pieces
+    workers: 3                 # tile loading processes, beside the main one (4 CPUs)
+    pretrained: true           # COCO weights
+    repeat_threshold: 0.0      # repeat-factor sampling: tiles with classes on fewer than this
+                               # fraction of tiles are drawn more often; 0 = plain shuffle
+    class_weight: 0.0          # weight each class's box-head loss by n_class^-w (0 = plain loss)
+    scale_jitter: 0.0          # train on tiles resized by up to +-this fraction (0.25: 768-1280 px)
+    colour_jitter: false       # random brightness and contrast (+-20%) per training tile, as Model 1
+    fold: null                 # validate on cross-validation fold k of data/cv_folds.json instead
+    final: false               # train on every official train board, no validation split
+    stop_epoch: null           # final: stop at this epoch (the schedule still spans epochs)
+    threshold: null            # final: t*, taken from the validated runs
 
 visualization:
   overlay_alpha: 0.45

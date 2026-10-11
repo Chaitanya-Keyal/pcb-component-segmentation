@@ -92,8 +92,9 @@ S_seg = 0.20 * AP50 + 0.50 * mAP@[0.50:0.95] + 0.30 * F1_mask
   near pixel-perfect outlines are rewarded. This is half the score.
 - Mask F1: F1 at the threshold chosen on validation, IoU >= 0.5, macro over the classes present
   (the instructor's answer; the PDF leaves it open). Details in evaluation.md.
-- Implications: outline precision matters most (Mask R-CNN's 28x28 mask grid is coarse for big
-  parts, worth an ablation), and stitching mistakes are expensive.
+- Implications: outline precision carries half the score, and stitching mistakes are expensive.
+  (Checked on the baseline: our masks are relatively tight, and finding rare parts is the weak
+  point; see segmentation_trials.md.)
 
 ### From score to marks
 

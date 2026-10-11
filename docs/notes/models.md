@@ -94,6 +94,8 @@ ResNet18 dropped: 11.7M params and only 69.8%.
 - YOLO26m beats Mask R-CNN v2 at half the params. Caveat: its built-in training loop makes the
   Graph-W mask-loss switch hard, so for YOLO Graph-W is either left out or its rectangles are
   used as outlines. Ultralytics is AGPL-3.0; cite it.
+- In the end YOLO was parked for time; Mask R-CNN covers the required trials
+  (segmentation_trials.md).
 
 **Freezing**: keeping a pretrained model's early layers fixed and training only later ones.
 Fewer trainable parameters improves the efficiency term, maybe at some accuracy cost.

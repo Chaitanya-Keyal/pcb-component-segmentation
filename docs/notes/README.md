@@ -23,4 +23,13 @@ docs/experiments.md.
 
 ## Exercise 2: instance segmentation
 
-- [segmentation.md](segmentation.md): from tile predictions back to whole boards
+- [stitching.md](stitching.md): joining tile predictions back into whole boards
+- [segmentation.md](segmentation.md): how Mask R-CNN is trained, and what its inference script
+  must rebuild
+- [segmentation_trials.md](segmentation_trials.md): everything tried to improve it, and how the
+  final model is chosen
+
+Both exercises' files follow the same order, and every file opens with an In short: the model
+in code, loss, optimizer, imbalance, augmentation, mixed precision, choosing the checkpoint and
+t*, running a trial, and the inference script; then, in the trials file, each idea in turn and
+the rule that picked the final model.

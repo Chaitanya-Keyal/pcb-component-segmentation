@@ -72,9 +72,9 @@ instructor; their answers and what we do:
 |---|---|---|
 | Classes with no instances in the evaluated split (CRA, V, QA in test) | left out of the averaging; the instructor's own sample may contain them, so the code must support choosing the classes | macro averages run over the classes present in the evaluated ground truth, or over a chosen list (`classes` in `src/common/metrics.py`); Model 1's rows were re-averaged (`scripts/rescore_cls.py`) |
 | Mask F1: which IoU | IoU 0.5 is the starting point; also report 0.6, 0.7 and 0.95; they set their own confidence threshold to check | S_seg uses mask F1 at IoU 0.5; P, R and F1 are also logged at every cutoff 0.50 to 0.95 (`mask_by_iou`), with F1(t) at 0.5, 0.6, 0.7 and 0.95 plotted |
-| Mask F1: micro or macro | pointed us (4 Oct) to an article whose advice is macro for an imbalanced dataset whose classes all count equally, which is ours | macro over the classes present, as in Exercise 1; micro logged beside it (`f1_micro`, `score_f1_micro`) |
+| Mask F1: micro or macro | pointed us to an article whose advice is macro for an imbalanced dataset whose classes all count equally, which is ours | macro over the classes present, as in Exercise 1; micro logged beside it (`f1_micro`, `score_f1_micro`) |
 | Who computes S | we submit our S; their implementation is released after grading | report our S with these definitions written out |
-| OCR of printed designators (Exercise 2) | allowed as an optional, lightweight post-processor; mind its parameters, and boards without printed text | only if a feasibility check shows enough readable designators; switchable, a small model, and a no-op when no text is found |
+| OCR of printed designators (Exercise 2) | allowed as an optional, lightweight post-processor; mind its parameters, and boards without printed text | checked on the validation boards (docs/experiments.md, Exercise 2, 8): the printed letters rarely give the class where the model errs, so not built |
 
 Our own documented choices, since the PDF names no framework ("AP/mAP as defined by the selected
 framework"): pycocotools' detection cap raised from 100 to 10,000 per board (boards hold up to
@@ -82,8 +82,11 @@ framework"): pycocotools' detection cap raised from 100 to 10,000 per board (boa
 in Exercise 1, below t* a crop gets no prediction, a miss rather than a wrong class.
 
 Micro vs macro mask F1 changes t* and, at the margin, which trial changes qualify (AP50 and
-mAP, 70% of S_seg, are per class either way). We first assumed micro (3 Oct) and switched to
-macro once the instructor answered (4 Oct).
+mAP, 70% of S_seg, are per class either way). We first assumed micro and switched to
+macro once the instructor answered. Model 2's runs up to then were trained under micro
+(it picked their best epoch); each is re-scored with t* picked again on validation under macro
+(`scripts/rescore_seg.py`), and the trials continue under macro. The very first baseline run,
+scored with macro over all 25 classes, is recorded in docs/experiments.md (Exercise 2, 1).
 
 ## How the scoring code was checked
 

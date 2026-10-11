@@ -28,11 +28,11 @@ from src.classification.data import (
     prepare,
     to_tensors,
     train_batches,
-    val_boards,
 )
 from src.classification.models import MODELS, build, count_params
 from src.common import metrics, plots, stats
 from src.common.source_maps import EXTERNAL_DATA
+from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS, NUM_CLASSES
 from src.data.crops import crop_path, load_crops
 

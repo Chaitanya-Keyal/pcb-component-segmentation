@@ -39,12 +39,21 @@ def fit_image(image, max_side):
     return cv2.resize(image, size, interpolation=cv2.INTER_AREA), scale
 
 
+def mask_polygons(mask, x=0, y=0):
+    """Outline polygons of a bool mask whose top-left pixel sits at (x, y) on the board."""
+    contours, _ = cv2.findContours(
+        mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )
+    return [
+        (c.reshape(-1, 2) + (x, y)).reshape(-1).tolist()
+        for c in contours
+        if len(c) >= 3
+    ]
+
+
 def rle_to_polygons(rle):
     """COCO RLE to COCO polygons, so every mask can be drawn the same way."""
-    contours, _ = cv2.findContours(
-        decode(rle).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-    )
-    return [c.reshape(-1).tolist() for c in contours if len(c) >= 3]
+    return mask_polygons(decode(rle))
 
 
 def _label(image, text, x, y, rgb):
