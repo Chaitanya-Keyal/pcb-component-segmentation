@@ -48,7 +48,7 @@ class BoardMask:
     area: int  # full area, the denominator of visible_fraction
 
 
-def rasterise(ann, width, height):
+def rasterise(ann):
     """A board-level COCO annotation as a mask cropped to its box.
 
     Box-only annotations are filled from the bbox, true masks decoded from their RLE.

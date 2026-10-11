@@ -5,9 +5,10 @@ This file imports only external packages. The taxonomy, palette, model, tiling, 
 metrics and drawing are all defined here rather than imported from src/, so it runs
 from a clean checkout with nothing beside it but a checkpoint.
 
-Each board is cut into overlapping 1024 px tiles, every tile is predicted, and the pieces
-are joined back into whole-board instances: two pieces from different tiles are one
-component when their masks agree (IoU >= 0.5) inside the area the two tiles share. The
+Each board is cut into overlapping tiles (the checkpoint's, 1024 px), every tile is
+predicted, and the pieces are joined back into whole-board instances: two pieces from
+different tiles are one component when their masks agree (IoU >= 0.5) inside the area the
+two tiles share. The
 annotation file is optional: without it the script predicts and draws every image in
 --images (point it at a folder of board photos), and so does --no-eval for the images the
 file lists, without scoring them.
@@ -103,8 +104,8 @@ def board_name(file_name):
 
 def load_model(path, device):
     """torchvision's Mask R-CNN v2 with 26-way (25 classes + background) box and mask
-    heads. Tiles are predicted at their own 1024 px; the final model trained with scale
-    jitter, but a 1024 px tile is predicted at 1024 px either way."""
+    heads. Tiles are predicted at their own size (1024 px); the final model trained with
+    scale jitter, but a tile is predicted at its own size either way."""
     ckpt = torch.load(path, map_location="cpu", weights_only=True)
     s = ckpt["settings"]
     model = maskrcnn_resnet50_fpn_v2(
@@ -543,9 +544,8 @@ def main(argv=None):
         return
     if not predictions:
         sys.exit("nothing predicted, nothing to score")
-    classes = args.classes
     gt = ground_truth(doc)
-    scores = segmentation_scores(coco_eval(gt, predictions), threshold, classes)
+    scores = segmentation_scores(coco_eval(gt, predictions), threshold, args.classes)
     scores["trainable_params"] = params
     sources = sorted({im["source"] for im in doc["images"] if "source" in im})
     if len(sources) > 1:
@@ -559,7 +559,7 @@ def main(argv=None):
             )
             preds = [p for p in predictions if p["image_id"] in ids]
             if preds:
-                s = segmentation_scores(coco_eval(part, preds), threshold, classes)
+                s = segmentation_scores(coco_eval(part, preds), threshold, args.classes)
                 scores["by_source"][src] = {
                     k: s[k] for k in ("score", "ap50", "map", "f1_macro", "f1_micro")
                 }

@@ -267,7 +267,7 @@ def train_epoch(model, loader, optimizer, scheduler, device, sizes):
 def loss_mode(model):
     """Mask R-CNN only returns losses in train mode. For validation, BatchNorm layers go to
     eval mode, keeping their statistics untouched, and so does the resize step, which with
-    scale jitter would otherwise pick a random size: validation loss is always at 1024 px."""
+    scale jitter would otherwise pick a random size: validation loss is always at the tile size."""
     model.train()
     for m in model.modules():
         if isinstance(m, torch.nn.modules.batchnorm._BatchNorm):

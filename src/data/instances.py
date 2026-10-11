@@ -5,7 +5,8 @@ Instance records produced here instead of the raw files.
 
 Graph-F has color-coded semantic masks; instances come from per-color connected
 components and have real pixel masks. Graph-W has VOC boxes only, so its
-instances get a rectangular mask derived from the box and has_true_mask=False.
+instances carry no mask and has_true_mask=False; build_annotations stores the box
+rectangle as their segmentation.
 """
 
 import dataclasses
@@ -49,8 +50,6 @@ class Instance:
     area: int  # mask area, or box area when has_true_mask is False
     has_true_mask: bool
     mask: np.ndarray | None = None  # bool array cropped to bbox
-    source: str = ""
-    board: str = ""
 
 
 def graph_f_instances(
@@ -68,7 +67,6 @@ def graph_f_instances(
     with Image.open(path) as im:
         rgb = np.asarray(im.convert("RGB"))
 
-    board = path.stem.removesuffix("_mask")
     packed = (
         (rgb[:, :, 0].astype(np.uint32) << 16)
         | (rgb[:, :, 1].astype(np.uint32) << 8)
@@ -95,8 +93,6 @@ def graph_f_instances(
                     area=area,
                     has_true_mask=True,
                     mask=(labels[y : y + h, x : x + w] == i),
-                    source="Graph-F",
-                    board=board,
                 )
             )
     return out
@@ -142,8 +138,6 @@ def graph_w_instances(xml_path: str | pathlib.Path) -> tuple[list[Instance], dic
                 bbox=(x1, y1, w, h),
                 area=w * h,
                 has_true_mask=False,
-                source="Graph-W",
-                board=path.stem,
             )
         )
     return out, ignored

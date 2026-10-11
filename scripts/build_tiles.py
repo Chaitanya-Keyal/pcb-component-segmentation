@@ -73,7 +73,7 @@ def main():
                 continue
             image = cv2.imread(str(path))
             width, height = board["width"], board["height"]
-            masks = [rasterise(a, width, height) for a in anns]
+            masks = [rasterise(a) for a in anns]
             boxes = board_boxes(masks)
 
             for x0, y0 in tile_grid(width, height, tile, overlap):
