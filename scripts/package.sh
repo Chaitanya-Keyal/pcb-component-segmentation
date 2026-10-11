@@ -2,8 +2,8 @@
 # Build the submission archive CSF425_2026_04_Assignment-I.zip in the repository root:
 #   ./scripts/package.sh
 # It holds the committed files only (git archive, so .venv/, data/, keys and tokens cannot slip
-# in), without docs/notes/ (the group's study notes), plus
-# checkpoints/best_segment.ckpt, which is too large for the repository. Everything sits in a top folder named CSF425_2026_04/.
+# in), without docs/notes/ (the group's study notes), plus checkpoints/best_segment.ckpt, which is
+# too large for the repository. Everything sits in a top folder named CSF425_2026_04/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=CSF425_2026_04
