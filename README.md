@@ -6,8 +6,8 @@ Badrinarayanan S P (2023B3A70756H), Anumula Srihitha Sowgandhi (2023B3A70578H)
 
 ## 1. Layout
 
-Nine files sit at the root because the assignment names them exactly (Sec. 7) and a
-grader looks for them there. They are marked M.
+The nine files the assignment names (Sec. 7) sit at the root, with the folders it asks for; they
+are marked M.
 
 ```
 README.md                    M    src/common/            taxonomy, palette, stats, label maps, scoring, plots
@@ -17,9 +17,10 @@ classification_stats.json    M    src/segmentation/      Exercise 2
 segmentation_stats.json      M    scripts/               data and weight fetch, annotations, splits, crops, tiles, checks, packaging, slurm/
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
 inference_segmentation.py    M    results/               M  <task>/*.png test images; each final run and its 5 CV folds
-run_classification.sh        M    data/                  official_splits.json, val_split.json, cv_folds.json; raw/, interim/ untracked
-run_segmentation.sh          M    docs/                  experiments.md (every trial), DATA_AUDIT.md, evidence/
+run_classification.sh        M    data/                  official_splits.json, val_split.json, cv_folds.json (raw/, interim/ built by section 9)
+run_segmentation.sh          M    docs/                  experiments.md (every trial), evidence/ (raw label scans)
 pyproject.toml, uv.lock           tests/                 scoring, stitching, models, augmentation, and the inference scripts' copies
+.python-version                   Python 3.12
 ```
 
 ## 2. Environment
@@ -36,7 +37,7 @@ resolve to the same PyTorch version (2.14.0, torchvision 0.29.0), so a checkpoin
 the HPC behaves the same when evaluated on a laptop. Both builds come from the PyTorch indexes
 rather than PyPI, whose default wheels bundle CUDA and pull roughly 6 GB.
 
-Code is linted and formatted with ruff (settings in `pyproject.toml`); before a PR:
+Lint, formatting (ruff, settings in `pyproject.toml`) and tests:
 
 ```bash
 uv run ruff format . && uv run ruff check . && uv run python -m pytest tests
@@ -81,28 +82,42 @@ the assignment; model outputs are 0-indexed, so output i is class i + 1.
 
 ## 4. Data and label mapping
 
-| Dataset | Train | Test | Annotation |
-|---|---:|---:|---|
-| Graph-W, from WACV 2019 PCB | 37 | 10 | VOC XML, boxes only |
-| Graph-F, from FPIC-component | 115 | 47 | color-coded semantic masks |
+GraphPCB's GitHub repository has only `*.pt` graph tensors; the images and annotations are in its
+Kaggle release `irislan/graphpcb` (MIT, 6.15 GB), which `./scripts/fetch_data.sh` downloads. The
+two sources are annotated differently:
 
-The GraphPCB GitHub repo has only `*.pt` graph tensors; the images and annotations are
-in the Kaggle release, which `uv run ./scripts/fetch_data.sh` downloads (about 6 GB).
+| | Graph-W | Graph-F |
+|---|---|---|
+| Origin | WACV 2019 PCB | FPIC-component |
+| Boards (train / test) | 47 (37 / 10) | 162 images of 77 boards (115 / 47) |
+| Images | JPG, 560x701 to 5985x3990 | PNG, 2266x3210 to 8291x4968 |
+| Annotation | PASCAL VOC XML, boxes only | color-coded semantic mask PNGs |
+| Label carrier | `"<type> <designator>"` string | RGB color |
 
-Graph-F: its 25 non-background mask colors match the FPIC-component palette exactly, and
-FPIC's abbreviations match the assignment's, so the mapping is a bijection. Instances
-come from per-color connected components.
+Graph-W has no masks at all (its `mask_dir` holds the box XML), and Graph-F's masks are semantic:
+one flat color per class, so instances are recovered as per-color connected components, and two
+touching parts of the same class form one instance.
 
-Graph-W: 18,201 objects over 33 types, 61.7% of them void (`text` alone is 9,190 objects
-of silkscreen). The mapping is two-level, (type, designator prefix) with a type fallback,
-because `connector` covers J, P and JP, `ic` covers U and IC, and `switch` covers SW and S.
+**Graph-F mapping.** The 25 non-background mask colors are an exact set match for the
+FPIC-component palette, and FPIC's abbreviations are the assignment's, so the mapping is a
+bijection with no judgement calls. Two cross-checks against the example mask in the assignment PDF:
+`#00EAFF`, the largest area, maps to U, and `#FF7F00` to J.
 
-Loaders raise on a label absent from the map, so nothing gets relabelled unnoticed.
+**Graph-W mapping.** 18,201 objects over 33 types, 61.7% of them void: silkscreen and footprints
+(`text` alone is 9,190 objects, plus `component text`, `pads`, `pins`, `unknown`) and real parts
+with no counterpart in the 25 classes (`clock`, `emi filter`, `potentiometer`, `display`,
+`heatsink`, `battery`, `buzzer`) map to `ignore_id: 255` rather than a 26th class or a forced
+neighbour. The type alone is ambiguous, so the map is two-level, (type, designator prefix) with a
+type fallback: `connector` covers J, P and JP (231, 101 and 45 objects), `ic` covers U and IC,
+`switch` covers SW and S. Loaders raise on a label absent from the map, so nothing is relabelled
+unnoticed.
 
-Both mappings reproduce GraphPCB's own published counts exactly. There are 33,445
-instances in total. The evidence, the per-class distribution and three findings that
-shape the project (Graph-W has no masks, six classes exist only in Graph-F, and CRA, V
-and QA have no test instances at all) are in [docs/DATA_AUDIT.md](docs/DATA_AUDIT.md).
+**Validation.** Both mappings reproduce GraphPCB's own published counts exactly: on Graph-W, IC
+386 = U 304 + IC 82, discrete transistors 84 = Q, diodes 77 = diode 69 + zener 5 + zener array 3;
+on Graph-F, 22,647 train and 3,818 test instances, and per class (e.g. its "IC" 1,059 = U 788 + IC
+271). So the connected-component recovery matches the dataset authors' own definition of an
+instance. `python -m scripts.enumerate_source_labels` writes the raw label scans behind these
+numbers to `docs/evidence/`.
 
 ```bash
 python -m src.common.make_data_mapping     # regenerate data_mapping.json
@@ -154,6 +169,54 @@ prefix decides; otherwise the type's class applies.
 
 Void (ignored): text, component text, pads, pins, unknown, clock, emi filter, potentiometer, display, heatsink, battery, buzzer.
 
+### Instances per class: 33,445
+
+GW is Graph-W, GF Graph-F.
+
+| id | cls | GW train | GW test | GF train | GF test | total |
+|---:|---|---:|---:|---:|---:|---:|
+| 1 | R | 1480 | 631 | 9113 | 1402 | 12626 |
+| 2 | C | 1983 | 795 | 7802 | 1785 | 12365 |
+| 3 | U | 197 | 107 | 788 | 198 | 1290 |
+| 4 | Q | 43 | 41 | 768 | 52 | 904 |
+| 5 | J | 381 | 88 | 632 | 67 | 1168 |
+| 6 | L | 47 | 22 | 637 | 70 | 776 |
+| 7 | RA | 0 | 0 | 433 | 5 | 438 |
+| 8 | D | 53 | 24 | 421 | 40 | 538 |
+| 9 | RN | 53 | 21 | 339 | 35 | 448 |
+| 10 | TP | 203 | 95 | 272 | 1 | 571 |
+| 11 | IC | 50 | 32 | 271 | 29 | 382 |
+| 12 | P | 88 | 27 | 250 | 10 | 375 |
+| 13 | CR | 0 | 0 | 224 | 31 | 255 |
+| 14 | M | 0 | 0 | 14 | 65 | 79 |
+| 15 | BTN | 69 | 16 | 72 | 0 | 157 |
+| 16 | FB | 22 | 8 | 101 | 3 | 134 |
+| 17 | CRA | 0 | 0 | 54 | 0 | 54 |
+| 18 | SW | 44 | 12 | 49 | 2 | 107 |
+| 19 | T | 0 | 1 | 49 | 6 | 56 |
+| 20 | F | 2 | 5 | 56 | 13 | 76 |
+| 21 | V | 0 | 0 | 41 | 0 | 41 |
+| 22 | LED | 158 | 56 | 44 | 1 | 259 |
+| 23 | S | 2 | 0 | 36 | 3 | 41 |
+| 24 | QA | 0 | 0 | 37 | 0 | 37 |
+| 25 | JP | 99 | 25 | 144 | 0 | 268 |
+| | ALL | 4974 | 2006 | 22647 | 3818 | 33445 |
+
+What this means for the two models:
+
+- **Graph-W cannot supply masks**, so for Exercise 2 its boxes either teach only detection and
+  classification (the default, the mask loss skipped) or serve as rectangle masks (the final
+  model). On its 10 test boards a predicted mask is scored against the box rectangle; the reported
+  numbers use the whole test split as annotated, with a per-source breakdown beside them.
+- **The tail lives in Graph-F.** RA, CR, M, CRA, V and QA have no Graph-W instances and T has one,
+  so only Graph-F can train them. Imbalance spans three orders of magnitude, from C (12,365) to QA
+  (37).
+- **CRA, V and QA have no test instances** (S has 3, and TP 1 in Graph-F). As the instructor
+  confirmed, macro averages run over the classes present in the evaluated ground truth (22 on
+  test) rather than counting absent classes as 0, which would cap macro F1 at 22/25; `--classes`
+  scores a chosen list. Class presence is public dataset structure; no choice uses test labels.
+- **Boards reach 8291x4968**, so Exercise 2 works on tiles and stitches them back.
+
 ### Splits and the no-leakage rule
 
 `data/official_splits.json` freezes the official partition, recovered from the `.pt`
@@ -197,6 +260,13 @@ of the averages, as the instructor confirmed):
 | S | 3 | 0.000 | 0.000 | 0.000 |
 | JP | 25 | 0.379 | 0.440 | 0.407 |
 
+The zero rows are the classes the data gives almost nothing to learn from: M has 14 training
+examples (and 65 in test) and is mostly called U, F (58) is mostly called R, T (49) is spread
+over L, U and J, S has 38. RA has 433 training examples but only 5 in test, all called RN, its
+look-alike (test confusion matrix in the final run's folder). Common classes
+reach F1 0.96 to 0.97 (R, C); macro averaging weighs every class equally, so these few rare ones
+account for much of the gap.
+
 Plots of the final run and its 5 cross-validation folds (P(t), R(t), F1(t), loss, accuracy,
 confusion matrices, per-class scores) are in `results/classification/<run>/`, and every test board
 with its boxes in the predicted class's color in `results/classification/<board>.png` (white:
@@ -233,6 +303,29 @@ beside the image features, since resizing every crop to one square hides a compo
 With `tta: true`, predictions are averaged over the 8 flips and right-angle turns of each crop.
 Every trial is listed in `docs/experiments.md`, and
 `python -m scripts.summarize_trials classification` rebuilds the results table from the log.
+
+### Trials and the final model
+
+About 130 runs, each step decided on validation by a rule set before it ran (scores below in the
+first scoring, macro over all 25 classes; `docs/experiments.md` has every run):
+
+- **Architecture**: EfficientNet-B0 tied RegNetY-400MF on 5-fold CV (0.389 vs 0.388) and was far
+  steadier across seeds; it is the strongest ImageNet model under about 5M parameters, and the
+  small CNN from scratch and MobileNetV3-Small trailed. 128 px crops with the box size as an
+  extra input (+0.017), shown at 224 px (+0.006).
+- **Imbalance**: weighting each class's loss by n^-0.5 beat resampling the crops (natural 0.445,
+  square-root 0.441, equal 0.428 on the fixed split; the weighted loss best on CV, 0.406), with
+  label smoothing 0.1. Retraining the head on balanced data (cRT), per-class logit biases and a
+  board-wide vote over look-alike letters did not help.
+- **Not kept**: test-time flips (+0.002), 50% context (-0.014), EfficientNet-B2 (-0.005), box size
+  relative to the board (+0.007 on CV, but it needs every box of a board at inference), and
+  ConvNeXt-Tiny, 6.9x bigger, +1.8% on S x E after the efficiency term, inside the 3% margin set
+  in advance for preferring the smaller model.
+- **Selection**: close calls went to 5-fold cross-validation by board, since the 28-board split
+  once misranked the top two. A last check doubled the learning rate (CV 0.495 against 0.487 in
+  the present-class averages).
+- **Threshold**: t* maximises S_cls on validation; the final model, trained on every board, uses
+  the mean of its 5 folds' t* and stops at the median of their best epochs.
 
 **Final model**: EfficientNet-B0 with class-weighted loss (weight n_class^-0.5, natural sampling),
 128 px crops at 224 px, box size input, learning rate 1e-3 (double the default, chosen by
@@ -294,6 +387,11 @@ Per class on the test split (mask P, R and F1 at IoU 0.5 and t* = 0.69):
 | S | 3 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
 | JP | 25 | 0.009 | 0.004 | 0.033 | 0.040 | 0.036 |
 
+As for Exercise 1, RA, M, F and S score zero (too few examples to learn, or a look-alike takes
+them), and test points (TP) and jumpers (JP) score near zero. Most of the lost score is naming
+look-alike parts rather than finding them: with every class merged into one, the baseline's
+validation AP50 rises from 0.33 to 0.83 (`docs/experiments.md`, Exercise 2, 2).
+
 Mask F1 at stricter IoU: 0.280 at 0.5, 0.275 at 0.6, 0.262 at 0.7, 0.021 at 0.95. By source:
 Graph-W boards S_seg 0.325, Graph-F boards 0.197. Plots of the final run and its 5 folds (PR,
 F1(t) at IoU 0.5/0.6/0.7/0.95, losses, class-wise AP and F1) are in `results/segmentation/<run>/`,
@@ -308,7 +406,7 @@ AP50 and mAP come from pycocotools' mask evaluation, with the per-image detectio
 from 100 to 10,000 because boards hold up to 1,064 components. Mask F1 (macro over the classes
 present, as the instructor advised; micro logged too) counts COCO's matches at IoU 0.5 for
 predictions scoring at least t. Reported on the entire test split, plus a per-source breakdown,
-since Graph-W's test ground truth is box rectangles (see docs/DATA_AUDIT.md).
+since Graph-W's test ground truth is box rectangles (section 4).
 
 Graph-W has no ground-truth masks, so its annotations carry `has_true_mask: false` and a
 box rectangle. The default `box_only_supervision: both_mask_loss_gated` trains detection
@@ -333,13 +431,30 @@ with all five loss terms per epoch.
 
 ### Trials and the final model
 
-Six changes to the baseline were screened on the fixed validation split, the useful ones
-combined, the best candidates cross-validated on the 5 board folds, and the winner tuned in two
-more rounds, all by one rule fixed beforehand (`scripts/pick_final_seg.py`, run as one resumable
-job: `sbatch scripts/slurm/seg_trials.sh`). The reasons for each step and every
-result are in `docs/experiments.md`. Slurm jobs unpack the
-training tiles from `data/interim/tiles_train.tar` to the node's own disk first, because the
-shared filesystem reads small files slowly.
+41 runs, by one rule fixed beforehand (`scripts/pick_final_seg.py`, run as one resumable job:
+`sbatch scripts/slurm/seg_trials.sh`); validation S_seg, every run in `docs/experiments.md`:
+
+- **Baseline**: Mask R-CNN v2 from COCO weights, mask loss skipped for Graph-W, 12 epochs: 0.283.
+  Mask R-CNN v2 was chosen for its COCO mask AP and because its mask loss can skip box-only
+  instances, which Graph-W needs.
+- **Round 1**, six changes screened, the useful ones combined, the best two 5-fold
+  cross-validated:
+  - Graph-W's rectangles as masks +0.013, since Graph-W's test parts are scored as rectangles;
+    leaving Graph-W out -0.074.
+  - Rare classes: repeat-factor sampling +0.011 beat a class-weighted loss (+0.007).
+  - Scale jitter +-25% and 24 epochs also helped.
+  - Winner, on CV: boxes as masks + sampling + jitter + 24 epochs, 0.290 +- 0.041.
+- **Round 2**, settings around the winner: 36 epochs 0.341 against 0.321 on the fixed split,
+  confirmed on CV (0.308 against 0.290). Learning rate 0.01, sampling 0.2 and jitter +-50% did not
+  beat it.
+- **Round 3** (round 2's gains together) and brightness and contrast jitter did not beat it
+  either. Reading the printed designators (OCR) was checked and not built: the printed letters
+  rarely give the classes the model confuses.
+- **Threshold**: t* maximises S_seg on validation (only mask F1 depends on it); the final model uses the mean of its 5 folds' t* and stops at the median of their best
+  epochs.
+
+Slurm jobs unpack the training tiles from `data/interim/tiles_train.tar` to the node's own disk
+first, because the shared filesystem reads small files slowly.
 
 **Final model**: Graph-W rectangles as masks (`both_naive`), repeat-factor sampling (t = 0.1),
 scale jitter +-25% and a 36-epoch schedule, 45,784,235 trainable parameters (46,009,579 total),
@@ -432,14 +547,14 @@ uv sync --extra cu130 --group data         # or --extra cpu; then source .venv/b
 ./scripts/fetch_data.sh                    # 1. data (needs a Kaggle API token in ~/.kaggle/)
 python -m src.common.make_data_mapping     # 2. label map
 python -m scripts.build_annotations        # 3. COCO annotations
-python -m scripts.make_val_split           # 4. validation boards (already committed)
-python -m scripts.make_cv_folds            #    5 board folds for cross-validation (already committed)
+python -m scripts.make_val_split           # 4. validation boards (already in data/)
+python -m scripts.make_cv_folds            #    5 board folds for cross-validation (already in data/)
 python -m scripts.build_crops              # 5. Exercise 1 crops, at 64 and 128 px
 python -m scripts.build_tiles              # 6. Exercise 2 tiles
 tar -cf data/interim/tiles_train.tar -C data/interim/tiles train   # packed for Slurm jobs
 python -m scripts.check_stitching          #    stitch the ground-truth tiles back into boards
 python -m scripts.check_data               #    verify all of the above (needs the full dataset)
-./scripts/fetch_weights.sh                 # 7. ImageNet weights for the pretrained models
+./scripts/fetch_weights.sh                 # 7. ImageNet and COCO weights for the pretrained models
 python -m src.classification.train --model efficientnet_b0   # 8. one Exercise 1 trial
 python -m src.segmentation.train           #    one Exercise 2 trial
 # the final models: the two commands in sections 5 and 6, then copy each run's best.pt to
@@ -447,8 +562,6 @@ python -m src.segmentation.train           #    one Exercise 2 trial
 ./run_classification.sh                    # 9. standalone inference, Exercise 1
 ./run_segmentation.sh                      #    standalone inference, Exercise 2
 ```
-
-Seeds are set and reported; multi-seed runs report mean and standard deviation.
 
 ## 10. Citations
 
@@ -492,27 +605,3 @@ Software and adapted code:
   weight classes.
 - pycocotools (the COCO API) for AP50 and mAP, NumPy, OpenCV, Pillow, Matplotlib, PyYAML.
 - docTR (Mindee) for the OCR feasibility check only; not part of either model.
-
-## 11. Submission checklist (Sec. 8, all or nothing)
-
-- [x] Private repo named exactly `CSF425_2026_04`, required folders present
-- [x] No private SSH key or dataset dump tracked (`.gitignore` blocks `csisdl_*`, `data/raw/`, archives)
-- [x] `best_classification.ckpt` and `best_segment.ckpt` exist and are readable
-- [x] Both inference shell scripts run from a clean environment
-- [x] Plots and overlays use the required colors; JSON valid and consistent across ablations
-- [x] README has full reproduction instructions, versions and parameter counts
-- [x] External data, pretrained weights and third-party code cited
-- [x] Archive is exactly `CSF425_2026_04_Assignment-I.zip`, with no key, no dataset and no `docs/notes/`
-- [ ] One email, subject exactly `[CSF425_2026_04_Assignment-I]`, one attachment (or a Drive
-      link to it if the archive is too large to attach)
-
-### Packaging the archive
-
-`./scripts/package.sh` builds `CSF425_2026_04_Assignment-I.zip`: the committed files only
-(`git archive`, so `.venv/`, `data/`, SSH keys and API tokens cannot slip in), without
-`docs/notes/` and `docs/PLAN.md` (the group's study notes and working plan, not part of the
-deliverable), plus
-`checkpoints/best_segment.ckpt`, all under a top folder `CSF425_2026_04/`. Before sending, unzip
-it into an empty folder and check that it holds no `csisdl_*`, `kaggle*`, `*.npz` or raw board
-images, and that both `run_*.sh` scripts work from there.
-

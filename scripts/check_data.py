@@ -15,7 +15,7 @@ from src.common.masks import decode
 from src.data.crops import load_crops
 
 INTERIM = pathlib.Path("data/interim")
-# Validated against GraphPCB's published counts, see docs/DATA_AUDIT.md.
+# Validated against GraphPCB's published counts, see the README, section 4.
 EXPECTED = {
     ("graph_w", "train"): 4974,
     ("graph_w", "test"): 2006,
