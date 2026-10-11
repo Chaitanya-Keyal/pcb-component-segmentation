@@ -149,7 +149,7 @@ and predicting one of those classes could only add false positives.
 The instructor confirmed that classes absent from the evaluated split are left out: macro
 averages run over the classes present in the evaluated ground truth (22 on test), and the
 scoring code can also take a chosen list of classes (`--classes`). That is what every
-reported score uses (docs/notes/evaluation.md).
+reported score uses.
 
 No test labels were consulted to derive this. Class presence in the official split is
 public dataset structure, and no threshold, checkpoint or hyper-parameter is selected

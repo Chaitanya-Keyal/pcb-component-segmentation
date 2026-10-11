@@ -273,7 +273,7 @@ The two are close. By the grading criterion on cross-validation ConvNeXt-Tiny is
 ### 17. Decision: EfficientNet-B0 is the final Model 1
 
 ConvNeXt-Tiny is ahead on the grading criterion (cross-validated S x E) by 1.8%, within the tie margin
-set in docs/PLAN.md before any training ("prefer the smaller one only when performance is within
+set in the project plan before any training ("prefer the smaller one only when performance is within
 about 3 percent"), and smaller than either model's fold-to-fold spread (0.016 to 0.020). So the
 smaller model is kept: **EfficientNet-B0 with class-weighted loss**, 4,040,473 trainable parameters.
 The test scores in 16 were not used: the margin and cross-validation decide. ConvNeXt-Tiny stays in
@@ -448,7 +448,7 @@ longer training may help. On validation, strong classes: R, C, RN, LED, BTN, U. 
 points (tiny), IC, D, FB and the rare classes.
 
 This run was scored under the first scoring (macro over all 25 classes); its numbers are the ones
-in the table above. The scoring then changed (docs/notes/evaluation.md): macro averages moved to
+in the table above. The scoring then changed: macro averages moved to
 the classes present, S_seg briefly used micro mask F1, and then, on the instructor's answer, macro
 mask F1, which it uses from then on. The baseline was re-run (row `maskrcnn_v2`, best epoch 12),
 and every run trained under micro was re-scored with t* picked again on validation under macro.
@@ -469,8 +469,7 @@ too. Round 3, the last, added after round 2's screens: the round-2 settings that
 winner by 0.005, together, at the best round-2 learning rate and at double it; adopted under the
 same two-step rule. After round 3, one more candidate, brightness and contrast jitter on top of
 the configuration in front (`scripts/slurm/seg_colour.sh`), under the same rule. Rule:
-`scripts/pick_final_seg.py`; reasons:
-docs/notes/segmentation_trials.md. One job: `sbatch scripts/slurm/seg_trials.sh`.
+`scripts/pick_final_seg.py`. One job: `sbatch scripts/slurm/seg_trials.sh`.
 
 Checked first, on the baseline checkpoint and the validation boards only:
 
