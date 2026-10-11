@@ -14,7 +14,7 @@ README.md                    M    src/common/            taxonomy, palette, stat
 config.yml                   M    src/data/              instance recovery from raw sources
 data_mapping.json            M    src/classification/    Exercise 1
 classification_stats.json    M    src/segmentation/      Exercise 2
-segmentation_stats.json      M    scripts/               data and weight fetch, annotations, split, crops, tiles, checks, slurm/
+segmentation_stats.json      M    scripts/               data and weight fetch, annotations, splits, crops, tiles, checks, packaging, slurm/
 inference_classification.py  M    checkpoints/           M  best_classification.ckpt, best_segment.ckpt
 inference_segmentation.py    M    results/               M  <task>/*.png test images; each final run and its 5 CV folds
 run_classification.sh        M    data/                  official_splits.json, val_split.json, cv_folds.json; raw/, interim/ untracked
@@ -509,13 +509,11 @@ Software and adapted code:
 
 ### Packaging the archive
 
-Build it from tracked files only (`git archive`) plus the two checkpoints, so nothing untracked
-can slip in: `.venv/`, `data/raw/`, `data/interim/`, SSH keys and API tokens are never committed.
-Then remove:
-
-- `docs/notes/` (study notes for the group, not part of the deliverable)
-
-Before sending, unzip into an empty folder and check that it holds no `csisdl_*`, `kaggle*`,
-`*.npz` or raw board images, and that both `run_*.sh` scripts work from there.
+`./scripts/package.sh` builds `CSF425_2026_04_Assignment-I.zip`: the committed files only
+(`git archive`, so `.venv/`, `data/`, SSH keys and API tokens cannot slip in), without
+`docs/notes/` (the group's study notes, not part of the deliverable), plus
+`checkpoints/best_segment.ckpt`, all under a top folder `CSF425_2026_04/`. Before sending, unzip
+it into an empty folder and check that it holds no `csisdl_*`, `kaggle*`, `*.npz` or raw board
+images, and that both `run_*.sh` scripts work from there.
 
 Plan and open risks: [docs/PLAN.md](docs/PLAN.md).
