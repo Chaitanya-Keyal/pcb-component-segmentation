@@ -1,8 +1,8 @@
 # PCB Component Classification & Instance Segmentation
 
 **Group 04:** Keyal Chaitanya (2023B4A70727H), Kejriwal Yash (2023B4A70770H),
-Pratap Punya (2023B3A70280H), Dasireddy Sai Shrijhari Reddy (2023B4A70574H),
-Badrinarayanan S P (2023B3A70756H), Anumula Srihitha Sowgandhi (2023B3A70578H)
+Dasireddy Sai Shrijhari Reddy (2023B4A70574H), Badrinarayanan S P (2023B3A70756H),
+Anumula Srihitha Sowgandhi (2023B3A70578H)
 
 ## 1. Layout
 
