@@ -21,6 +21,7 @@ ours, and the new one starts fresh.
 import os
 import pathlib
 
+import torch
 from safetensors.torch import load_file
 from torch import nn
 from transformers import Mask2FormerConfig, Mask2FormerForUniversalSegmentation, TimmBackboneConfig
@@ -112,6 +113,15 @@ def load_pretrained(model, stride2):
     if unexpected:
         raise RuntimeError(f"no pretrained weights for {unexpected}")
     return fresh
+
+
+def load(path, device="cuda"):
+    """A trained model from its best.pt, on device and in eval mode, with what was saved beside
+    the weights (settings, epoch, thresholds)."""
+    saved = torch.load(path, map_location=device, weights_only=True)
+    model = build(saved["settings"], pretrained=False)
+    model.load_state_dict(saved["state_dict"])
+    return model.to(device).eval(), saved
 
 
 def count_params(model):

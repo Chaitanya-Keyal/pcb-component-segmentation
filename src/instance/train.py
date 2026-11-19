@@ -93,16 +93,17 @@ def parse_args():
     return parser.parse_args()
 
 
-def reference_file(split):
-    """The board-level annotations every run is scored against (see the module docstring)."""
-    sam = INTERIM / f"combined_{split}_sam.json"
-    return sam if sam.exists() else INTERIM / f"combined_{split}.json"
+def reference_file(split, sam=True):
+    """The board-level annotations every run is scored against (see the module docstring), or
+    with sam=False the annotations as they are."""
+    with_sam = INTERIM / f"combined_{split}_sam.json"
+    return with_sam if sam and with_sam.exists() else INTERIM / f"combined_{split}.json"
 
 
-def load_boards(split, keep, smallest=None):
+def load_boards(split, keep, smallest=None, sam=True):
     """[(board name, RGB image, reference instances)] for the boards kept whose image is on disk;
     with smallest, only that many, the smallest ones (the probe)."""
-    doc = json.loads(reference_file(split).read_text())
+    doc = json.loads(reference_file(split, sam).read_text())
     anns = collections.defaultdict(list)
     for a in doc["annotations"]:
         anns[a["image_id"]].append(a)
@@ -150,10 +151,11 @@ def shrink(boards, k):
     return out
 
 
-def evaluate(model, boards, s, enlarge=1.0):
+def evaluate(model, boards, s, enlarge=1.0, painted=False):
     """Sec. 6 scores of the model on whole boards (each predicted enlarged by `enlarge`), the
     seconds spent predicting (tiling and stitching included, scoring not), and the tiles
-    predicted."""
+    predicted. painted: score the semantic map painted from the instances instead of the
+    model's own."""
     scores, seconds, tiles = Scores(), 0.0, 0
     for _, image, refs in boards:
         height, width = image.shape[:2]
@@ -162,7 +164,7 @@ def evaluate(model, boards, s, enlarge=1.0):
             model, image, s["tile"], s["overlap"], scale=enlarge, amp=s["amp"]
         )
         seconds += time.time() - started
-        scores.add_board(pieces, refs, height, width, semantic)
+        scores.add_board(pieces, refs, height, width, None if painted else semantic)
         tiles += len(
             tile_grid(round(width * enlarge), round(height * enlarge), s["tile"], s["overlap"])
         )

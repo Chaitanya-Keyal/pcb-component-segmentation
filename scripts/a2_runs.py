@@ -34,7 +34,7 @@ RUNS = {  # step: (run name, settings changed from the planned model's)
     "source": ("m2f_source", {"masks": "source"}),  # masks as annotated
     "stride2": ("m2f_{masks}_stride2", {"mask_stride": 2}),
 }
-SETTINGS = ("match", "loss", "masks", "mask_stride", "amp")
+SETTINGS = ("match", "loss", "masks", "mask_stride", "amp", "batch_size")  # the final run keeps
 
 
 def final(masks):
