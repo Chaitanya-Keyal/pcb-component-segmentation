@@ -17,7 +17,7 @@ from scripts.sam_masks import same_object
 from src.common.scoring import SIZES, Scores
 from src.data.tiles import BoardMask
 from src.instance.data import IDENTITY, place_mask, placement
-from src.instance.infer import rescale
+from src.instance.infer import mask_nms, rescale
 from src.instance.loss import Criterion
 from src.instance.model import batchnorms, build, count_params
 from src.instance.train import lowres, shrink_piece
@@ -204,6 +204,13 @@ def test_lowres_references_and_predictions():
     assert shrink_piece(blob(0, 0, 1, 1, 1), 3, 100, 100) is None  # too small to keep a pixel
     back = rescale(blob(90, 180, 36, 18, 1, 0.5), 1 / 3, 100, 100)  # predicted at 3x
     assert (back.x, back.y, back.mask.shape) == (30, 60, (6, 12)) and back.mask.all()
+
+
+def test_mask_nms_drops_the_lower_scored_of_a_class():
+    a, twin = blob(10, 10, 20, 20, 1, 0.9), blob(12, 10, 20, 20, 1, 0.6)  # IoU 0.82
+    other_class, apart = blob(12, 10, 20, 20, 2, 0.5), blob(60, 60, 20, 20, 1, 0.4)
+    kept = mask_nms([twin, apart, other_class, a], 0.5)
+    assert kept == [a, other_class, apart]
 
 
 def test_sam_mask_must_be_the_same_object():

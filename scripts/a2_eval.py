@@ -3,6 +3,7 @@
     python -m scripts.a2_eval m2f_sam_s1337 --enlarge 1.5 2 3 4   # lowres, at each enlargement
     python -m scripts.a2_eval m2f_sam_s1337 --annotated           # against the masks as annotated
     python -m scripts.a2_eval m2f_sam_s1337 --painted             # semantic map from the instances
+    python -m scripts.a2_eval m2f_sam_s1337 --nms 0.5             # same-class mask NMS
 
 Every row is scored like the run's own validation (src/instance/train.py): the sharp boards
 (unless --enlarge is given) and the lowres ones, each at its best thresholds on these boards.
@@ -29,17 +30,20 @@ def main():
     parser.add_argument("--enlarge", type=float, nargs="+")
     parser.add_argument("--annotated", action="store_true")
     parser.add_argument("--painted", action="store_true")
+    parser.add_argument("--nms", type=float)
     args = parser.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model, saved = load(f"checkpoints/a2/{args.run}/best.pt", device)
-    s = saved["settings"]
+    s = saved["settings"] | {"nms": args.nms}
     if s["final"]:
         raise SystemExit(f"{args.run} was trained on the validation boards too")
     held_out = set(val_boards())
     sharp = load_boards("train", lambda b: b in held_out, sam=not args.annotated)
     small = lowres(sharp, s["lowres_factor"])
-    what = ("annotated masks, " if args.annotated else "") + (
-        "painted map, " if args.painted else ""
+    what = (
+        ("annotated masks, " if args.annotated else "")
+        + ("painted map, " if args.painted else "")
+        + (f"NMS {args.nms:g}, " if args.nms else "")
     )
     rows = {}
     for e in args.enlarge or [s["enlarge"]]:

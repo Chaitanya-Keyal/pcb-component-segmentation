@@ -52,7 +52,7 @@ from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS, NUM_CLASSES
 from src.common.viz import load_image
 from src.data.tiles import rasterise, tile_grid
-from src.instance.data import Tiles, collate, colour, move_patch, worker_seed
+from src.instance.data import Tiles, collate, colour, move_patch, worker_setup
 from src.instance.infer import normalize, predict_board
 from src.instance.loss import Criterion, decoder_layers
 from src.instance.model import build, count_params, train_mode
@@ -191,7 +191,7 @@ def evaluate(model, boards, s, enlarge=1.0, painted=False):
         height, width = image.shape[:2]
         started = time.time()
         pieces, semantic = predict_board(
-            model, image, s["tile"], s["overlap"], scale=enlarge, amp=s["amp"]
+            model, image, s["tile"], s["overlap"], scale=enlarge, amp=s["amp"], nms=s["nms"]
         )
         seconds += time.time() - started
         scores.add_board(pieces, refs, height, width, None if painted else semantic)
@@ -207,10 +207,11 @@ def proxy(summary):
 
 
 def validation_score(model, sharp, lowres, s):
-    """What the checkpoint is chosen by: the proxy's mean over the sharp and lowres boards."""
-    a = evaluate(model, sharp, s)[0].summary()
-    b = evaluate(model, lowres, s, s["enlarge"])[0].summary()
-    return (proxy(a) + proxy(b)) / 2
+    """What the checkpoint is chosen by, the proxy's mean over the sharp and lowres boards, and
+    the two proxies it is the mean of."""
+    a = proxy(evaluate(model, sharp, s)[0].summary())
+    b = proxy(evaluate(model, lowres, s, s["enlarge"])[0].summary())
+    return (a + b) / 2, {"sharp": round(a, 4), "lowres": round(b, 4)}
 
 
 def param_groups(model, s):
@@ -328,7 +329,7 @@ def make_loaders(s, held_out, device, workers):
         "num_workers": workers,
         "collate_fn": collate,
         "pin_memory": device.type == "cuda",
-        "worker_init_fn": worker_seed,
+        "worker_init_fn": worker_setup,
         "persistent_workers": workers > 0,
     }
     if s["repeat_threshold"] > 0:
@@ -525,6 +526,7 @@ def main():
         "train_loss": [],
         "val_loss": [],
         "val_proxy": [],
+        "val_parts": {},
     }
     last, best = ckpt_dir / "last.pt", ckpt_dir / "best.pt"
     if last.exists() and not args.probe:
@@ -553,7 +555,8 @@ def main():
             epoch == end
             or (epoch >= s["val_from"] and (epoch - s["val_from"]) % s["val_every"] == 0)
         ):
-            score = validation_score(ema.module, val, val_low, s)
+            score, parts = validation_score(ema.module, val, val_low, s)
+            state["val_parts"][str(epoch)] = parts
         state["val_proxy"].append(score)
         if not validate or (score is not None and score > state["best"]):
             state["best"], state["best_epoch"] = (score if score is not None else -1.0), epoch
@@ -668,6 +671,7 @@ def main():
         val_metrics = {
             "best_epoch": state["best_epoch"],
             "selection_score_per_epoch": state["val_proxy"],
+            "selection_score_parts": state["val_parts"],
             "lowres": {
                 "boards": "turned by an angle set by their name, on black",
                 "shrunk_by": s["lowres_factor"],

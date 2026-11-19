@@ -57,11 +57,13 @@
 ## The resolution gap, and what we do about it
 
 The DSLR dataset documents its resolution: about 220 ppi, 8.7 px/mm. The source photos are much
-sharper. Our estimate, from the source data alone: a median resistor in the training boards is
+sharper. Our estimate of the ratio, from that figure and the source data: a median resistor in the training boards is
 52 px long (57 on Graph-F, 45 on Graph-W), where an 0805 resistor (2.0 mm) is 17 px at 220 ppi;
 a pin header's 2.54 mm pitch measures 53 to 96 px on two Graph-F boards (21 to 38 px/mm). So
 DSLR components should look about 3x smaller than what the model trains on (somewhere between
-2.4x and 4.4x, depending on the board). Three consequences, all decided on source data:
+2.4x and 4.4x, depending on the board). Two photos enlarged 3x, looked at without any label,
+agree: passives come out 40 to 60 px long, as in the source tiles, only softer. Three
+consequences, all decided on source data:
 
 1. **Inference enlarged.** The DSLR photos are enlarged before tiling (inference-time resizing
    is allowed), so components reach the sizes the model knows. The factor (`enlarge`, 3 to start
@@ -79,9 +81,11 @@ DSLR components should look about 3x smaller than what the model trains on (some
 ## Boards at any angle, on a surface
 
 The assignment's dataset table says each board was photographed in 3 to 5 orientations, and the
-dataset ships a whole-board mask per photo: a DSLR photo shows a board lying at some angle on a
-surface, and most of the frame is not board. The source boards are all photographed square to
-the frame and fill it. Two augmentations close that gap (src/instance/data.py):
+dataset ships a whole-board mask per photo. Looking at a few of the photos themselves (the
+images only: no label, board mask, IC box or teacher output, and no prediction of ours) shows
+the rest: a board lies at some angle on a dark cloth with dust on it, next to the edge of a
+lighter surface, and most of the frame is not board. The source boards are all photographed
+square to the frame and fill it. Two augmentations close that gap (src/instance/data.py):
 
 - **Angle.** Half the training tiles are turned by a random angle (the masks with them), on
   top of the flips and right-angle turns.
@@ -93,7 +97,9 @@ the frame and fill it. Two augmentations close that gap (src/instance/data.py):
   that components only sit on boards.
 
 Neither can be scored on the source boards as they are, which is why the lowres validation
-boards are turned on a black frame too.
+boards are turned on a black frame too. Nothing here was tuned on DSLR photos: the angle is
+uniform, the backdrop is random, and every choice between settings is made on source
+validation.
 
 ## Rules we hold to
 

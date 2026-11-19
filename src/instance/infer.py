@@ -4,7 +4,9 @@ Instances (Question 2). Each query becomes one candidate: its most likely of the
 mask (logits upsampled to the tile, kept where the probability passes 0.5) and the score
 Mask2Former uses for instances, the class probability times the mask's mean probability inside
 itself. Queries scoring below min_score are dropped per tile. Instances cut by tile edges are
-joined across tiles as in Assignment I (src/segmentation/stitch.py).
+joined across tiles as in Assignment I (src/segmentation/stitch.py). With nms, same-class
+mask NMS then drops an instance that overlaps a higher-scored one of its class (the teacher's
+quality control does the same, Sec. 3, T3).
 
 Semantic map (Question 1). Mask2Former's own semantic inference: a pixel's score for class c is
 the sum over queries of (the query's probability of c) x (its mask probability at the pixel).
@@ -21,6 +23,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from src.common.scoring import mask_iou
 from src.data.tiles import cut_tile, tile_grid
 from src.instance.model import MEAN, STD
 from src.segmentation.stitch import Piece, piece, stitch
@@ -68,8 +71,35 @@ def predict_tiles(model, tiles, min_score=0.05, amp=True):
     return results
 
 
+def mask_nms(pieces, iou):
+    """The pieces left when, of two of one class whose masks overlap with IoU >= iou, only the
+    higher-scored stays."""
+    kept, boxes = [], np.zeros((0, 5))
+    for p in sorted(pieces, key=lambda p: -p.score):
+        x0, y0, x1, y1 = p.box
+        near = np.flatnonzero(
+            (boxes[:, 4] == p.label)
+            & (boxes[:, 0] < x1)
+            & (x0 < boxes[:, 2])
+            & (boxes[:, 1] < y1)
+            & (y0 < boxes[:, 3])
+        )
+        if all(mask_iou(p, kept[k]) < iou for k in near):
+            kept.append(p)
+            boxes = np.vstack([boxes, [x0, y0, x1, y1, p.label]])
+    return kept
+
+
 def predict_board(
-    model, image, tile=1024, overlap=256, merge_iou=0.5, scale=1.0, batch_size=4, amp=True
+    model,
+    image,
+    tile=1024,
+    overlap=256,
+    merge_iou=0.5,
+    scale=1.0,
+    batch_size=4,
+    amp=True,
+    nms=None,
 ):
     """For an H x W x 3 uint8 RGB board: its stitched instances (Pieces) and its semantic pair
     (class, score x 255; both H x W uint8), all in the board's own pixels. A piece's origin is
@@ -109,6 +139,8 @@ def predict_board(
             inner = slice(top, bottom - y0), slice(left, right - x0)
             sem_class[region], sem_score[region] = sem[0][inner], sem[1][inner]
     pieces = stitch(pieces, merge_iou)
+    if nms:
+        pieces = mask_nms(pieces, nms)
     if scale == 1.0:
         return pieces, (sem_class, sem_score)
     pieces = [q for q in (rescale(p, 1 / scale, height, width) for p in pieces) if q is not None]

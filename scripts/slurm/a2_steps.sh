@@ -27,13 +27,14 @@ if [ -f data/interim/tiles/train/annotations_sam.json ]; then
 fi
 # A few timed steps of everything first, to find settings this GPU share can run: bfloat16 and
 # 8 tiles per step as planned, else float32, else 4 tiles per step. The first that works is
-# kept for every run, in later jobs too, so the runs stay comparable.
+# kept for every run, in later jobs too, so the runs stay comparable. A probe that hangs is
+# stopped after 30 minutes and counts as failed.
 kept=checkpoints/a2/settings_that_run
 mkdir -p checkpoints/a2
 if [ ! -f $kept ]; then
     for try in "" "--set amp=false" "--set batch_size=4" "--set amp=false --set batch_size=4"; do
         echo "== $(date +%H:%M:%S) probe $try"
-        if "$py" -u -m src.instance.train --probe --set masks=$masks $try </dev/null; then
+        if timeout 30m "$py" -u -m src.instance.train --probe --set masks=$masks $try </dev/null; then
             echo "$try" >$kept
             break
         fi
@@ -51,8 +52,8 @@ echo "== settings for every run: masks=$masks $fallback"
 # model, its ablation with the stock loss, the Assignment I baseline, the masks as annotated,
 # the final model (the best so far, on every train board), the planned model scored again on
 # validation (scripts/a2_eval.py: the enlargement for the DSLR photos, the semantic map painted
-# from instances, and both mask runs against the masks as annotated), stride-2 masks, and a
-# final for those if they win.
+# from instances, same-class mask NMS, and both mask runs against the masks as annotated),
+# stride-2 masks, and a final for those if they win.
 planned=m2f_${masks}_s1337
 for run in planned points baseline source final evals stride2 final; do
     case $run in
@@ -64,6 +65,7 @@ for run in planned points baseline source final evals stride2 final; do
         [ -f results/plots/$planned/eval.json ] && continue
         step "$py" -u -m scripts.a2_eval $planned --enlarge 1.5 2 3 4
         step "$py" -u -m scripts.a2_eval $planned --painted
+        step "$py" -u -m scripts.a2_eval $planned --nms 0.5
         [ $masks = sam ] && for r in $planned m2f_source_s1337; do
             step "$py" -u -m scripts.a2_eval $r --annotated
         done

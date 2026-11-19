@@ -6,9 +6,13 @@ scripts/build_tiles.py). Masks come at half the tile's resolution (512 px), area
 mask pixel holds the fraction of it the component covers: the loss never needs more (it works at
 1/4 or 1/2 resolution), and half-resolution masks keep the loading fast.
 
-Training augments every tile (augment). What the DSLR photos are like is taken from the
-assignment and the dataset's own description: boards photographed whole, lying on a surface (the
-dataset ships whole-board masks for that reason), in 3 to 5 orientations each, at about 220 ppi.
+Training augments every tile (augment). What the DSLR photos are like comes from the
+assignment and the dataset's description (boards photographed whole, in 3 to 5 orientations
+each, at about 220 ppi, each photo with a whole-board mask) and from looking at a few of the
+photos themselves, unlabeled: a board lies at some angle on a dark cloth with dust on it, next
+to the edge of a lighter surface, and fills a small part of the frame. No DSLR label, board
+mask, IC box, teacher output or prediction went into any of this, and nothing was tuned on DSLR
+photos.
 - scale: zoomed by a factor drawn log-uniformly from scale_range and placed at random, so
   components are seen at sizes far from the ones in the source photos. Large-scale jitter is
   part of Mask2Former's own training recipe.
@@ -252,6 +256,9 @@ def collate(batch):
     return torch.stack(images), list(targets)
 
 
-def worker_seed(worker_id):
-    """numpy's generator differs per loading process (torch's already does)."""
+def worker_setup(worker_id):
+    """For each loading process: its own numpy random stream (torch's already differs), and no
+    OpenCV threads, which a process forked after the parent used OpenCV can hang on, and which
+    3 processes on 4 CPUs have no use for."""
     np.random.seed((torch.initial_seed() + worker_id) % 2**32)
+    cv2.setNumThreads(0)
