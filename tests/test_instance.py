@@ -90,7 +90,8 @@ def test_masks_keep_their_area():
 
 
 def test_masks_move_with_the_image():
-    """Zoomed and turned at random, a mask lands where the same pixels of the image do."""
+    """Zoomed, turned and mirrored at random, a mask lands where the same pixels of the image
+    do."""
     rng = np.random.default_rng(0)
     np.random.seed(0)
     for trial in range(40):
@@ -99,7 +100,8 @@ def test_masks_move_with_the_image():
         x, y = int(rng.integers(0, 1024 - w)), int(rng.integers(0, 1024 - h))
         mask[y : y + h, x : x + w] = 1
         zoom = float(np.exp(rng.uniform(np.log(0.5), np.log(2))))
-        shrink, warp, to_frame = placement(zoom, float(rng.uniform(0, 360)) if trial % 2 else 0.0)
+        angle = float(rng.uniform(0, 360)) if trial % 2 else 90.0 * (trial % 4)
+        shrink, warp, to_frame = placement(zoom, angle, mirror=trial % 3 == 0)
         image = np.repeat((mask * 255)[..., None], 3, 2)
         if shrink < 1:
             side = round(1024 * shrink)

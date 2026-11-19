@@ -12,8 +12,9 @@ dataset ships whole-board masks for that reason), in 3 to 5 orientations each, a
 - scale: zoomed by a factor drawn log-uniformly from scale_range and placed at random, so
   components are seen at sizes far from the ones in the source photos. Large-scale jitter is
   part of Mask2Former's own training recipe.
-- angle: half the tiles are also turned by a random angle (rotate). The source boards are all
-  photographed square to the frame; the DSLR boards lie at any angle.
+- angle: half the tiles are turned by a random angle (rotate), the others by a right angle,
+  and half of all are mirrored. The source boards are all photographed square to the frame;
+  the DSLR boards lie at any angle.
 - surface: where the zoomed, turned tile leaves the frame empty, a random backdrop shows 4
   times in 5 (backdrop()), black otherwise; 1 tile in 20 is backdrop alone. The source images
   hardly ever show anything but board, and the teacher's quality control removes whatever it
@@ -22,7 +23,6 @@ dataset ships whole-board masks for that reason), in 3 to 5 orientations each, a
   back, so they hold the detail of a coarser photo. The DSLR photos have about 8.7 px/mm
   against roughly 25-40 px/mm in the source photos, and are enlarged at inference
   (src/instance/infer.py), so their components look like this: the right size, less detail.
-- one of the 8 flips and right-angle turns
 - colour: brightness, contrast and saturation +-30%, hue +-0.05 (solder masks come in many
   colours), and a slight Gaussian blur on 20% of tiles (focus and resampling differ by camera).
   This one runs on the GPU, per batch (colour()), since on the CPU it took 3/4 of the loading time.
@@ -45,6 +45,7 @@ TARGET = 512  # mask resolution handed to the loss
 MIN_TARGET_AREA = 4.0  # a component smaller than this after zooming (in 512 px pixels) is dropped
 BACKDROP_ONLY = 0.05  # share of training tiles that show the backdrop alone
 IDENTITY = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+CENTRED = np.mgrid[:TILE, :TILE].astype(np.float32) - TILE / 2  # y and x from the tile's centre
 
 
 class Tiles(torch.utils.data.Dataset):
@@ -93,8 +94,9 @@ class Tiles(torch.utils.data.Dataset):
         to_frame = IDENTITY
         if self.augment:
             zoom = math.exp(np.random.uniform(*self.log_scale))
-            angle = np.random.uniform(0, 360) if np.random.rand() < self.rotate else 0.0
-            shrink, warp, to_frame = placement(zoom, angle)
+            free = np.random.rand() < self.rotate
+            angle = np.random.uniform(0, 360) if free else 90.0 * np.random.randint(4)
+            shrink, warp, to_frame = placement(zoom, angle, np.random.rand() < 0.5)
             image = place_tile(image, shrink, warp)
             if np.random.rand() < self.degrade:
                 image = coarsen(image, np.random.uniform(1, 4))
@@ -107,18 +109,16 @@ class Tiles(torch.utils.data.Dataset):
                     torch.from_numpy(patch)
                 )
                 labels.append(a["category_id"] - 1)
-        image, masks = torch.from_numpy(image).permute(2, 0, 1), masks[: len(labels)]
-        if self.augment:
-            image, masks = flip_turn(image, masks)
-        return image, {"labels": torch.tensor(labels, dtype=torch.int64), "masks": masks.half()}
+        image, masks = torch.from_numpy(image).permute(2, 0, 1), masks[: len(labels)].half()
+        return image, {"labels": torch.tensor(labels, dtype=torch.int64), "masks": masks}
 
 
-def placement(zoom, angle):
-    """Where a tile zoomed by `zoom` and turned by `angle` degrees goes in the TILE x TILE frame,
-    at random: a zoomed-in tile shows a random window, a zoomed-out one sits at a random place.
-    Returns (shrink, warp, to_frame): the tile is first shrunk by `shrink` (pixels averaged, so a
-    zoomed-out tile does not alias), then moved by the 2 x 3 matrix `warp`; `to_frame` is the
-    2 x 3 matrix from tile to frame coordinates that the two amount to."""
+def placement(zoom, angle, mirror=False):
+    """Where a tile zoomed by `zoom`, turned by `angle` degrees and perhaps mirrored goes in the
+    TILE x TILE frame, at random: a zoomed-in tile shows a random window, a zoomed-out one sits
+    at a random place. Returns (shrink, warp, to_frame): the tile is first shrunk by `shrink`
+    (pixels averaged, so a zoomed-out tile does not alias), then moved by the 2 x 3 matrix
+    `warp`; `to_frame` is the 2 x 3 matrix from tile to frame coordinates the two amount to."""
     side = round(TILE * min(zoom, 1.0))  # of the tile after shrinking
     shrink, scale = side / TILE, max(zoom, 1.0)
     reach = TILE / (2 * scale)  # half of what the frame shows, in shrunk-tile pixels
@@ -126,12 +126,18 @@ def placement(zoom, angle):
     lands = np.random.uniform(side / 2, TILE - side / 2, 2) if side < TILE else (TILE / 2,) * 2
     warp = cv2.getRotationMatrix2D((float(pivot[0]), float(pivot[1])), angle, scale)
     warp[:, 2] += np.asarray(lands) - np.asarray(pivot)
+    if mirror:  # x -> side - 1 - x, before the turn
+        warp = compose(warp, np.array([[-1.0, 0.0, side - 1.0], [0.0, 1.0, 0.0]]))
     # cv2.resize keeps pixel centres: x -> shrink * (x + 0.5) - 0.5
     first = np.array([[shrink, 0, (shrink - 1) / 2], [0, shrink, (shrink - 1) / 2]])
-    to_frame = np.hstack(
-        [warp[:, :2] @ first[:, :2], (warp[:, :2] @ first[:, 2] + warp[:, 2])[:, None]]
+    return shrink, warp, compose(warp, first)
+
+
+def compose(second, first):
+    """The 2 x 3 matrix of `first` followed by `second`."""
+    return np.hstack(
+        [second[:, :2] @ first[:, :2], (second[:, :2] @ first[:, 2] + second[:, 2])[:, None]]
     )
-    return shrink, warp, to_frame
 
 
 def place_tile(image, shrink, warp):
@@ -158,15 +164,17 @@ def backdrop():
     def shade():
         return np.random.uniform(0, 255, 3) * np.random.uniform(0, 1) ** 2
 
+    def noise(sigma, cells, how):
+        grid = np.random.normal(0, sigma, (cells, cells)).astype(np.float32)
+        return cv2.resize(grid, (TILE, TILE), interpolation=how)[..., None]
+
     out = np.empty((TILE, TILE, 3), np.float32)
     out[:] = shade()
     if np.random.rand() < 0.3:
         turn, offset = np.random.uniform(0, np.pi), np.random.uniform(-TILE / 2, TILE / 2)
-        y, x = np.mgrid[:TILE, :TILE] - TILE / 2
-        out[x * np.cos(turn) + y * np.sin(turn) > offset] = shade()
-    blotches = np.random.normal(0, np.random.uniform(0, 25), (16, 16)).astype(np.float32)
-    out += cv2.resize(blotches, (TILE, TILE), interpolation=cv2.INTER_CUBIC)[..., None]
-    out += np.random.normal(0, np.random.uniform(0, 8), (TILE, TILE, 3)).astype(np.float32)
+        out[CENTRED[1] * np.cos(turn) + CENTRED[0] * np.sin(turn) > offset] = shade()
+    out += noise(np.random.uniform(0, 25), 16, cv2.INTER_CUBIC)
+    out += noise(np.random.uniform(0, 8), TILE // 2, cv2.INTER_NEAREST)
     out = np.clip(out, 0, 255).astype(np.uint8)
     for _ in range(np.random.randint(0, 200)):
         centre = tuple(int(v) for v in np.random.randint(0, TILE, 2))
@@ -218,14 +226,6 @@ def place_mask(mask, bbox, to_frame):
     x, y, full = moved
     small = full.reshape(full.shape[0] // 2, 2, full.shape[1] // 2, 2).mean(axis=(1, 3))
     return x // 2, y // 2, small
-
-
-def flip_turn(image, masks):
-    """One of the 8 flips and right-angle turns, the same for the image and its masks."""
-    if torch.rand(()) < 0.5:
-        image, masks = image.flip(-1), masks.flip(-1)
-    k = int(torch.randint(4, ()))
-    return image.rot90(k, (-2, -1)).contiguous(), masks.rot90(k, (-2, -1)).contiguous()
 
 
 def colour(images):
