@@ -57,6 +57,31 @@
 - Up to 1.5x the source training set of external labeled source-domain images, at no cost.
 - Inference-time resizing, so the photos can be run at the scale the model was trained for.
 
+## Our own copy of the teacher (a diagnostic)
+
+The benchmark marks measure agreement with a YOLO26-L + SAM teacher, so we built one the way
+Sec. 3 describes it (`scripts/a2_teacher.py`): Ultralytics YOLO26-L from its COCO weights,
+trained 50 epochs on the tiles of the training boards outside our validation split (boxes and
+classes, the library's defaults, 1024 px); each box above confidence 0.25 becomes SAM ViT-H's
+mask; same-class mask NMS at IoU 0.5. It predicts the validation boards, sharp and lowres, and
+a run's kept predictions are scored against its instances exactly as Sec. 6 scores a student.
+It is not the instructor's teacher: his training recipe, confidence threshold and image size
+are unknown.
+
+How it is read, fixed before it had produced a score:
+- It chooses nothing. Runs are chosen on the annotations; agreement with the copy is reported.
+- It predicts with its last weights (the library's "best" ones are picked on tiles of the very
+  boards it is then scored on), and a finding counts only if it holds both at confidence 0.25
+  and at 0.5.
+- A run aimed at the rare classes is trained only if the copy, on boards it has not seen,
+  emits those classes and names them right where our model does not. If it makes the same
+  swaps (IC for U, RA for RN), there is nothing to gain: the answer key makes them too.
+- Nothing is trained on the copy's outputs before a second copy (another seed) has been scored
+  against the first: if our model agrees with a copy about as well as two copies agree with
+  each other, there is no headroom to train for.
+- On DSLR photos it is run only after the last freeze, on the fixed sample, for the report
+  (Q1(e) asks for a teacher-reference diagnostic); it never touches a choice.
+
 ## The resolution gap, and what we do about it
 
 The DSLR dataset documents its resolution: about 220 ppi, 8.7 px/mm. The source photos are much
