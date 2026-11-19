@@ -5,21 +5,13 @@ the map by a threshold chosen on source validation: a pixel keeps its class wher
 passes it and is background (0) elsewhere. Background also stands for "unknown": the model never
 names a 26th class, and a region it is unsure of is left unlabeled.
 
-painted_map is the other way to build the map, from the instances; it is what the Assignment I
-Mask R-CNN baseline, which has no semantic output, is scored with.
+(The Assignment I Mask R-CNN baseline has no semantic output; its map is painted from its
+instances, src/common/scoring.py.)
 """
 
 import numpy as np
-
-from src.common.scoring import paint
 
 
 def semantic_map(classes, scores, threshold):
     """H x W uint8: 0 background, 1-25 the class. scores are in [0, 1] x 255."""
     return np.where(scores >= threshold * 255, classes, 0).astype(np.uint8)
-
-
-def painted_map(pieces, threshold, height, width):
-    """The map painted from instances scoring at least threshold: where two overlap, the
-    higher-scored one wins."""
-    return paint([p for p in pieces if p.score >= threshold], height, width)[0]

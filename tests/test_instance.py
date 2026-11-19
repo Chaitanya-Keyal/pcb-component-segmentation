@@ -22,7 +22,7 @@ from src.instance.loss import Criterion
 from src.instance.model import batchnorms, build, count_params
 from src.instance.train import lowres, shrink_piece
 from src.segmentation.stitch import Piece
-from src.semantic.infer import painted_map, semantic_map
+from src.semantic.infer import semantic_map
 
 WEIGHTS = {"loss_cross_entropy": 2.0, "loss_mask": 5.0, "loss_dice": 5.0}
 
@@ -165,12 +165,7 @@ def test_scores_known_cases():
     assert by_size == {"small": 1 / 3, "medium": 1.0, "large": 0.0}  # no large reference
 
 
-def test_semantic_maps():
-    pieces = [blob(0, 0, 10, 10, 1, 0.9), blob(5, 0, 10, 10, 2, 0.6), blob(30, 30, 5, 5, 3, 0.2)]
-    sem = painted_map(pieces, 0.5, 40, 40)
-    assert (sem[:10, :10] == 1).all() and (sem[:10, 10:15] == 2).all()
-    assert sem[30:35, 30:35].sum() == 0  # below the threshold: background
-    assert set(np.unique(sem)) == {0, 1, 2}
+def test_semantic_map_keeps_a_class_where_its_score_passes():
     classes = np.array([[3, 3], [7, 7]], np.uint8)
     scores = np.array([[255, 89], [90, 0]], np.uint8)  # 0.35 x 255 = 89.25
     assert semantic_map(classes, scores, 0.35).tolist() == [[3, 0], [7, 0]]
