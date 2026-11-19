@@ -1,0 +1,79 @@
+# Assignment II: zero-shot PCB segmentation
+
+## In short
+
+1. **Same data, new photos.** We train only on Assignment I's source data (Graph-W and Graph-F,
+   the same 25 classes and mapping), freeze the model, and run it unchanged on the PCB DSLR
+   photos (748 photos of 165 boards, 4928 x 3280). No DSLR label, box, board mask or teacher
+   output may feed training, thresholds or the choice of checkpoint: "zero-shot".
+2. **Two questions, one model.** Q1 (24 marks) is semantic segmentation (one class per pixel);
+   Q2 (30 marks) is instance segmentation (each component its own mask, class and score). A
+   Mask2Former does both, so one trained model serves both questions.
+3. **Mandated design.** A Mask2Former-style network (backbone, multi-scale pixel decoder,
+   masked-attention transformer decoder), with at least one internal mechanism re-engineered by
+   us, an ablation that removes it, and Grad-CAM on the DSLR photos.
+4. **A size cap.** Every weight used at inference counts: at most about 23.6M parameters (the
+   YOLO26m-seg count). Up to about 19.5M earns the full 10% efficiency factor. Our Assignment I
+   Mask R-CNN (46M) is only the comparison baseline.
+5. **Graded against a teacher, not humans.** The instructor trained a YOLO26-L on the same
+   source data, ran it on the DSLR photos and turned each box into a mask with SAM. His audited
+   output is the answer key, mistakes included.
+
+## How the marks work
+
+- Q1: C1 = 0.75 x semantic macro F1 + 0.25 x mIoU (pixels, classes the teacher supports).
+- Q2: C2 = 0.75 x instance F1 + 0.25 x AP50. Instance F1 matches predictions to teacher
+  instances one-to-one within a class (highest mask IoU, a hit needs IoU >= 0.5), pooled over
+  all classes, at the threshold we chose on source validation.
+- Benchmark marks per question: B x C x A x (0.70 + 0.30 x U / U_best), B = 12 for Q1 and 16
+  for Q2, U = C x E x A. A (external data factor) is 1 for us; E is the size factor, at most
+  1.1. So 28 of the 60 marks are benchmark marks, and they are mostly absolute: a group with
+  C = 0.3 gets about 30% of them whatever its rank. The other 32 (rubrics 12 + 14, submission 6)
+  are for method, ablations, Grad-CAM, outputs and the reproducible package.
+- In Assignment I we lost marks only on relative performance (26.8/30, second); the rubric
+  parts were essentially full.
+
+## What changes from Assignment I
+
+| | Assignment I | Assignment II |
+|---|---|---|
+| Scored on | the held-out part of the same sources | new photos from another camera, unlabeled |
+| Answer key | human labels | the instructor's YOLO26-L + SAM teacher |
+| Tasks | crop classification; instance segmentation | semantic; instance segmentation |
+| Model | free choice | Mask2Former-style, at most about 23.6M parameters |
+| Extras | plots, overlays | Grad-CAM, four images per board, parameter audit, ablations |
+
+## What the rules allow that helps us
+
+- The teacher may be used on source-domain data. Its SAM step turns each box into a mask, so
+  we give every source component's box to the same SAM (scripts/sam_masks.py) and train on
+  those masks: our model then learns the mask shapes the answer key has. SAM only supplies the
+  shape. Its mask is kept on Graph-W (boxes only) if it fits the box, and on Graph-F if it
+  overlaps the human mask with IoU >= 0.5 (the same object); otherwise the box or the human
+  mask stays.
+- Up to 1.5x the source training set of external labeled source-domain images, at no cost.
+- Inference-time resizing, so the photos can be run at the scale the model was trained for.
+
+## The resolution gap, and what we do about it
+
+The DSLR dataset documents its resolution: about 220 ppi, 8.7 px/mm. The source photos are much
+sharper: a median resistor in our training boards is 52 px long (57 on Graph-F, 45 on Graph-W),
+where an 0805 resistor (2.0 mm) is 17 px at 220 ppi; a pin header's 2.54 mm pitch measures 53 to
+96 px on two Graph-F boards (21 to 38 px/mm). So DSLR components look about 3x smaller than
+anything the model trains on. Three consequences, all decided on source data:
+
+1. **Inference at 3x.** The DSLR photos are enlarged 3x before tiling (inference-time resizing is
+   allowed), so components reach the sizes the model knows.
+2. **Training on coarse detail.** Enlarged photos are blurry. Half the training tiles are shrunk
+   by 1 to 4x and enlarged back, so the model also learns from tiles with that little detail.
+3. **Validating in that condition.** Every validation board is scored twice: as it is, and with
+   3x coarser detail at the same size (shrunk 3x, enlarged back), which is how a DSLR photo
+   reaches the model. The checkpoint is chosen by the mean; the thresholds on the coarse version.
+
+## Rules we hold to
+
+- Source data only for training, thresholds and checkpoint choice; the DSLR photos are touched
+  only after the model is frozen. Nothing is chosen on the source test boards either: they are
+  scored once per run, for reporting.
+- Nothing is called "accuracy" on DSLR: scores against the teacher are pseudo-reference
+  agreement, and we have none of those (no teacher masks were released).

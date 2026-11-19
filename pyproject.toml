@@ -27,8 +27,9 @@ cpu = ["torch>=2.7", "torchvision>=0.22", "timm>=1.0", "transformers>=5.0"]
 cu130 = ["torch>=2.7", "torchvision>=0.22", "timm>=1.0", "transformers>=5.0"]
 
 [dependency-groups]
-# Dataset fetch tooling; not needed to run or grade the submission.
-data = ["kaggle>=1.8.0"]
+# Dataset fetch tooling and SAM (source masks, scripts/sam_masks.py); not needed to run or
+# grade the submission.
+data = ["kaggle>=1.8.0", "segment-anything>=1.0"]
 # Tests (scikit-learn cross-checks the metrics), lint and formatting; not needed to run or
 # grade the submission.
 dev = ["pytest>=8", "ruff>=0.17", "scikit-learn>=1.4"]

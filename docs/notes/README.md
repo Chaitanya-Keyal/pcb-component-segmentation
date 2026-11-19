@@ -29,6 +29,13 @@ docs/experiments.md.
 - [segmentation_trials.md](segmentation_trials.md): everything tried to improve it, and how the
   final model is chosen
 
+## Assignment II: zero-shot segmentation
+
+- [assignment2.md](assignment2.md): the task, how it is graded against the teacher, what the
+  rules allow, and what changes from Assignment I
+- [mask2former.md](mask2former.md): the model, matching and loss, our dense-mask change, data,
+  training, and how the checkpoint and thresholds are chosen
+
 Both exercises' files follow the same order, and every file opens with an In short: the model
 in code, loss, optimizer, imbalance, augmentation, mixed precision, choosing the checkpoint and
 t*, running a trial, and the inference script; then, in the trials file, each idea in turn and

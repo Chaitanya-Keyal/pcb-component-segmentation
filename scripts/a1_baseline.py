@@ -1,0 +1,98 @@
+"""Assignment I's Mask R-CNN, scored the Assignment II way: the required baseline (Q1(c), Q2(a)).
+
+    python -m scripts.a1_baseline
+
+checkpoints/best_segment.ckpt was trained on all 152 official train boards, validation boards
+included, so it is scored on the official source test boards only, which neither it nor any
+Assignment II run trains on. Same tiling, stitching, reference and Sec. 6 scoring as the new
+model (src/instance/train.py), sharp and lowres (the boards with 3x coarser detail, as the DSLR
+photos reach the models), at Assignment I's own threshold t* = 0.69 for both questions (its
+semantic map is painted from its instances, as ours is). One row goes to each stats file.
+"""
+
+import pathlib
+import time
+
+import torch
+import yaml
+
+from src.common import stats
+from src.common.scoring import Scores
+from src.data.tiles import tile_grid
+from src.instance.data import coarsen
+from src.instance.train import INSTANCE_STATS, SEMANTIC_STATS, load_boards, report
+from src.segmentation.infer import predict_board
+from src.segmentation.model import load
+
+CHECKPOINT = "checkpoints/best_segment.ckpt"
+RUN = "a1_maskrcnn_baseline"
+
+
+def main():
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, saved = load(CHECKPOINT, device)
+    s = saved["settings"]
+    t_star = saved["threshold"]
+    boards = load_boards("test", lambda b: True)
+    k = yaml.safe_load(pathlib.Path("config.yml").read_text())["instance"]["train"]["lowres_factor"]
+    results, seconds, tiles, began = {}, 0.0, 0, time.time()
+    for name, coarse in (("source_test", 1.0), ("source_test_lowres", k)):
+        scores = Scores()
+        for _, image, refs in boards:
+            if coarse > 1:
+                image = coarsen(image, coarse)
+            started = time.time()
+            pieces = predict_board(model, image, s["tile"], s["overlap"], s["merge_iou"])
+            seconds += time.time() - started
+            scores.add_board(pieces, refs, *image.shape[:2])
+            tiles += len(tile_grid(image.shape[1], image.shape[0], s["tile"], s["overlap"]))
+        results[name] = report(scores, (t_star, t_star))
+    total = sum(p.numel() for p in model.parameters())
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    common = {
+        "run_id": RUN,
+        "seed": saved["settings"].get("seed", 1337),
+        "train_loss": [],
+        "val_loss": [],
+        "params_total": total,
+        "params_inference": total,
+        "params_trainable": trainable,
+        "runtime": {
+            "train_seconds": None,
+            "eval_seconds": round(time.time() - began, 1),
+            "ms_per_tile": round(1000 * seconds / tiles, 1),
+            "train_peak_gpu_gb": None,
+            "inference_peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2)
+            if device == "cuda"
+            else None,
+            "device": torch.cuda.get_device_name() if device == "cuda" else "cpu",
+        },
+        "data_source": {
+            "train": "Assignment I: all official train boards of Graph-W and Graph-F",
+            "masks": "Graph-F: its own masks; Graph-W: its boxes as masks",
+            "selection": "Assignment I's validation and cross-validation",
+            "external_data": "none",
+            "r_i": 1.0,
+        },
+        "checkpoint": CHECKPOINT,
+        "teacher_version": "none",
+        "pseudo_metrics": None,
+    }
+    note = "trained on every official train board, so scored on the held-out test boards only"
+    for path, task, part in ((INSTANCE_STATS, "instance", 1), (SEMANTIC_STATS, "semantic", 2)):
+        val_metrics = {"note": note, "lowres_factor": k}
+        for name, r in results.items():
+            val_metrics[name] = r[part] | {"summary": r[0]}
+        stats.append_trial(
+            path,
+            task,
+            {**common, "task": task, "val_metrics": val_metrics, "threshold": t_star},
+            stats.A2_SCHEMA_DOC,
+        )
+    print(f"{RUN}: {total:,} parameters, {seconds:.0f}s for {len(boards)} boards, twice")
+    for name, r in results.items():
+        print(f"{name:20s} {r[0]}")
+
+
+if __name__ == "__main__":
+    main()
