@@ -536,7 +536,7 @@ def main():
         ema.updates = saved["ema_updates"]
         optimizer.load_state_dict(saved["optimizer"])
         scheduler.load_state_dict(saved["scheduler"])
-        state = saved["state"]
+        state |= saved["state"]
         print(f"resuming after epoch {state['epoch']}", flush=True)
 
     end = s["stop_epoch"] or s["epochs"]
