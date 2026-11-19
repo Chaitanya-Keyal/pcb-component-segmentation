@@ -27,8 +27,11 @@ instances exactly as Sec. 6 scores a student, and the teacher itself against the
 per class. results/plots/teacher/<run>.json keeps both.
 
 Ultralytics is not a dependency of the project: its own would replace our OpenCV build. It is
-installed alone into .teacher/ (uv pip install --no-deps --target .teacher ultralytics
-ultralytics-thop psutil) and loaded from there only by this script.
+installed alone into .teacher/ and loaded from there only by this script:
+
+    uv pip install --no-deps --target .teacher --python .venv/bin/python <packages>
+
+with ultralytics, ultralytics-thop, psutil, polars and polars-runtime-32 as the packages.
 """
 
 import argparse
@@ -59,7 +62,7 @@ WEIGHTS = sam_masks.WEIGHTS / "hub" / "checkpoints" / "yolo26l.pt"
 TILES = pathlib.Path(os.environ.get("TILES", "data/interim/tiles/train"))
 RUN = pathlib.Path("checkpoints/teacher/yolo26l")
 NAME = "teacher_yolo26l"
-EPOCHS = 60
+EPOCHS = 50
 CONF = 0.25  # the library's default confidence for a detection
 TILE, OVERLAP = sam_masks.TILE, sam_masks.OVERLAP
 SAME_BOX = 0.6  # of the smaller box inside the other: two tiles' boxes of one component
@@ -104,25 +107,28 @@ def export(folder):
     return folder / "data.yaml"
 
 
-def train(epochs):
+def train(epochs, batch):
     data = export(TILES.parent / "yolo")
     last = RUN / "weights" / "last.pt"
+    small = pathlib.Path("yolo26n.pt")  # the library tests mixed precision with this model
+    if not small.exists() and WEIGHTS.with_name(small.name).exists():
+        small.symlink_to(WEIGHTS.with_name(small.name))  # here, so that it is not fetched
     model = yolo()(str(last if last.exists() else WEIGHTS))
     model.train(
         data=str(data),
         resume=last.exists(),
         epochs=epochs,
         imgsz=TILE,
-        batch=8,
+        batch=batch,
         workers=3,
         seed=SEED,
         project=str(RUN.parent.resolve()),
         name=RUN.name,
         exist_ok=True,
         plots=False,
-        amp=False,  # with it the library first fetches a small model to test mixed precision
         device=0 if torch.cuda.is_available() else "cpu",
     )
+    small.unlink(missing_ok=True)
     metrics = {k: round(float(v), 4) for k, v in model.metrics.results_dict.items()}
     (RUN / "done.json").write_text(json.dumps({"epochs": epochs, "val": metrics}, indent=2) + "\n")
     print(metrics)
@@ -281,9 +287,10 @@ if __name__ == "__main__":
     parser.add_argument("what", choices=("train", "predict", "score"))
     parser.add_argument("run", nargs="?")
     parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--batch", type=int, default=8)
     args = parser.parse_args()
     if args.what == "train":
-        train(args.epochs)
+        train(args.epochs, args.batch)
     elif args.what == "predict":
         predict(sam_predictor)
     else:

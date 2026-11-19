@@ -5,7 +5,8 @@
 #   COCO Mask R-CNN v2.
 # - Assignment II (about 2.9 GB): SAM ViT-H, the COCO Mask2Former (Swin-T) whose decoder seeds
 #   ours, two small ImageNet backbones from timm, and YOLO26-L (COCO) for our copy of the
-#   grading teacher (scripts/a2_teacher.py).
+#   grading teacher (scripts/a2_teacher.py; YOLO26-N is what its library tests mixed precision
+#   with).
 # On the HPC this runs inside scripts/slurm/fetch_data.sh, since the cluster does not allow large
 # downloads on the login node.
 set -euo pipefail
@@ -25,6 +26,7 @@ weights=(
   "efficientnet_b0.ra_in1k.safetensors $hf/timm/efficientnet_b0.ra_in1k/resolve/main/model.safetensors"
   "convnext_atto.d2_in1k.safetensors $hf/timm/convnext_atto.d2_in1k/resolve/main/model.safetensors"
   "yolo26l.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26l.pt"
+  "yolo26n.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n.pt"
 )
 for w in "${weights[@]}"; do
   read -r name url <<<"$w"
