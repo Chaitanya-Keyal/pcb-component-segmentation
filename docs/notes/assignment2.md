@@ -48,9 +48,12 @@
 - The teacher may be used on source-domain data. Its SAM step turns each box into a mask, so
   we give every source component's box to the same SAM (scripts/sam_masks.py) and train on
   those masks: our model then learns the mask shapes the answer key has. SAM only supplies the
-  shape. Its mask is kept on Graph-W (boxes only) if it fits the box, and on Graph-F if it
-  overlaps the human mask with IoU >= 0.5 (the same object); otherwise the box or the human
-  mask stays.
+  shape. Its mask is kept on Graph-W (boxes only) if it fits the box, and on Graph-F if it is
+  the same object as the human mask (IoU >= 0.5 with it and 80% of it covered); otherwise the
+  box or the human mask stays. On the training boards that keeps SAM's mask for 4,959 of
+  Graph-W's 4,974 components and for 18,569 of Graph-F's 22,647 (82%). SAM's masks and the
+  human ones overlap with a median IoU of 0.82 on Graph-F (0.62 at the 10th percentile), so
+  the two styles differ enough to matter for pixel scores (docs/evidence/sam_masks.json).
 - Up to 1.5x the source training set of external labeled source-domain images, at no cost.
 - Inference-time resizing, so the photos can be run at the scale the model was trained for.
 
