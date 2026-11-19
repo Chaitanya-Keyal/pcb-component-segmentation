@@ -1,8 +1,9 @@
 {
-  "schema_version": 1,
-  "assignment": "CS F425 Deep Learning, Project Assignment I",
+  "schema_version": 2,
+  "assignment": "CS F425 Deep Learning, Project Assignments I and II",
   "group_id": "04",
   "description": "Canonical 25-class PCB component taxonomy and the mapping from every raw source label onto it. Source labels with no canonical counterpart map to ignore/void and are excluded from training targets and from all metrics.",
+  "background_id": 0,
   "ignore_id": 255,
   "num_classes": 25,
   "classes": [
@@ -180,6 +181,15 @@
       "palette_source": "https://github.com/dataset-ninja/fpic-component, stats/classes_treemap.json",
       "annotation_format": "color-coded semantic mask PNG, 25 classes plus black background",
       "observed": "162 boards, 25 non-background colors, sizes 2266x3210 to 8291x4968"
+    },
+    "pcb_dslr": {
+      "name": "PCB DSLR dataset",
+      "role": "Assignment II's target domain: inference only. None of its labels (whole-board masks, IC boxes, IC text) and no teacher output is used for training, thresholds or the choice of checkpoint.",
+      "url": "https://zenodo.org/records/3886553",
+      "paper": "C. Pramerdorfer and M. Kampel, A Dataset for Computer-Vision-Based PCB Analysis, MVA 2015, doi:10.1109/MVA.2015.7153209",
+      "license": "CC BY 4.0, per the Zenodo record; non-commercial research use",
+      "observed": "748 photos of 165 boards, 4928x3280, about 220 ppi",
+      "classes": "predicted with the same 25 ids; no dataset-to-class mapping is needed"
     }
   },
   "label_maps": {
@@ -272,6 +282,26 @@
     "ignored_types": "text (9190), component text (995), pads (332), pins (317) and unknown (281) annotate silkscreen, bare footprints and unlabelled regions, so they are void. clock, emi filter, potentiometer, display, heatsink, battery and buzzer are components with no canonical class and are also void.",
     "coverage": "Reachable from Graph-W: R C U Q J L D RN TP IC P JP BTN FB SW T F LED S. Only from Graph-F: RA CR M CRA V QA."
   },
+  "legacy_class_pairs": {
+    "U_vs_IC": "U (3) and IC (11) are both 'Integrated Circuit' and stay separate ids. Graph-F colors them differently (#00EAFF and #B9D7ED), so its annotators decide. Graph-W's generic 'ic' is split by designator: U* and FPGA* to U, IC* to IC, unparseable to U.",
+    "SW_vs_S": "SW (18) and S (23) are both 'Switch' and stay separate ids. Graph-F colors them differently (#6B238F and #DCBEFF). Graph-W's 'switch' is split by designator: S* to S, anything else to SW.",
+    "at_prediction": "The models predict all 25 ids and never merge a pair. A component they cannot name with confidence is left as background (0) instead of being forced into a class."
+  },
+  "pseudo_reference_schema": {
+    "version": "1.0",
+    "instances_file": "<board_id>_instances.json, one per photo",
+    "instance_record": {
+      "instance_id": "unique within the photo, from 1",
+      "class_id": "1 to 25",
+      "score": "confidence in [0, 1]",
+      "bbox": "[x, y, width, height] in the photo's pixels",
+      "mask": "COCO RLE at the photo's size"
+    },
+    "semantic_file": "<board_id>_black_masks.png: at the photo's size, each pixel the color of its class on black",
+    "background_id": 0,
+    "ignore_id": 255,
+    "teacher_version": "none: no teacher masks were released, and none are used"
+  },
   "graph_f_background_color": "#000000",
   "unmapped_policy": {
     "behaviour": "raise",
@@ -280,7 +310,7 @@
   "external_data": {
     "used": false,
     "data_ratio_r": 1.0,
-    "note": "r_i = N_distinct_train_data_used / N_official_train. No external image-label pairs are used, so r_i = 1.0 and A_i = 1.0. On-the-fly augmentation does not increase r_i. Any external data added later must be logged here with source URL, license, original label, mapped class and train-only membership.",
+    "note": "r_i = N_distinct_train_data_used / N_official_train. No external image-label pairs are used, so r_i = 1.0 and A_i = 1.0. On-the-fly augmentation does not increase r_i, and neither do Assignment II's SAM masks, which redraw the masks of the same source images. Any external data added later must be logged here with source URL, license, original label, mapped class and train-only membership.",
     "items": []
   }
 }

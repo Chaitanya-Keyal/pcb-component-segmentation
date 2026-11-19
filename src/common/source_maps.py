@@ -49,6 +49,22 @@ SOURCES = {
         "annotation_format": "color-coded semantic mask PNG, 25 classes plus black background",
         "observed": "162 boards, 25 non-background colors, sizes 2266x3210 to 8291x4968",
     },
+    "pcb_dslr": {
+        "name": "PCB DSLR dataset",
+        "role": (
+            "Assignment II's target domain: inference only. None of its labels (whole-board "
+            "masks, IC boxes, IC text) and no teacher output is used for training, thresholds "
+            "or the choice of checkpoint."
+        ),
+        "url": "https://zenodo.org/records/3886553",
+        "paper": (
+            "C. Pramerdorfer and M. Kampel, A Dataset for Computer-Vision-Based PCB Analysis, "
+            "MVA 2015, doi:10.1109/MVA.2015.7153209"
+        ),
+        "license": "CC BY 4.0, per the Zenodo record; non-commercial research use",
+        "observed": "748 photos of 165 boards, 4928x3280, about 220 ppi",
+        "classes": "predicted with the same 25 ids; no dataset-to-class mapping is needed",
+    },
 }
 
 # Graph-F mask color to canonical class id.
@@ -174,6 +190,45 @@ LABEL_MAPS: dict[str, dict[str, int]] = {
     "wacv2019_pcb": GRAPH_W_TYPE_TO_ID,
 }
 
+# The two pairs of ids that share a name (Assignment II, Sec. 2).
+LEGACY_CLASS_PAIRS = {
+    "U_vs_IC": (
+        "U (3) and IC (11) are both 'Integrated Circuit' and stay separate ids. Graph-F "
+        "colors them differently (#00EAFF and #B9D7ED), so its annotators decide. Graph-W's "
+        "generic 'ic' is split by designator: U* and FPGA* to U, IC* to IC, unparseable to U."
+    ),
+    "SW_vs_S": (
+        "SW (18) and S (23) are both 'Switch' and stay separate ids. Graph-F colors them "
+        "differently (#6B238F and #DCBEFF). Graph-W's 'switch' is split by designator: S* to "
+        "S, anything else to SW."
+    ),
+    "at_prediction": (
+        "The models predict all 25 ids and never merge a pair. A component they cannot name "
+        "with confidence is left as background (0) instead of being forced into a class."
+    ),
+}
+
+# What a prediction file holds: the record of the teacher's scoring reference (Assignment II,
+# Sec. 3, T4), so the two compare field by field.
+PSEUDO_REFERENCE_SCHEMA = {
+    "version": "1.0",
+    "instances_file": "<board_id>_instances.json, one per photo",
+    "instance_record": {
+        "instance_id": "unique within the photo, from 1",
+        "class_id": "1 to 25",
+        "score": "confidence in [0, 1]",
+        "bbox": "[x, y, width, height] in the photo's pixels",
+        "mask": "COCO RLE at the photo's size",
+    },
+    "semantic_file": (
+        "<board_id>_black_masks.png: at the photo's size, each pixel the color of its class "
+        "on black"
+    ),
+    "background_id": 0,
+    "ignore_id": 255,
+    "teacher_version": "none: no teacher masks were released, and none are used",
+}
+
 UNMAPPED_POLICY = {
     "behaviour": "raise",
     "rationale": (
@@ -188,8 +243,9 @@ EXTERNAL_DATA = {
     "note": (
         "r_i = N_distinct_train_data_used / N_official_train. No external image-label "
         "pairs are used, so r_i = 1.0 and A_i = 1.0. On-the-fly augmentation does not "
-        "increase r_i. Any external data added later must be logged here with source "
-        "URL, license, original label, mapped class and train-only membership."
+        "increase r_i, and neither do Assignment II's SAM masks, which redraw the masks of "
+        "the same source images. Any external data added later must be logged here with "
+        "source URL, license, original label, mapped class and train-only membership."
     ),
     "items": [],
 }
