@@ -123,6 +123,22 @@ queue again. What we do about it:
    that names the course QOS without `--gres=mps:...` is rejected. Data preparation uses only
    CPUs, so it requests `--gres=mps:10` (a 10% slice), which can fit on a GPU with a little
    room left where a 50% share would not.
+7. **Check in an environment built like the job's.** The HPC environment is synced without the
+   development tools (`uv sync --extra cu130 --group data`). A package that only those tools
+   bring in is there on a laptop and missing in the job: Assignment II's first job stopped at
+   `import scipy` for that reason and lost its slot. So before submitting: sync a copy the same
+   way (`--extra cpu --group data`), import every script the job calls, and run the trainer's
+   `--probe` there.
+8. **The job asks Python for its steps, one at a time** (`scripts/slurm/a2_steps.sh`,
+   `scripts/a2_runs.py`). Bash reads a script while it runs it, so a job's shell script must
+   never change under it. A Python file is read when its step starts, so the list of steps,
+   their order and the later steps themselves can still be changed and pulled while an earlier
+   step trains, without queueing again.
+9. **A failed job keeps its slot for a while.** The first time the probe, a training run or
+   the step list fails, the job waits up to 30 minutes: fix the cause, pull, then
+   `touch logs/retry` and it starts its steps again (finished ones are skipped, a run cut short
+   resumes). Idle time costs priority like training does, hence the limit and only one wait per
+   start. It only helps while someone watches the log.
 
 Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6_csis_hyd` (the
 whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),

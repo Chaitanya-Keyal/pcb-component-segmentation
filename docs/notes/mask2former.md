@@ -97,15 +97,29 @@ thousand steps) is what gets validated and kept; it smooths out the noise of the
 
 Every 5 epochs from epoch 15 (so four times), the validation boards are predicted whole
 (tiled, predicted, stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres
-(turned, shrunk 3x and predicted enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
-12 x C1 + 16 x C2 over the two, the weights the benchmark marks give the two questions. The
-thresholds come from lowres: the instance one with the best instance F1 (searched in 0.10 to
-1.00, as Sec. 6 says), the semantic one with the best C1.
+(turned, shrunk 3x and predicted enlarged, the DSLR condition; assignment2.md). The checkpoint
+kept has the highest mean of 12 x C1 + 16 x C2 over the two, the weights the benchmark marks
+give the two questions. The thresholds come from lowres: the instance one with the best
+instance F1 (searched in 0.10 to 1.00, as Sec. 6 says), the semantic one with the best C1.
 
 The final model is chosen by a rule fixed beforehand (`scripts/a2_runs.py`): the planned model
 and one change at a time are each trained once; the highest validation score wins, but a change
-must beat the planned model by half a percent of the scale to replace it. The winner is trained
-again on every training board (validation boards included), stopped at its best epoch.
+must beat the planned model by half a percent of the scale (0.14 of 28) to replace it. The
+winner is trained again on every training board (validation boards included), stopped at its
+best epoch. This is done once the planned model and its stock-loss ablation are validated, so a
+frozen model exists early, and again after the last run.
+
+Freezing (`scripts/a2_freeze.py`) turns a final run into the two checkpoint files, with its
+inference settings chosen by the same kind of rule on the lowres validation boards of the run
+it repeats:
+- the enlargement of a photo stays at the planned 3x unless another factor (1.5, 2, 4) scores
+  better by the same margin;
+- same-class mask NMS (IoU 0.5) stays off unless it scores better by that margin;
+- the two thresholds are the best ones under those settings.
+
+`best_instance.ckpt` and `best_semantic.ckpt` are one file written twice (one model answers
+both questions): the weights, the model's settings, the inference settings, the thresholds and
+the class names, so inference reads everything from the checkpoint.
 
 ## Inference
 

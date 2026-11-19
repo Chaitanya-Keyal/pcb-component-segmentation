@@ -123,10 +123,10 @@ def load_pretrained(model, stride2):
 
 
 def load(path, device="cuda"):
-    """A trained model from its best.pt, on device and in eval mode, with what was saved beside
-    the weights (settings, epoch, thresholds)."""
+    """A trained model on device and in eval mode, from a run's best.pt or a frozen checkpoint
+    (scripts/a2_freeze.py), with what was saved beside the weights."""
     saved = torch.load(path, map_location=device, weights_only=True)
-    model = build(saved["settings"], pretrained=False)
+    model = build(saved["model"] if "model" in saved else saved["settings"], pretrained=False)
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval(), saved
 

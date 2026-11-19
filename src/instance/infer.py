@@ -28,6 +28,9 @@ from src.data.tiles import cut_tile, tile_grid
 from src.instance.model import MEAN, STD
 from src.segmentation.stitch import Piece, piece, stitch
 
+MIN_SCORE = 0.05  # a query scoring less is not a candidate
+MERGE_IOU = 0.5  # pieces of two tiles are one component from this IoU in the area they share
+
 
 def normalize(images):
     """uint8 or [0, 1] float RGB batch to the network's input."""
@@ -38,7 +41,7 @@ def normalize(images):
 
 
 @torch.no_grad()
-def predict_tiles(model, tiles, min_score=0.05, amp=True):
+def predict_tiles(model, tiles, min_score=MIN_SCORE, amp=True):
     """Per tile of a uint8 batch: its candidate instances as (label 1-25, score, bool mask at
     tile size, query), and its semantic pair (best class 1-25 per pixel, uint8; that class's
     score in [0, 1] times 255, uint8). amp: bfloat16 mixed precision, on a GPU."""
@@ -95,11 +98,12 @@ def predict_board(
     image,
     tile=1024,
     overlap=256,
-    merge_iou=0.5,
+    merge_iou=MERGE_IOU,
     scale=1.0,
     batch_size=4,
     amp=True,
     nms=None,
+    min_score=MIN_SCORE,
 ):
     """For an H x W x 3 uint8 RGB board: its stitched instances (Pieces) and its semantic pair
     (class, score x 255; both H x W uint8), all in the board's own pixels. A piece's origin is
@@ -124,7 +128,9 @@ def predict_board(
                 for x0, y0 in batch
             ]
         ).to(device)
-        for (x0, y0), (found, sem) in zip(batch, predict_tiles(model, tiles, amp=amp), strict=True):
+        for (x0, y0), (found, sem) in zip(
+            batch, predict_tiles(model, tiles, min_score, amp), strict=True
+        ):
             for label, score, mask, query in found:
                 p = piece(mask, label, score, x0, y0, tile, w, h)
                 if p is not None:
