@@ -13,6 +13,7 @@ import yaml
 from transformers import Mask2FormerConfig
 from transformers.models.mask2former.modeling_mask2former import Mask2FormerLoss
 
+from scripts.a2_compare import compare, parts, score
 from scripts.sam_masks import same_object
 from src.common.scoring import SIZES, Scores
 from src.data.tiles import BoardMask
@@ -211,6 +212,30 @@ def test_mask_nms_drops_the_lower_scored_of_a_class():
     other_class, apart = blob(12, 10, 20, 20, 2, 0.5), blob(60, 60, 20, 20, 1, 0.4)
     kept = mask_nms([twin, apart, other_class, a], 0.5)
     assert kept == [a, other_class, apart]
+
+
+def test_board_by_board_scores_add_up_to_the_scores_of_all_boards():
+    rng = np.random.default_rng(3)
+    total, boards = Scores(), []
+    for _ in range(4):
+        refs = [
+            blob(*rng.integers(5, 150, 2), *rng.integers(8, 30, 2), int(c))
+            for c in rng.integers(1, 6, 25)
+        ]
+        preds = [
+            blob(r.x + int(rng.integers(-3, 4)), r.y, *r.mask.shape[::-1], r.label, float(s))
+            for r, s in zip(refs, rng.random(25), strict=True)
+        ]
+        preds += [blob(*rng.integers(5, 150, 2), 12, 12, 1, float(s)) for s in rng.random(6)]
+        total.add_board(preds, refs, 200, 200)
+        boards.append(parts(preds, refs, 200, 200))
+    summary = total.summary()
+    _, c1, c2 = score(boards)
+    assert c1 == pytest.approx(summary["c1"], abs=1e-4)
+    assert c2 == pytest.approx(summary["c2"], abs=1e-4)
+    same = compare({"sharp": boards}, {"sharp": boards}, resamples=20)
+    assert same["difference"] == 0 and same["interval_95"] == [0, 0]
+    assert same["first"] == pytest.approx(12 * summary["c1"] + 16 * summary["c2"], abs=2e-3)
 
 
 def test_sam_mask_must_be_the_same_object():
