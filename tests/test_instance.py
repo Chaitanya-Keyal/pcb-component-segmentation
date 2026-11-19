@@ -101,15 +101,16 @@ def test_masks_move_with_the_image():
         mask[y : y + h, x : x + w] = 1
         zoom = float(np.exp(rng.uniform(np.log(0.5), np.log(2))))
         angle = float(rng.uniform(0, 360)) if trial % 2 else 90.0 * (trial % 4)
-        shrink, warp, to_frame = placement(zoom, angle, mirror=trial % 3 == 0)
+        size = 768 if trial % 5 else 1024  # the training frame, or a whole tile
+        shrink, warp, to_frame = placement(zoom, angle, trial % 3 == 0, size)
         image = np.repeat((mask * 255)[..., None], 3, 2)
         if shrink < 1:
             side = round(1024 * shrink)
             image = cv2.resize(image, (side, side), interpolation=cv2.INTER_AREA)
-        frame = cv2.warpAffine(image, warp, (1024, 1024), flags=cv2.INTER_LINEAR)[..., 0] / 255
-        want = frame.reshape(512, 2, 512, 2).mean(axis=(1, 3))
-        got = np.zeros((512, 512))
-        placed = place_mask(mask, [x, y, w, h], to_frame)
+        frame = cv2.warpAffine(image, warp, (size, size), flags=cv2.INTER_LINEAR)[..., 0] / 255
+        want = frame.reshape(size // 2, 2, size // 2, 2).mean(axis=(1, 3))
+        got = np.zeros((size // 2, size // 2))
+        placed = place_mask(mask, [x, y, w, h], to_frame, size)
         if placed is not None:
             px, py, patch = placed
             got[py : py + patch.shape[0], px : px + patch.shape[1]] = patch

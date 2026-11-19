@@ -320,6 +320,7 @@ def make_loaders(s, held_out, device, workers):
         masks.name,
         lambda b: b not in held_out,
         True,
+        s["crop"],
         s["scale_range"],
         s["rotate"],
         s["degrade"],

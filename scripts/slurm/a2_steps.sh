@@ -49,13 +49,13 @@ fallback=$(cat $kept)
 echo "== settings for every run: masks=$masks $fallback"
 
 # The runs, in the order that matters if time runs out (scripts/a2_runs.py): the planned
-# model, its ablation with the stock loss, the Assignment I baseline, the masks as annotated,
-# the final model (the best so far, on every train board), the planned model scored again on
-# validation (scripts/a2_eval.py: the enlargement for the DSLR photos, the semantic map painted
-# from instances, same-class mask NMS, and both mask runs against the masks as annotated),
-# stride-2 masks, and a final for those if they win.
+# model, its ablation with the stock loss, the Assignment I baseline, the final model (the
+# better of the two so far, on every train board), the planned model scored again on validation
+# (scripts/a2_eval.py: the enlargement for the DSLR photos, the semantic map painted from
+# instances, same-class mask NMS, and both mask runs against the masks as annotated), the masks
+# as annotated, stride-2 masks, and a final for whichever of those wins.
 planned=m2f_${masks}_s1337
-for run in planned points baseline source final evals stride2 final; do
+for run in planned points baseline final evals source stride2 final; do
     case $run in
     baseline)
         grep -q '"a1_maskrcnn_baseline"' instance_stats.json 2>/dev/null ||
@@ -66,9 +66,7 @@ for run in planned points baseline source final evals stride2 final; do
         step "$py" -u -m scripts.a2_eval $planned --enlarge 1.5 2 3 4
         step "$py" -u -m scripts.a2_eval $planned --painted
         step "$py" -u -m scripts.a2_eval $planned --nms 0.5
-        [ $masks = sam ] && for r in $planned m2f_source_s1337; do
-            step "$py" -u -m scripts.a2_eval $r --annotated
-        done
+        [ $masks = sam ] && step "$py" -u -m scripts.a2_eval $planned --annotated
         ;;
     *)
         args=$("$py" -m scripts.a2_runs $run $masks) || continue

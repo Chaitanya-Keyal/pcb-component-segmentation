@@ -482,6 +482,8 @@ dependencies = [
     { name = "pillow" },
     { name = "pycocotools" },
     { name = "pyyaml" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [package.optional-dependencies]
@@ -519,6 +521,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=10.2" },
     { name = "pycocotools", specifier = ">=2.0.7" },
     { name = "pyyaml", specifier = ">=6.0" },
+    { name = "scipy", specifier = ">=1.11" },
     { name = "timm", marker = "extra == 'cpu'", specifier = ">=1.0" },
     { name = "timm", marker = "extra == 'cu130'", specifier = ">=1.0" },
     { name = "torch", marker = "extra == 'cpu'", specifier = ">=2.7", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "csf425-2026-04", extra = "cpu" } },
