@@ -36,6 +36,7 @@ TAXONOMY = [
 # fmt: on
 
 NUM_CLASSES = len(TAXONOMY)
+BACKGROUND_ID = 0  # not a class: no component, or one the model will not name
 IGNORE_ID = 255
 
 ABBREVS = [row[1] for row in TAXONOMY]

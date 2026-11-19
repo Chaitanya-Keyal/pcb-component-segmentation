@@ -1,0 +1,225 @@
+"""Assignment II's model, loss, data and scoring.
+
+python -m pytest tests
+"""
+
+import pathlib
+
+import cv2
+import numpy as np
+import pytest
+import torch
+import yaml
+from transformers import Mask2FormerConfig
+from transformers.models.mask2former.modeling_mask2former import Mask2FormerLoss
+
+from scripts.sam_masks import same_object
+from src.common.scoring import SIZES, Scores
+from src.data.tiles import BoardMask
+from src.instance.data import IDENTITY, place_mask, placement
+from src.instance.infer import mask_nms, rescale
+from src.instance.loss import Criterion
+from src.instance.model import batchnorms, build, count_params
+from src.instance.train import lowres, shrink_piece
+from src.segmentation.stitch import Piece
+from src.semantic.infer import semantic_map
+
+WEIGHTS = {"loss_cross_entropy": 2.0, "loss_mask": 5.0, "loss_dice": 5.0}
+
+
+def batch(seed=0, classes=25, queries=20, size=32):
+    """Four decoder layers' outputs and targets for three tiles, one of them empty."""
+    g = torch.Generator().manual_seed(seed)
+    layers = [
+        (
+            torch.randn(3, queries, classes + 1, generator=g),
+            torch.randn(3, queries, size, size, generator=g),
+        )
+        for _ in range(4)
+    ]
+    targets = []
+    for n in (5, 0, 3):
+        masks = torch.zeros(n, 128, 128)
+        for i in range(n):
+            x, y = torch.randint(0, 100, (2,), generator=g)
+            masks[i, y : y + 4 + 3 * i, x : x + 6 + 2 * i] = 1
+        targets.append({"labels": torch.randint(0, classes, (n,), generator=g), "masks": masks})
+    return layers, targets
+
+
+def test_points_mode_is_huggingface_loss():
+    layers, targets = batch()
+    hf = Mask2FormerLoss(Mask2FormerConfig(num_labels=25, train_num_points=500), WEIGHTS)
+    aux = [{"class_queries_logits": c, "masks_queries_logits": m} for c, m in layers[1:]]
+    torch.manual_seed(1)
+    terms = hf(
+        layers[0][1],
+        layers[0][0],
+        [t["masks"] for t in targets],
+        [t["labels"] for t in targets],
+        aux,
+    )
+    torch.manual_seed(1)
+    total, ours = Criterion(25, "points", "points", points=500)(layers, targets)
+    assert set(terms) == set(ours)
+    for k, v in terms.items():
+        assert torch.allclose(v, ours[k], atol=1e-6), k
+    expected = sum(WEIGHTS[k.rstrip("_0123456789")] * v for k, v in terms.items())
+    assert torch.allclose(total, expected, atol=1e-5)
+
+
+def test_dense_mode_handles_empty_tiles():
+    layers, targets = batch()
+    logits = layers[0][1].clone().requires_grad_()
+    total, _ = Criterion(25)([(layers[0][0], logits)], targets)
+    total.backward()
+    assert torch.isfinite(total) and torch.isfinite(logits.grad).all()
+    empty = [{"labels": torch.zeros(0, dtype=torch.int64), "masks": torch.zeros(0, 128, 128)}] * 3
+    total, _ = Criterion(25)([(layers[0][0], logits)], empty)
+    total.backward()
+    assert torch.isfinite(total)
+
+
+def test_masks_keep_their_area():
+    mask = np.zeros((1024, 1024), np.uint8)
+    mask[401:411, 301:309] = 1  # a 10 x 8 px part at odd offsets
+    x, y, patch = place_mask(mask, [301, 401, 8, 10], IDENTITY)
+    full = np.zeros((512, 512), np.float32)
+    full[y : y + patch.shape[0], x : x + patch.shape[1]] = patch
+    assert np.allclose(full, mask.reshape(512, 2, 512, 2).mean(axis=(1, 3)))
+
+
+def test_masks_move_with_the_image():
+    """Zoomed, turned and mirrored at random, a mask lands where the same pixels of the image
+    do."""
+    rng = np.random.default_rng(0)
+    np.random.seed(0)
+    for trial in range(40):
+        mask = np.zeros((1024, 1024), np.uint8)
+        w, h = (int(v) for v in rng.integers(20, 200, 2))
+        x, y = int(rng.integers(0, 1024 - w)), int(rng.integers(0, 1024 - h))
+        mask[y : y + h, x : x + w] = 1
+        zoom = float(np.exp(rng.uniform(np.log(0.5), np.log(2))))
+        angle = float(rng.uniform(0, 360)) if trial % 2 else 90.0 * (trial % 4)
+        shrink, warp, to_frame = placement(zoom, angle, mirror=trial % 3 == 0)
+        image = np.repeat((mask * 255)[..., None], 3, 2)
+        if shrink < 1:
+            side = round(1024 * shrink)
+            image = cv2.resize(image, (side, side), interpolation=cv2.INTER_AREA)
+        frame = cv2.warpAffine(image, warp, (1024, 1024), flags=cv2.INTER_LINEAR)[..., 0] / 255
+        want = frame.reshape(512, 2, 512, 2).mean(axis=(1, 3))
+        got = np.zeros((512, 512))
+        placed = place_mask(mask, [x, y, w, h], to_frame)
+        if placed is not None:
+            px, py, patch = placed
+            got[py : py + patch.shape[0], px : px + patch.shape[1]] = patch
+        if want.sum() > 50:
+            assert np.minimum(want, got).sum() / np.maximum(want, got).sum() > 0.9
+
+
+def test_lowres_boards_are_turned_with_their_references():
+    image = np.zeros((90, 150, 3), np.uint8)
+    image[30:60, 60:120] = 255  # one bright part: the image and its reference must stay together
+    part = blob(60, 30, 60, 30, 4)
+    for name in ("a", "board", "pcb_7"):  # three angles
+        ((_, small, refs, unit),) = lowres([(name, image, [part], 1)], 3)
+        assert unit == 9
+        assert len(refs) == 1 and refs[0].label == 4
+        r = refs[0]
+        placed = np.zeros(small.shape[:2], bool)
+        placed[r.y : r.y + r.mask.shape[0], r.x : r.x + r.mask.shape[1]] = r.mask
+        bright = small[..., 0] >= 128
+        assert (placed & bright).sum() / (placed | bright).sum() > 0.85
+        assert abs(int(placed.sum()) - 200) <= 30  # 60 x 30 px, 9 times fewer
+
+
+def blob(x, y, w, h, label, score=1.0):
+    return Piece(x, y, np.ones((h, w), bool), label, score, None)
+
+
+def test_scores_known_cases():
+    refs = [
+        blob(10, 10, 20, 10, 1),
+        blob(50, 50, 30, 30, 2),
+        blob(200, 100, 8, 6, 1),
+        blob(300, 200, 60, 40, 5),
+    ]
+    s = Scores()
+    s.add_board([Piece(r.x, r.y, r.mask, r.label, 0.9, None) for r in refs], refs, 300, 400)
+    summary = s.summary()
+    assert summary["c1"] == pytest.approx(1) and summary["c2"] == pytest.approx(1)
+    preds = [
+        blob(10, 10, 20, 10, 2, 0.8),  # wrong class
+        blob(50, 56, 30, 30, 2, 0.7),  # shifted: IoU 720 / 1080
+        blob(300, 200, 60, 40, 5, 0.95),  # exact
+        blob(100, 250, 10, 10, 3, 0.3),  # nothing there
+    ]
+    s = Scores()
+    s.add_board(preds, refs, 300, 400)
+    f1 = dict(zip(np.round(s.instance()["thresholds"], 2), s.instance()["f1"], strict=True))
+    assert f1[0.1] == pytest.approx(0.5)  # 2 hits, 4 predictions, 4 references
+    assert f1[0.5] == pytest.approx(4 / 7)  # the 0.3 one dropped
+    assert f1[0.75] == pytest.approx(2 / 6)  # only the 0.8 (wrong) and 0.95 (hit) left
+    assert s.summary()["mean_iou_matched"] == pytest.approx((1 + 720 / 1080) / 2)
+    by_size = dict(zip(SIZES, s.instance()["recall_by_size"][0], strict=True))  # at 0.10
+    assert by_size == {"small": 1 / 3, "medium": 1.0, "large": 0.0}  # no large reference
+
+
+def test_semantic_map_keeps_a_class_where_its_score_passes():
+    classes = np.array([[3, 3], [7, 7]], np.uint8)
+    scores = np.array([[255, 89], [90, 0]], np.uint8)  # 0.35 x 255 = 89.25
+    assert semantic_map(classes, scores, 0.35).tolist() == [[3, 0], [7, 0]]
+
+
+def test_scores_use_the_semantic_pair_as_the_map_does():
+    refs = [blob(0, 0, 20, 20, 3)]
+    classes = np.full((40, 40), 3, np.uint8)
+    scores = np.zeros((40, 40), np.uint8)
+    scores[:20, :10] = 200  # half the part, confidently
+    scores[20:, :] = 60  # the wrong place, weakly
+    s = Scores()
+    s.add_board([], refs, 40, 40, semantic=(classes, scores))
+    sem = s.semantic()
+    low, high = list(sem["thresholds"]).index(0.2), list(sem["thresholds"]).index(0.5)
+    assert sem["iou"][high][2] == pytest.approx(200 / 400)  # class 3: half of it found
+    assert sem["iou"][low][2] == pytest.approx(200 / (400 + 800))  # plus 800 false pixels
+
+
+def test_lowres_references_and_predictions():
+    part = blob(31, 61, 12, 6, 1)  # at odd offsets
+    small = shrink_piece(part, 3, 100, 100)
+    canvas = np.zeros((300, 300), np.float32)
+    canvas[61:67, 31:43] = 1
+    expected = canvas.reshape(100, 3, 100, 3).mean((1, 3)) >= 0.5
+    got = np.zeros((100, 100), bool)
+    got[small.y : small.y + small.mask.shape[0], small.x : small.x + small.mask.shape[1]] = (
+        small.mask
+    )
+    assert np.array_equal(got, expected)
+    assert shrink_piece(blob(0, 0, 1, 1, 1), 3, 100, 100) is None  # too small to keep a pixel
+    back = rescale(blob(90, 180, 36, 18, 1, 0.5), 1 / 3, 100, 100)  # predicted at 3x
+    assert (back.x, back.y, back.mask.shape) == (30, 60, (6, 12)) and back.mask.all()
+
+
+def test_mask_nms_drops_the_lower_scored_of_a_class():
+    a, twin = blob(10, 10, 20, 20, 1, 0.9), blob(12, 10, 20, 20, 1, 0.6)  # IoU 0.82
+    other_class, apart = blob(12, 10, 20, 20, 2, 0.5), blob(60, 60, 20, 20, 1, 0.4)
+    kept = mask_nms([twin, apart, other_class, a], 0.5)
+    assert kept == [a, other_class, apart]
+
+
+def test_sam_mask_must_be_the_same_object():
+    human = BoardMask({}, 0, 0, np.ones((10, 20), bool), 200)  # two touching parts as one
+    larger = BoardMask({}, 0, 0, np.ones((10, 12), bool), 0)  # SAM outlines the larger part
+    whole = BoardMask({}, 0, 1, np.ones((9, 20), bool), 0)  # SAM outlines both, a little tighter
+    assert same_object(larger, human) == (False, pytest.approx(0.6))
+    assert same_object(whole, human) == (True, pytest.approx(0.9))
+
+
+def test_model_size_is_under_the_full_efficiency_line():
+    m = yaml.safe_load(pathlib.Path("config.yml").read_text())["instance"]["model"]
+    model = build(m, pretrained=False)
+    total, trainable = count_params(model)
+    assert total == 18_504_278  # every weight runs at inference: P_i
+    assert total < 19.5e6
+    assert total - trainable == 2 * sum(b.num_features for b in batchnorms(model))

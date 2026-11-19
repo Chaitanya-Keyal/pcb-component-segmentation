@@ -1,0 +1,17 @@
+"""The semantic map (Question 1) from the shared model.
+
+The model's semantic pair (src/instance/infer.py: per pixel, the best class and its score) becomes
+the map by a threshold chosen on source validation: a pixel keeps its class where the score
+passes it and is background (0) elsewhere. Background also stands for "unknown": the model never
+names a 26th class, and a region it is unsure of is left unlabeled.
+
+(The Assignment I Mask R-CNN baseline has no semantic output; its map is painted from its
+instances, src/common/scoring.py.)
+"""
+
+import numpy as np
+
+
+def semantic_map(classes, scores, threshold):
+    """H x W uint8: 0 background, 1-25 the class. scores are in [0, 1] x 255."""
+    return np.where(scores >= threshold * 255, classes, 0).astype(np.uint8)

@@ -1,0 +1,144 @@
+"""Assignment II's comparison plots, from the stats files, into results/plots/.
+
+    python -m scripts.a2_plots
+
+Every run also has its own loss and threshold plots in results/plots/<run>/, written when it
+finished training (src/instance/train.py). All numbers here are source-domain: validation
+boards for the runs that hold them out, the official source test boards for the final model
+and the Assignment I baseline, each sharp and lowres (src/instance/train.py).
+
+    ablation_<lowres|sharp>.png           C1, C2 and their parts on source validation, one group
+                                          of bars per run
+    final_vs_baseline_<lowres|sharp>.png  the final model against Assignment I's Mask R-CNN on
+                                          source test
+    by_size.png                           instance recall by component size, for those two
+    per_class.png                         the final model's per-class instance F1 and semantic
+                                          IoU on source test
+    enlarge.png                           lowres validation score against the enlargement at
+                                          inference
+"""
+
+import json
+import pathlib
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+from src.common import plots
+from src.common.taxonomy import ABBREVS
+
+OUT = pathlib.Path("results/plots")
+BASELINE = "a1_maskrcnn_baseline"
+PARTS = {  # label: (stats file, key)
+    "C1": ("semantic", "c1"),
+    "semantic F1": ("semantic", "f1_macro"),
+    "mIoU": ("semantic", "miou"),
+    "C2": ("instance", "c2"),
+    "instance F1": ("instance", "f1"),
+    "AP50": ("instance", "ap50"),
+    "mAP": ("instance", "map"),
+    "matched Dice": ("instance", "mean_dice_matched"),
+}
+
+
+def rows():
+    """{run: {"instance": its val_metrics, "semantic": its val_metrics}}."""
+    out = {}
+    for task in ("instance", "semantic"):
+        for r in json.loads(pathlib.Path(f"{task}_stats.json").read_text())["trials"]:
+            out.setdefault(r["run_id"], {})[task] = r["val_metrics"]
+    return out
+
+
+def bars(groups, path, title):
+    """groups: {group label: {series label: value}}; one cluster of bars per group."""
+    series = list(next(iter(groups.values())))
+    fig, ax = plt.subplots(figsize=(max(7, 1.5 * len(groups) + 3), 4))
+    width = 0.8 / len(series)
+    for k, name in enumerate(series):
+        x = np.arange(len(groups)) + (k - (len(series) - 1) / 2) * width
+        values = [g[name] for g in groups.values()]
+        ax.bar(x, values, width, label=name)
+        for xi, v in zip(x, values, strict=True):
+            ax.text(xi, v + 0.01, f"{v:.2f}", ha="center", va="bottom", fontsize=6)
+    ax.set_xticks(np.arange(len(groups)), list(groups), fontsize=8)
+    ax.set(ylim=(0, 1.08), title=title)
+    ax.legend(fontsize=7, ncols=len(series), loc="upper center", bbox_to_anchor=(0.5, -0.1))
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def parts(run, split):
+    return {label: run[task][split][key] for label, (task, key) in PARTS.items()}
+
+
+def main():
+    runs = rows()
+    choice = json.loads((OUT / "final_choice.json").read_text())
+    validated = {k: v for k, v in runs.items() if "source_val" in v["instance"]}
+    for split, name in (("source_val_lowres", "lowres"), ("source_val", "sharp")):
+        bars(
+            {k.removesuffix("_s1337"): parts(v, split) for k, v in validated.items()},
+            OUT / f"ablation_{name}.png",
+            f"Source validation, {name}: one run per group",
+        )
+    final = f"{choice['chosen'].removesuffix('_s1337')}_final_s1337"
+    pair = {"Assignment I Mask R-CNN": runs[BASELINE], "final model": runs[final]}
+    for split, name in (("source_test_lowres", "lowres"), ("source_test", "sharp")):
+        bars(
+            {k: parts(v, split) for k, v in pair.items()},
+            OUT / f"final_vs_baseline_{name}.png",
+            f"Source test, {name}",
+        )
+    bars(
+        {
+            f"{size}, {name}": {
+                k: v["instance"][split]["recall_by_size"][size]["recall"] for k, v in pair.items()
+            }
+            for split, name in (("source_test", "sharp"), ("source_test_lowres", "lowres"))
+            for size in ("small", "medium", "large")
+        },
+        OUT / "by_size.png",
+        "Source test: instance recall by component size",
+    )
+    test = runs[final]
+    plots.per_class(
+        {
+            "instance F1": [
+                test["instance"]["source_test_lowres"]["per_class"].get(ab, {}).get("f1", 0)
+                for ab in ABBREVS
+            ],
+            "semantic IoU": [
+                test["semantic"]["source_test_lowres"]["per_class"].get(ab, {}).get("iou", 0)
+                for ab in ABBREVS
+            ],
+        },
+        OUT / "per_class.png",
+        "Final model, source test (lowres), per class",
+    )
+    evals = OUT / choice["chosen"] / "eval.json"
+    if evals.exists():
+        sweep = {
+            float(k.split()[-1].rstrip("x")): v["proxy"]
+            for k, v in json.loads(evals.read_text()).items()
+            if k.startswith("lowres enlarged")
+        }
+        fig, ax = plt.subplots(figsize=(5, 3.5))
+        ax.plot(list(sweep), list(sweep.values()), marker="o")
+        ax.set(
+            xlabel="enlargement at inference",
+            ylabel="12 C1 + 16 C2",
+            title="Lowres source validation against the enlargement",
+        )
+        fig.tight_layout()
+        fig.savefig(OUT / "enlarge.png", dpi=150)
+        plt.close(fig)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,8 +1,9 @@
-"""Writer for classification_stats.json and segmentation_stats.json.
+"""Writer for the stats files: classification_stats.json and segmentation_stats.json
+(Assignment I), semantic_stats.json and instance_stats.json (Assignment II).
 
-The assignment requires the same key schema across every trial, so rows go
-through append_trial() instead of being written by hand. A row that is missing
-a key, or carries one outside the schema, is rejected.
+Each assignment fixes the keys every trial row must have, so rows go through append_trial()
+instead of being written by hand. A row that is missing a key, or carries one outside its
+schema, is rejected.
 """
 
 import json
@@ -23,44 +24,66 @@ SCHEMA_DOC = {
     "runtime": "{train_seconds, eval_seconds, device, world_size}",
     "checkpoint_name": "filename of the checkpoint this row describes",
 }
-REQUIRED_KEYS = list(SCHEMA_DOC)
+# Assignment II, Sec. 7.
+A2_SCHEMA_DOC = {
+    "run_id": "run name: the setting it changes, then the seed",
+    "task": "semantic (Question 1) or instance (Question 2); one trained model serves both",
+    "seed": "random seed used for this run",
+    "train_loss": "per-epoch mean training loss (every decoder layer, weighted)",
+    "val_loss": "per-epoch mean loss on the source validation tiles",
+    "val_metrics": "Sec. 6 scores on whole source boards against their ground truth: "
+    "source_val chose the checkpoint and threshold; source_test is held out, report only",
+    "params_total": "all parameters in the model",
+    "params_inference": "parameters used at inference (all of them): P_i in the efficiency term",
+    "params_trainable": "parameters with requires_grad=True",
+    "runtime": "{train_seconds, eval_seconds, ms_per_tile (whole-board inference per 1024 px "
+    "tile, stitching included), train_peak_gpu_gb, inference_peak_gpu_gb, device}",
+    "data_source": "what the model was trained and selected on (source data only), and r_i",
+    "threshold": "confidence threshold, chosen on source validation",
+    "checkpoint": "filename of the checkpoint this row describes",
+    "teacher_version": "teacher outputs used: none, the zero-shot track uses no teacher outputs",
+    "pseudo_metrics": "scores against teacher pseudo-masks on public diagnostic data: none "
+    "were released, so null",
+}
 
 
-def _empty(task):
+def _empty(task, schema):
     return {
         "schema_version": 1,
         "task": task,
         "group_id": "04",
-        "key_schema": SCHEMA_DOC,
-        "required_keys": REQUIRED_KEYS,
+        "key_schema": schema,
+        "required_keys": list(schema),
         "trials": [],
     }
 
 
-def load(path, task):
+def load(path, task, schema=SCHEMA_DOC):
     p = pathlib.Path(path)
-    return json.loads(p.read_text()) if p.exists() else _empty(task)
+    return json.loads(p.read_text()) if p.exists() else _empty(task, schema)
 
 
-def validate_row(row):
-    missing = [k for k in REQUIRED_KEYS if k not in row]
+def validate_row(row, schema=SCHEMA_DOC):
+    missing = [k for k in schema if k not in row]
     if missing:
         raise ValueError(f"trial row is missing required keys: {missing}")
-    extra = [k for k in row if k not in REQUIRED_KEYS]
+    extra = [k for k in row if k not in schema]
     if extra:
         raise ValueError(
-            f"trial row has keys outside the schema: {extra}. Either add them to "
-            "REQUIRED_KEYS for every task, or nest them under val_metrics, "
-            "test_metrics or runtime."
+            f"trial row has keys outside the schema: {extra}. Either add them to the schema "
+            "for every task, or nest them under the metrics or runtime keys."
         )
 
 
-def append_trial(path, task, row):
-    """Add one trial row, replacing any existing row with the same name and seed."""
-    validate_row(row)
-    doc = load(path, task)
-    key = (row["config_name"], row["seed"])
-    doc["trials"] = [t for t in doc["trials"] if (t["config_name"], t["seed"]) != key]
+def _key(row):
+    return row["run_id"] if "run_id" in row else (row["config_name"], row["seed"])
+
+
+def append_trial(path, task, row, schema=SCHEMA_DOC):
+    """Add one trial row, replacing any existing row for the same run."""
+    validate_row(row, schema)
+    doc = load(path, task, schema)
+    doc["trials"] = [t for t in doc["trials"] if _key(t) != _key(row)]
     doc["trials"].append(row)
-    doc["trials"].sort(key=lambda t: (t["config_name"], t["seed"]))
+    doc["trials"].sort(key=lambda t: str(_key(t)))
     pathlib.Path(path).write_text(json.dumps(doc, indent=2) + "\n")
