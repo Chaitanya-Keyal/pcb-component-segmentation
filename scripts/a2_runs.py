@@ -28,7 +28,8 @@ numbers are read.
 After each final run its inference settings are frozen into the two checkpoint files
 (scripts/a2_freeze.py), and it predicts the fixed sample of DSLR photos (scripts/a2_dslr.py).
 Each validated run's predictions on the validation boards are kept (scripts/a2_valdump.py), so
-that runs can be compared board by board.
+that runs can be compared board by board, and scored against our own copy of the grading
+teacher (scripts/a2_teacher.py), a diagnostic on source data.
 """
 
 import json
@@ -64,6 +65,11 @@ STEPS = (  # in the order that matters if time runs out
     ("dslr",),
     ("valdump", "planned"),
     ("valdump", "points"),
+    # Our copy of the grading teacher (scripts/a2_teacher.py), and the two runs against it.
+    ("teacher", "train", None),
+    ("teacher", "predict", None),
+    ("teacher", "score", "planned"),
+    ("teacher", "score", "points"),
     ("grow", "densematch"),
     ("valdump", "densematch"),
     ("grow", "stride2"),
@@ -79,6 +85,7 @@ GROWN = pathlib.Path("results/plots/steps.json")  # which run each GROW step bec
 FROZEN = pathlib.Path("results/plots/freeze.json")  # written by scripts/a2_freeze.py
 DSLR = pathlib.Path("data/interim/dslr")  # scripts/a2_dslr.py: <run>/done.json when complete
 VAL_PRED = pathlib.Path("data/interim/val_pred")  # scripts/a2_valdump.py, the same way
+TEACHER = pathlib.Path("checkpoints/teacher/yolo26l")  # scripts/a2_teacher.py
 
 
 def trials():
@@ -181,6 +188,22 @@ def valdump(name, masks):
     return f"-m scripts.a2_valdump {run}"
 
 
+def teacher(what, name, masks):
+    """Trained once, run on the validation boards once; a run is scored against it once that
+    run's validation predictions are kept."""
+    trained = (TEACHER / "done.json").exists()
+    predicted = (VAL_PRED / "teacher_yolo26l" / "done.json").exists()
+    if what == "train":
+        return None if trained else "-m scripts.a2_teacher train"
+    if what == "predict":
+        return "-m scripts.a2_teacher predict" if trained and not predicted else None
+    run = resolve(name, masks)
+    if not predicted or run is None or not (VAL_PRED / run / "done.json").exists():
+        return None
+    scored = pathlib.Path(f"results/plots/teacher/{run}.json").exists()
+    return None if scored else f"-m scripts.a2_teacher score {run}"
+
+
 def choose(masks):
     """The final model's choice among the runs validated so far; None if there is none."""
     rows = trials()
@@ -260,7 +283,8 @@ def command(i, masks):
         return None if logged(BASELINE) else "-m scripts.a1_baseline"
     if kind in ("freeze", "dslr"):
         return {"freeze": freeze, "dslr": dslr}[kind]()
-    kinds = {"train": train, "grow": grow, "evaluate": evaluate, "valdump": valdump, "final": final}
+    kinds = {"train": train, "grow": grow, "evaluate": evaluate, "valdump": valdump}
+    kinds |= {"final": final, "teacher": teacher}
     return kinds[kind](*rest, masks)
 
 
