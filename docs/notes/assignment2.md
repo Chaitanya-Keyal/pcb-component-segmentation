@@ -69,21 +69,31 @@ DSLR components should look about 3x smaller than what the model trains on (some
 2. **Training on coarse detail.** Enlarged photos are blurry. Half the training tiles are shrunk
    by 1 to 4x and enlarged back, so the model also learns from tiles with that little detail.
 3. **Validating in that condition.** Every validation board is scored twice. "Sharp": as it is.
-   "Lowres": the board is shrunk 3x (pixels averaged in 3 x 3 blocks, its reference masks too),
-   then predicted exactly the way a DSLR photo will be (enlarged, tiled, predicted, stitched,
-   mapped back to the small board's pixels) and scored there. At that size a resistor's mask is
-   about 17 x 9 px, so a 2 px error already breaks the IoU >= 0.5 match: the lowres score sees
-   the precision the real task needs. The checkpoint is chosen by the mean of the two scores;
-   the thresholds on lowres.
+   "Lowres": the board is turned by an angle (fixed per board) on a black frame and shrunk 3x
+   (pixels averaged in 3 x 3 blocks, its reference masks too), then predicted exactly the way
+   a DSLR photo will be (enlarged, tiled, predicted, stitched, mapped back to the small board's
+   pixels) and scored there. At that size a resistor's mask is about 17 x 9 px, so a 2 px error
+   already breaks the IoU >= 0.5 match: the lowres score sees the precision the real task
+   needs. The checkpoint is chosen by the mean of the two scores; the thresholds on lowres.
 
-## Off-board background
+## Boards at any angle, on a surface
 
-A DSLR photo shows a board lying on a surface (the dataset ships whole-board masks for that
-reason), and the teacher's quality control removes whatever it detects off the board (Sec. 3,
-T3). We may not use those masks, and the source images hardly ever show anything but board. So
-when a training tile is zoomed out, the space around it is filled with a random backdrop (a flat
-colour, dark more often than light, with soft blotches and noise) 4 times in 5, and black
-otherwise: the model learns that components only sit on boards.
+The assignment's dataset table says each board was photographed in 3 to 5 orientations, and the
+dataset ships a whole-board mask per photo: a DSLR photo shows a board lying at some angle on a
+surface, and most of the frame is not board. The source boards are all photographed square to
+the frame and fill it. Two augmentations close that gap (src/instance/data.py):
+
+- **Angle.** Half the training tiles are turned by a random angle (the masks with them), on
+  top of the flips and right-angle turns.
+- **Surface.** Where a zoomed-out or turned tile leaves the frame empty, a random backdrop
+  shows 4 times in 5: one colour (dark more often than light), sometimes meeting a second one
+  along a straight edge, with soft blotches, fine noise and bright specks. 1 tile in 20 is
+  backdrop alone. The teacher's quality control removes whatever it detects off the board
+  (Sec. 3, T3) with the board mask; we may not use that mask, so the model itself has to learn
+  that components only sit on boards.
+
+Neither can be scored on the source boards as they are, which is why the lowres validation
+boards are turned on a black frame too.
 
 ## Rules we hold to
 

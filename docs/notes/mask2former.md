@@ -67,9 +67,10 @@ heads 9.7M.
   made that way; or the annotations as they are (`masks: source`: Graph-F's human masks,
   Graph-W's boxes), the ablation. SAM's mask is only kept where it can be trusted: on Graph-W
   if it fits its box, on Graph-F if it overlaps the human mask with IoU >= 0.5 (assignment2.md).
-- Zoom: each tile scaled by a factor drawn log-uniformly in [0.5, 2], then cropped or padded
-  back to 1024 px (large-scale jitter, part of Mask2Former's recipe; the DSLR photos' scale is
-  only known roughly). The padding is a random backdrop 4 times in 5 (assignment2.md).
+- Zoom and angle: each tile is scaled by a factor drawn log-uniformly in [0.5, 2] (large-scale
+  jitter, part of Mask2Former's recipe; the DSLR photos' scale is only known roughly), half of
+  them are also turned by a random angle, and the result is placed at random in the 1024 px
+  frame. Empty parts of the frame show a random backdrop 4 times in 5 (assignment2.md).
 - Coarse detail: half the tiles are shrunk by 1 to 4x and enlarged back (the DSLR photos are
   about 3x coarser than the sources; assignment2.md).
 - Flips and right-angle turns; colour (brightness, contrast, saturation, hue, slight blur) on the
@@ -92,8 +93,8 @@ thousand steps) is what gets validated and kept; it smooths out the noise of the
 ## Choosing the checkpoint and the thresholds
 
 Every 5 epochs from epoch 15, the validation boards are predicted whole (tiled, predicted,
-stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres (shrunk 3x and predicted
-enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
+stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres (turned, shrunk 3x and
+predicted enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
 12 x C1 + 16 x C2 over the two, the weights the benchmark marks give the two questions. The
 thresholds come from lowres: the instance one with the best instance F1 (searched in 0.10 to
 1.00, as Sec. 6 says), the semantic one with the best C1.
