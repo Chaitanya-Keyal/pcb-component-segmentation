@@ -7,7 +7,7 @@
 # to inference_segmentation.py, e.g. --threshold 0.5, --classes R,C,U, --no-eval, --device cpu.
 # Give 'none' as annotations_json to predict every image in images_root without scoring.
 #
-# Paths default to the layout in README.md; override them positionally or through
+# Paths default to the layout in docs/assignment1.md; override them positionally or through
 # the CSF425_* environment variables.
 set -euo pipefail
 
