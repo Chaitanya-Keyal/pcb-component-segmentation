@@ -78,6 +78,11 @@ STEPS = (  # in the order that matters if time runs out
     # From here a model is frozen: every run is also scored at the enlargement it deploys.
     ("evaluate", "planned", *DEPLOYED),
     ("evaluate", "points", *DEPLOYED),
+    # The teacher copy on the DSLR sample, kept closed like our own predictions of it. And a
+    # second copy (another seed): two copies' agreement is the most a student could reach.
+    ("teacher", "dslr", None),
+    ("teacher", "train", 2),
+    ("teacher", "predict", 2),
     ("grow", "densematch"),
     ("evaluate", "densematch", *DEPLOYED),
     ("valdump", "densematch"),
@@ -224,16 +229,23 @@ def valdump(name, masks):
     return f"-m scripts.a2_valdump {run}"
 
 
-def teacher(what, name, masks):
-    """Trained once, run on the validation boards once; a run is scored against it once that
-    run's validation predictions are kept."""
-    trained = (TEACHER / "done.json").exists()
-    predicted = (VAL_PRED / "teacher_yolo26l" / "done.json").exists()
+def teacher(what, arg, masks):
+    """A copy is trained once and run on the validation boards once (arg: its seed, if it is
+    not the first copy). A run (arg) is scored against the first copy once that run's
+    validation predictions are kept. The first copy predicts the DSLR sample once a model is
+    frozen, at that model's enlargement and at the photo's own size."""
+    tag, seed = (f"_s{arg}", f" --seed {arg}") if what in ("train", "predict") and arg else ("", "")
+    trained = (TEACHER.with_name(TEACHER.name + tag) / "done.json").exists()
+    predicted = (VAL_PRED / f"teacher_yolo26l{tag}" / "done.json").exists()
     if what == "train":
-        return None if trained else "-m scripts.a2_teacher train"
+        return None if trained else "-m scripts.a2_teacher train" + seed
     if what == "predict":
-        return "-m scripts.a2_teacher predict" if trained and not predicted else None
-    run = resolve(name, masks)
+        return "-m scripts.a2_teacher predict" + seed if trained and not predicted else None
+    if what == "dslr":
+        sizes = (deployed(), "1")
+        done = all((DSLR / f"teacher_yolo26l_x{e}" / "done.json").exists() for e in sizes)
+        return "-m scripts.a2_teacher dslr" if trained and FROZEN.exists() and not done else None
+    run = resolve(arg, masks)
     if not predicted or run is None or not (VAL_PRED / run / "done.json").exists():
         return None
     scored = pathlib.Path(f"results/plots/teacher/{run}.json").exists()

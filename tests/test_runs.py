@@ -18,6 +18,8 @@ FINAL = (
 )
 TEACHER = ["-m scripts.a2_teacher train", "-m scripts.a2_teacher predict"]
 TEACHER += [f"-m scripts.a2_teacher score m2f_sam{p}_s1337" for p in ("", "_points")]
+MORE = ["-m scripts.a2_teacher dslr"]  # the first copy on the DSLR sample; a second copy
+MORE += [f"-m scripts.a2_teacher {what} --seed 2" for what in ("train", "predict")]
 DEFAULTS = {"match": "dense", "loss": "dense", "mask_stride": 4, "amp": True, "batch_size": 8}
 DEFAULTS |= {"num_queries": 100, "scale_range": [0.5, 2.0], "nms": None, "final": False}
 
@@ -64,10 +66,13 @@ def fake(command, scores):
         (a2_runs.VAL_PRED / words[2]).mkdir(parents=True)
         (a2_runs.VAL_PRED / words[2] / "done.json").write_text("{}")
     elif "a2_teacher" in command:
-        made = {"train": a2_runs.TEACHER, "predict": a2_runs.VAL_PRED / "teacher_yolo26l"}
-        folder = made.get(words[2], pathlib.Path("results/plots/teacher"))
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / ("done.json" if words[2] in made else f"{words[3]}.json")).write_text("{}")
+        tag = f"_s{words[-1]}" if "--seed" in words else ""
+        made = {"train": [a2_runs.TEACHER.with_name(a2_runs.TEACHER.name + tag)]}
+        made["predict"] = [a2_runs.VAL_PRED / f"teacher_yolo26l{tag}"]
+        made["dslr"] = [a2_runs.DSLR / f"teacher_yolo26l_x{e}" for e in ("4", "1")]
+        for folder in made.get(words[2], [pathlib.Path("results/plots/teacher")]):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / ("done.json" if words[2] in made else f"{words[3]}.json")).write_text("{}")
     else:
         assert command == "-m scripts.a2_dslr"
         for run in (json.loads(a2_runs.FROZEN.read_text())["final_run"], a2_runs.BASELINE):
@@ -105,6 +110,7 @@ def test_when_the_planned_model_wins_later_runs_grow_from_it(tmp_path, monkeypat
         "-m scripts.a2_valdump m2f_sam_points_s1337",
         *TEACHER,
         "-m scripts.a2_eval m2f_sam_points_s1337 --enlarge 4",  # the planned run already has it
+        *MORE,
         # densematch: nothing, the planned model already matches on every pixel
         TRAIN + "m2f_sam_stride2 --set masks=sam --set mask_stride=2",
         "-m scripts.a2_eval m2f_sam_stride2_s1337 --enlarge 4",
@@ -136,6 +142,7 @@ def test_when_the_stock_loss_wins_later_runs_grow_from_it(tmp_path, monkeypatch)
             "-m scripts.a2_valdump m2f_sam_points_s1337",
             *TEACHER,
             "-m scripts.a2_eval m2f_sam_s1337 --enlarge 4",  # the stock-loss run already has it
+            *MORE,
             TRAIN + "m2f_sam_points_densematch --set masks=sam --set loss=points",
             "-m scripts.a2_eval m2f_sam_points_densematch_s1337 --enlarge 4",
             "-m scripts.a2_valdump m2f_sam_points_densematch_s1337",
@@ -225,6 +232,7 @@ def test_without_sam_masks_the_planned_run_is_the_one_on_the_masks_as_annotated(
         "-m scripts.a2_valdump m2f_source_points_s1337",
         *(t.replace("_sam_", "_source_") for t in TEACHER),
         "-m scripts.a2_eval m2f_source_points_s1337 --enlarge 4",
+        *(m.replace("_sam_", "_source_") for m in MORE),
         TRAIN + "m2f_source_stride2 --set masks=source --set mask_stride=2",
         "-m scripts.a2_eval m2f_source_stride2_s1337 --enlarge 4",
         "-m scripts.a2_valdump m2f_source_stride2_s1337",

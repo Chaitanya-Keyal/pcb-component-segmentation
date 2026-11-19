@@ -3,14 +3,18 @@
     python -m scripts.a2_teacher train          # YOLO26-L on the source training tiles
     python -m scripts.a2_teacher predict        # its instances on the validation boards
     python -m scripts.a2_teacher score <run>    # how far a validated run agrees with it
+    python -m scripts.a2_teacher dslr           # its instances on the sample of DSLR photos
+
+--seed N trains and predicts another copy (kept under ..._sN): how far two copies agree with
+each other is the most any student could agree with one of them.
 
 The benchmark marks measure agreement with the instructor's teacher: a YOLO26-L adapted on the
 25-class source data, each of its boxes turned into a mask by SAM (Sec. 3, T1 to T4). That
 teacher and its outputs are not ours to see, but Sec. 3 lets students run YOLO26-L + SAM and use
 it on source data. This builds one the same way and runs it on source boards it was not trained
 on, to learn which classes a teacher of this kind emits at all, what it misses, and how far our
-model agrees with it there. It is a diagnostic on source data: the instructor's training
-settings are unknown to us, so this is not his teacher, and it never sees a DSLR photo.
+model agrees with it there. It is a diagnostic: the instructor's training settings are unknown
+to us, so this is not his teacher. Nothing is chosen by it.
 
 train: Ultralytics YOLO26-L from its COCO weights, on the tiles of the training boards outside
 the validation split. Boxes and classes only: class, box and confidence are what T2 hands to
@@ -25,6 +29,10 @@ mask NMS removes duplicates (T3). The instances are written like a run's validat
 score: a validated run's kept predictions (scripts/a2_valdump.py) scored against the teacher's
 instances exactly as Sec. 6 scores a student, and the teacher itself against the annotations,
 per class. results/plots/teacher/<run>.json keeps both.
+
+dslr: the fixed sample of DSLR photos (scripts/a2_dslr.py), enlarged as the frozen model
+enlarges them and at their own size, for the report's teacher-reference diagnostic (Q1(e)).
+Like our own DSLR predictions these files stay unopened until the last final model is frozen.
 
 Ultralytics is not a dependency of the project: its own would replace our OpenCV build. It is
 installed alone into .teacher/ and loaded from there only by this script:
@@ -107,9 +115,16 @@ def export(folder):
     return folder / "data.yaml"
 
 
-def train(epochs, batch):
+def copy(seed):
+    """A copy's training folder and the name its predictions are kept under."""
+    tag = "" if seed == SEED else f"_s{seed}"
+    return RUN.with_name(RUN.name + tag), NAME + tag
+
+
+def train(epochs, batch, seed):
     data = export(TILES.parent / "yolo")
-    last = RUN / "weights" / "last.pt"
+    run, _ = copy(seed)
+    last = run / "weights" / "last.pt"
     small = pathlib.Path("yolo26n.pt")  # the library tests mixed precision with this model
     if not small.exists() and WEIGHTS.with_name(small.name).exists():
         small.symlink_to(WEIGHTS.with_name(small.name))  # here, so that it is not fetched
@@ -121,16 +136,16 @@ def train(epochs, batch):
         imgsz=TILE,
         batch=batch,
         workers=3,
-        seed=SEED,
-        project=str(RUN.parent.resolve()),
-        name=RUN.name,
+        seed=seed,
+        project=str(run.parent.resolve()),
+        name=run.name,
         exist_ok=True,
         plots=False,
         device=0 if torch.cuda.is_available() else "cpu",
     )
     small.unlink(missing_ok=True)
     metrics = {k: round(float(v), 4) for k, v in model.metrics.results_dict.items()}
-    (RUN / "done.json").write_text(json.dumps({"epochs": epochs, "val": metrics}, indent=2) + "\n")
+    (run / "done.json").write_text(json.dumps({"epochs": epochs, "val": metrics}, indent=2) + "\n")
     print(metrics)
 
 
@@ -187,14 +202,44 @@ def instances(model, predictor, image):
     return mask_nms(pieces, 0.5)
 
 
-def predict(make_predictor):
+def loaded(make_predictor, seed=SEED):
+    """The copy's detector and SAM. The last weights: the library's "best" ones are picked on
+    tiles of the very boards it is then scored on."""
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    return yolo()(str(copy(seed)[0] / "weights" / "last.pt")), make_predictor(device)
+
+
+def on_board(model, predictor, image, enlarge):
+    """The teacher's instances for a board that is enlarged first, in the board's own pixels."""
+    height, width = image.shape[:2]
+    if enlarge == 1.0:
+        return instances(model, predictor, image)
+    size = (round(width * enlarge), round(height * enlarge))
+    pieces = instances(model, predictor, cv2.resize(image, size, interpolation=cv2.INTER_LINEAR))
+    pieces = [rescale(p, 1 / enlarge, height, width) for p in pieces]
+    return [p for p in pieces if p is not None]
+
+
+def dslr(make_predictor, boards):
+    from scripts import a2_dslr
+    from scripts.a2_runs import FROZEN
+
+    model, predictor = loaded(make_predictor)
+    for enlarge in (json.loads(FROZEN.read_text())["inference"]["enlarge"], 1.0):
+
+        def teacher(image, enlarge=enlarge):
+            return on_board(model, predictor, image, enlarge), None
+
+        name = f"{NAME}_x{enlarge:g}"
+        a2_dslr.run(name, a2_dslr.sample(boards), teacher, TILE, OVERLAP, enlarge)
+
+
+def predict(make_predictor, seed):
     from src.instance.train import load_boards, lowres, settings
 
     s, _ = settings([])
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    # The last weights: the library's "best" ones are picked on tiles of these very boards.
-    model = yolo()(str(RUN / "weights" / "last.pt"))
-    predictor = make_predictor(device)
+    model, predictor = loaded(make_predictor, seed)
+    name = copy(seed)[1]
     held_out = set(val_boards())
     sharp = load_boards("train", lambda b: b in held_out)
     conditions = {
@@ -203,24 +248,17 @@ def predict(make_predictor):
     }
     done = {}
     for condition, (boards, enlarge) in conditions.items():
-        out = VAL_PRED / NAME / condition
+        out = VAL_PRED / name / condition
         out.mkdir(parents=True, exist_ok=True)
-        for name, image, _, unit in boards:
+        for board, image, _, unit in boards:
             height, width = image.shape[:2]
-            if not (out / f"{name}.npz").exists():
+            if not (out / f"{board}.npz").exists():
                 started = time.time()
-                seen = image
-                if enlarge != 1.0:
-                    size = (round(width * enlarge), round(height * enlarge))
-                    seen = cv2.resize(image, size, interpolation=cv2.INTER_LINEAR)
-                pieces = instances(model, predictor, seen)
-                if enlarge != 1.0:
-                    pieces = [rescale(p, 1 / enlarge, height, width) for p in pieces]
-                    pieces = [p for p in pieces if p is not None]
-                save(out / f"{name}.npz", pieces, None)
-                print(f"{condition} {name}: {len(pieces)} instances, {time.time() - started:.0f}s")
-            done.setdefault(condition, {})[name] = [height, width, unit]
-    (VAL_PRED / NAME / "done.json").write_text(json.dumps(done, indent=2) + "\n")
+                pieces = on_board(model, predictor, image, enlarge)
+                save(out / f"{board}.npz", pieces, None)
+                print(f"{condition} {board}: {len(pieces)} instances, {time.time() - started:.0f}s")
+            done.setdefault(condition, {})[board] = [height, width, unit]
+    (VAL_PRED / name / "done.json").write_text(json.dumps(done, indent=2) + "\n")
 
 
 def sam_predictor(device):
@@ -285,14 +323,18 @@ def score(run):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=("train", "predict", "score"))
+    parser.add_argument("what", choices=("train", "predict", "score", "dslr"))
     parser.add_argument("run", nargs="?")
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--batch", type=int, default=8)
+    parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--boards", type=int, default=12, help="of the DSLR sample")
     args = parser.parse_args()
     if args.what == "train":
-        train(args.epochs, args.batch)
+        train(args.epochs, args.batch, args.seed)
     elif args.what == "predict":
-        predict(sam_predictor)
+        predict(sam_predictor, args.seed)
+    elif args.what == "dslr":
+        dslr(sam_predictor, args.boards)
     else:
         score(args.run)
