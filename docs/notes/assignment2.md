@@ -79,8 +79,12 @@ How it is read, fixed before it had produced a score:
 - Nothing is trained on the copy's outputs before a second copy (another seed) has been scored
   against the first: if our model agrees with a copy about as well as two copies agree with
   each other, there is no headroom to train for.
-- On DSLR photos it is run only after the last freeze, on the fixed sample, for the report
-  (Q1(e) asks for a teacher-reference diagnostic); it never touches a choice.
+- On DSLR photos it predicts the fixed sample, for the report (Q1(e) asks for a
+  teacher-reference diagnostic), enlarged as the frozen model enlarges a photo and at the
+  photo's own size. Like our own DSLR predictions those files stay unopened until the last
+  final model is frozen, so it never touches a choice. (First written as "run only after the
+  last freeze". Changed before it had run, when the GPU node was about to be taken down for
+  maintenance: what is produced is the same, and so is the safeguard.)
 
 ## The resolution gap, and what we do about it
 
