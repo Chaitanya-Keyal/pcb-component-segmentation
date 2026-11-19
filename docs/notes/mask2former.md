@@ -95,9 +95,9 @@ thousand steps) is what gets validated and kept; it smooths out the noise of the
 
 ## Choosing the checkpoint and the thresholds
 
-Every 5 epochs from epoch 15 (so four times), the validation boards are predicted whole (tiled, predicted,
-stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres (turned, shrunk 3x and
-predicted enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
+Every 5 epochs from epoch 15 (so four times), the validation boards are predicted whole
+(tiled, predicted, stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres
+(turned, shrunk 3x and predicted enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
 12 x C1 + 16 x C2 over the two, the weights the benchmark marks give the two questions. The
 thresholds come from lowres: the instance one with the best instance F1 (searched in 0.10 to
 1.00, as Sec. 6 says), the semantic one with the best C1.
