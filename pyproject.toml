@@ -1,7 +1,7 @@
 [project]
 name = "csf425-2026-04"
 version = "0.1.0"
-description = "CS F425 Project Assignment I - PCB component classification and instance segmentation (Group 04)"
+description = "CS F425 Project Assignments I and II - PCB component classification and segmentation (Group 04)"
 requires-python = ">=3.11"
 
 # Data prep, evaluation, plotting and the standalone inference scripts.
@@ -22,8 +22,9 @@ dependencies = [
 # The default PyPI wheels bundle CUDA and pull about 6 GB, so both builds come from
 # the PyTorch indexes below instead. Blackwell needs a CUDA 12.8 or newer build;
 # cu130 is the newest the driver supports and carries the same torch version as cpu.
-cpu = ["torch>=2.7", "torchvision>=0.22"]
-cu130 = ["torch>=2.7", "torchvision>=0.22"]
+# timm and transformers (Assignment II's Mask2Former) need torch, so they come with it.
+cpu = ["torch>=2.7", "torchvision>=0.22", "timm>=1.0", "transformers>=5.0"]
+cu130 = ["torch>=2.7", "torchvision>=0.22", "timm>=1.0", "transformers>=5.0"]
 
 [dependency-groups]
 # Dataset fetch tooling; not needed to run or grade the submission.
