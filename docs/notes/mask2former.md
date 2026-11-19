@@ -62,7 +62,10 @@ heads 9.7M.
 
 ## Data and augmentation
 
-- Assignment I's 1024 px tiles (256 px overlap), with masks at 512 px (area-averaged).
+- Assignment I's 1024 px tiles (256 px overlap). Training shows a 768 px frame of each: a step
+  on whole tiles took 1.08 s on our half of the GPU (6 hours for 40 epochs), a 768 px frame
+  costs about half, and a component is only 40 to 60 px. Masks come at half the frame's
+  resolution, area-averaged. Prediction still runs on whole 1024 px tiles.
 - Masks: SAM's mask of every component's box (`masks: sam`), since the grading reference is
   made that way; or the annotations as they are (`masks: source`: Graph-F's human masks,
   Graph-W's boxes), the ablation. SAM's mask is only kept where it can be trusted: on Graph-W
@@ -81,7 +84,7 @@ heads 9.7M.
 
 Mask2Former's own recipe: AdamW at lr 1e-4, weight decay 0.05 (none on norms, biases and
 embeddings), the backbone at 0.1 x lr, a 250-step warmup then poly decay ((1 - step/total)^0.9),
-gradient norm clipped to 0.01 over the whole model, bfloat16. Batch 8 tiles, 40 epochs.
+gradient norm clipped to 0.01 over the whole model, bfloat16. Batch 8 tiles, 30 epochs.
 
 The backbone's BatchNorm layers stay frozen (statistics and scale/shift), as in Mask2Former's
 recipe for its ResNet backbones: 8 tiles per step, some mostly black padding, give noisy batch
@@ -92,9 +95,9 @@ thousand steps) is what gets validated and kept; it smooths out the noise of the
 
 ## Choosing the checkpoint and the thresholds
 
-Every 5 epochs from epoch 15, the validation boards are predicted whole (tiled, predicted,
-stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres (turned, shrunk 3x and
-predicted enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
+Every 5 epochs from epoch 15 (so four times), the validation boards are predicted whole
+(tiled, predicted, stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres
+(turned, shrunk 3x and predicted enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
 12 x C1 + 16 x C2 over the two, the weights the benchmark marks give the two questions. The
 thresholds come from lowres: the instance one with the best instance F1 (searched in 0.10 to
 1.00, as Sec. 6 says), the semantic one with the best C1.

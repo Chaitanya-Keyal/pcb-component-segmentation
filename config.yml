@@ -103,8 +103,9 @@ instance:
     mask_stride: 4             # 2: an extra stride-2 pixel-decoder level, for finer masks
 
   train:
-    epochs: 40
+    epochs: 30                 # about 3 h on half an RTX PRO 6000 (0.6 s a step)
     batch_size: 8              # tiles per step
+    crop: 768                  # side of the frame a training tile is shown in (data.py)
     lr: 1.0e-4                 # AdamW, Mask2Former's settings: lr, weight decay, backbone at
     weight_decay: 0.05         # 0.1 x lr, no decay on norms, biases and embeddings, poly
     backbone_lr: 0.1           # decay, whole-model gradient clipping
@@ -127,7 +128,7 @@ instance:
     nms: null                  # IoU from which a same-class instance overlapping a higher-scored
                                # one is dropped at inference (null: none dropped)
     val_every: 5               # epochs between whole-board validation passes, from val_from
-    val_from: 15
+    val_from: 15               # (four passes: epochs 15, 20, 25 and 30)
     workers: 3                 # tile loading processes, beside the main one (4 CPUs)
     final: false               # train on every official train board, no validation split
     stop_epoch: null           # final: stop at this epoch (the schedule still spans epochs)
