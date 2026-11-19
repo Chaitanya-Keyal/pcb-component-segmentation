@@ -103,6 +103,13 @@ def load_pretrained(model, stride2):
         for k, v in coco.items()
         if k in own and own[k].shape == v.shape and "._backbone." not in k
     }
+    for k, v in coco.items():
+        if ".queries_" in k and own[k].shape != v.shape:
+            # More queries than COCO's 100: the extra ones start as copies, each a little off.
+            rows = len(own[k])
+            again = v.repeat(-(-rows // len(v)), 1)[:rows]
+            extra = (torch.arange(rows) >= len(v))[:, None]
+            taken[k] = again + 0.02 * torch.randn_like(again) * extra
     model.load_state_dict(taken, strict=False)
     fresh = sorted(
         k for k, _ in model.named_parameters() if k not in taken and "._backbone." not in k
