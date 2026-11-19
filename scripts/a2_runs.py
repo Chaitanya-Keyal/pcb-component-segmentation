@@ -73,7 +73,7 @@ def final(masks):
     args += [
         f"--set {k}={choice[k]}" for k in ("stop_epoch", "instance_threshold", "semantic_threshold")
     ]
-    return " ".join(args + [f"--set {k}={json.dumps(v)}" for k, v in choice["settings"].items()])
+    return " ".join(args + [f"--set {k}={v}" for k, v in choice["settings"].items()])
 
 
 def main():
