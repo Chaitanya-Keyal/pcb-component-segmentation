@@ -1,0 +1,30 @@
+{
+  "train": {
+    "masks": {
+      "Graph-F: sam": 18569,
+      "Graph-F: source": 4078,
+      "Graph-W: box": 15,
+      "Graph-W: sam": 4959
+    },
+    "graph_f_sam_vs_source_mask_iou": {
+      "median": 0.819,
+      "p10": 0.616,
+      "share_at_least_0.5": 0.974,
+      "share_at_least_0.8": 0.557
+    }
+  },
+  "test": {
+    "masks": {
+      "Graph-F: sam": 3014,
+      "Graph-F: source": 804,
+      "Graph-W: box": 21,
+      "Graph-W: sam": 1985
+    },
+    "graph_f_sam_vs_source_mask_iou": {
+      "median": 0.833,
+      "p10": 0.644,
+      "share_at_least_0.5": 0.981,
+      "share_at_least_0.8": 0.611
+    }
+  }
+}

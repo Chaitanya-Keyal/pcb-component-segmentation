@@ -214,6 +214,13 @@ def validation_score(model, sharp, lowres, s):
     return (a + b) / 2, {"sharp": round(a, 4), "lowres": round(b, 4)}
 
 
+def save(obj, path):
+    """torch.save through a temporary file: a job stopped while writing leaves the old file."""
+    tmp = path.with_suffix(".tmp")
+    torch.save(obj, tmp)
+    tmp.replace(path)
+
+
 def param_groups(model, s):
     """AdamW groups as Mask2Former trains: the backbone at backbone_lr x lr, and no weight decay
     on norms, biases and embeddings (the queries and level embeddings)."""
@@ -561,10 +568,10 @@ def main():
         state["val_proxy"].append(score)
         if not validate or (score is not None and score > state["best"]):
             state["best"], state["best_epoch"] = (score if score is not None else -1.0), epoch
-            torch.save({"settings": s, "epoch": epoch, "state_dict": ema.module.state_dict()}, best)
+            save({"settings": s, "epoch": epoch, "state_dict": ema.module.state_dict()}, best)
         state["train_seconds"] += time.time() - started
         state["epoch"] = epoch
-        torch.save(
+        save(
             {
                 "model": model.state_dict(),
                 "ema": ema.module.state_dict(),
@@ -624,7 +631,7 @@ def main():
         results[name] = report(scores, thresholds)
         seconds, tiles = seconds + sec, tiles + n
     chosen["thresholds"] = {"instance": thresholds[0], "semantic": thresholds[1]}
-    torch.save(chosen, best)
+    save(chosen, best)
     eval_seconds = time.time() - eval_started
     write_plots(out_dir, run, state, results["source_val_lowres"][1:] if validate else None)
 
@@ -671,7 +678,7 @@ def main():
     ):
         val_metrics = {
             "best_epoch": state["best_epoch"],
-            "selection_score_per_epoch": state["val_proxy"],
+            "selection_score_per_epoch": [v and round(v, 4) for v in state["val_proxy"]],
             "selection_score_parts": state["val_parts"],
             "lowres": {
                 "boards": "turned by an angle set by their name, on black",

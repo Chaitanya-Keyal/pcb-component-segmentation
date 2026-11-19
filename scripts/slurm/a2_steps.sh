@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The steps of scripts/slurm/a2_round1.sh. A failed step is reported and the rest still run;
 # without SAM masks, training falls back to the masks as annotated.
-# shellcheck disable=SC2086  # $try, $fallback and $args hold several trainer arguments
+# shellcheck disable=SC2086  # $try and $cmd hold several arguments
 set -uo pipefail
 py=.venv/bin/python
 step() {
     echo "== $(date +%H:%M:%S) $*"
-    "$@" </dev/null || echo "== failed: $*"
+    "$@" </dev/null || { echo "== failed: $*"; return 1; }
 }
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
@@ -14,6 +14,29 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 (./scripts/fetch_dslr.sh "/scratch/$USER/pcb_dslr" && ln -sfn "/scratch/$USER/pcb_dslr" data/raw/pcb_dslr) \
     >logs/fetch_dslr_"$SLURM_JOB_ID".out 2>&1 &
 fetch=$!
+fetched() { # waits for the download; true if it worked
+    [ -n "${fetch_status:-}" ] || { wait $fetch; fetch_status=$?; }
+    return $fetch_status
+}
+
+# A slot costs about a day in the queue. So the first time the probe, a training run or the
+# step list fails, the job keeps its slot for up to 30 minutes: once the cause is fixed,
+# `touch logs/retry` starts this file again as it then is (finished steps are skipped, a run
+# cut short resumes). Without that the job goes on with the steps that are left.
+rm -f logs/retry
+hold() {
+    [ -n "${held:-}" ] && return
+    held=1
+    echo "== $(date +%H:%M:%S) holding the slot for 30 minutes: touch logs/retry to start again"
+    for _ in $(seq 90); do
+        if [ -f logs/retry ]; then
+            fetched
+            exec bash scripts/slurm/a2_steps.sh
+        fi
+        sleep 20
+    done
+    echo "== $(date +%H:%M:%S) no retry"
+}
 
 if [ ! -f data/interim/tiles/train/annotations_sam.json ]; then
     step "$py" -u -m scripts.sam_masks
@@ -42,37 +65,27 @@ if [ ! -f $kept ]; then
 fi
 if [ ! -f $kept ]; then
     echo "== failed: no probe passed"
-    wait $fetch
+    hold
+    fetched
     exit 1
 fi
-fallback=$(cat $kept)
-echo "== settings for every run: masks=$masks $fallback"
+echo "== settings for every run: masks=$masks $(cat $kept)"
 
-# The runs, in the order that matters if time runs out (scripts/a2_runs.py): the planned
-# model, its ablation with the stock loss, the Assignment I baseline, the final model (the
-# better of the two so far, on every train board), the planned model scored again on validation
-# (scripts/a2_eval.py: the enlargement for the DSLR photos, the semantic map painted from
-# instances, same-class mask NMS, and both mask runs against the masks as annotated), the masks
-# as annotated, stride-2 masks, and a final for whichever of those wins.
-planned=m2f_${masks}_s1337
-for run in planned points baseline final evals source stride2 final; do
-    case $run in
-    baseline)
-        grep -q '"a1_maskrcnn_baseline"' instance_stats.json 2>/dev/null ||
-            step "$py" -u -m scripts.a1_baseline
-        ;;
-    evals)
-        [ -f results/plots/$planned/eval.json ] && continue
-        step "$py" -u -m scripts.a2_eval $planned --enlarge 1.5 2 3 4
-        step "$py" -u -m scripts.a2_eval $planned --painted
-        step "$py" -u -m scripts.a2_eval $planned --nms 0.5
-        [ $masks = sam ] && step "$py" -u -m scripts.a2_eval $planned --annotated
-        ;;
-    *)
-        args=$("$py" -m scripts.a2_runs $run $masks) || continue
-        [ -n "$args" ] && step "$py" -u -m src.instance.train $fallback $args
-        ;;
+# The steps themselves come from scripts/a2_runs.py, one at a time: it prints the command of
+# step i if that step still has work to do. So steps can be added after the one that is
+# running, and a job submitted again goes on where the last one stopped.
+for i in $(seq 40); do
+    cmd=$("$py" -m scripts.a2_runs $i $masks) || {
+        echo "== failed: scripts.a2_runs $i $masks"
+        hold
+        continue
+    }
+    case "$cmd" in
+    "") ;;
+    *src.instance.train*) step "$py" -u $cmd || hold ;;
+    *dslr*) fetched && step "$py" -u $cmd ;; # reads the DSLR photos: they must be complete
+    *) step "$py" -u $cmd ;;
     esac
 done
 
-wait $fetch && echo "== DSLR set fetched" || echo "== failed: DSLR fetch (logs/fetch_dslr_$SLURM_JOB_ID.out)"
+fetched && echo "== DSLR set fetched" || echo "== failed: DSLR fetch (logs/fetch_dslr_$SLURM_JOB_ID.out)"

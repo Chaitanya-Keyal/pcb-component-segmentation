@@ -48,17 +48,21 @@
 - The teacher may be used on source-domain data. Its SAM step turns each box into a mask, so
   we give every source component's box to the same SAM (scripts/sam_masks.py) and train on
   those masks: our model then learns the mask shapes the answer key has. SAM only supplies the
-  shape. Its mask is kept on Graph-W (boxes only) if it fits the box, and on Graph-F if it
-  overlaps the human mask with IoU >= 0.5 (the same object); otherwise the box or the human
-  mask stays.
+  shape. Its mask is kept on Graph-W (boxes only) if it fits the box, and on Graph-F if it is
+  the same object as the human mask (IoU >= 0.5 with it and 80% of it covered); otherwise the
+  box or the human mask stays. On the training boards that keeps SAM's mask for 4,959 of
+  Graph-W's 4,974 components and for 18,569 of Graph-F's 22,647 (82%). SAM's masks and the
+  human ones overlap with a median IoU of 0.82 on Graph-F (0.62 at the 10th percentile), so
+  the two styles differ enough to matter for pixel scores (docs/evidence/sam_masks.json).
 - Up to 1.5x the source training set of external labeled source-domain images, at no cost.
 - Inference-time resizing, so the photos can be run at the scale the model was trained for.
 
 ## The resolution gap, and what we do about it
 
 The DSLR dataset documents its resolution: about 220 ppi, 8.7 px/mm. The source photos are much
-sharper. Our estimate of the ratio, from that figure and the source data: a median resistor in the training boards is
-52 px long (57 on Graph-F, 45 on Graph-W), where an 0805 resistor (2.0 mm) is 17 px at 220 ppi;
+sharper. Our estimate of the ratio, from that figure and the source data: a median resistor in
+the training boards is 52 px long (57 on Graph-F, 45 on Graph-W), where an 0805 resistor
+(2.0 mm) is 17 px at 220 ppi;
 a pin header's 2.54 mm pitch measures 53 to 96 px on two Graph-F boards (21 to 38 px/mm). So
 DSLR components should look about 3x smaller than what the model trains on (somewhere between
 2.4x and 4.4x, depending on the board). Two photos enlarged 3x, looked at without any label,
@@ -106,5 +110,10 @@ validation.
 - Source data only for training, thresholds and checkpoint choice; the DSLR photos are touched
   only after the model is frozen. Nothing is chosen on the source test boards either: they are
   scored once per run, for reporting.
+- The GPU job predicts a sample of DSLR photos as soon as a final model is frozen
+  (`scripts/a2_dslr.py`), because every job waits about a day in the queue. Those files stay
+  unopened until no run can be added any more: a look at them earlier could steer which run we
+  add or pick. The sample itself is fixed by rule (the boards in a seeded order, the first
+  photo of each), not picked by eye.
 - Nothing is called "accuracy" on DSLR: scores against the teacher are pseudo-reference
   agreement, and we have none of those (no teacher masks were released).

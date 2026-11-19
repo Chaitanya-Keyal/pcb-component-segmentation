@@ -30,6 +30,18 @@ CHECKPOINT = "checkpoints/best_segment.ckpt"
 RUN = "a1_maskrcnn_baseline"
 
 
+def predict(model, s, image, enlarge=1.0):
+    """The baseline's instances for a board predicted enlarged, in the board's own pixels."""
+    height, width = image.shape[:2]
+    if enlarge != 1.0:
+        size = (round(width * enlarge), round(height * enlarge))
+        image = cv2.resize(image, size, interpolation=cv2.INTER_LINEAR)
+    pieces = predict_board(model, image, s["tile"], s["overlap"], s["merge_iou"])
+    if enlarge != 1.0:
+        pieces = [q for q in (rescale(p, 1 / enlarge, height, width) for p in pieces) if q]
+    return pieces
+
+
 def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model, saved = load(CHECKPOINT, device)
@@ -47,15 +59,10 @@ def main():
         for _, image, refs, _ in split:
             height, width = image.shape[:2]
             started = time.time()
-            if e != 1.0:
-                size = (round(width * e), round(height * e))
-                image = cv2.resize(image, size, interpolation=cv2.INTER_LINEAR)
-            pieces = predict_board(model, image, s["tile"], s["overlap"], s["merge_iou"])
-            if e != 1.0:
-                pieces = [q for q in (rescale(p, 1 / e, height, width) for p in pieces) if q]
+            pieces = predict(model, s, image, e)
             seconds += time.time() - started
             scores.add_board(pieces, refs, height, width)
-            tiles += len(tile_grid(image.shape[1], image.shape[0], s["tile"], s["overlap"]))
+            tiles += len(tile_grid(round(width * e), round(height * e), s["tile"], s["overlap"]))
         results[name] = report(scores, (t_star, t_star))
     total = sum(p.numel() for p in model.parameters())
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
