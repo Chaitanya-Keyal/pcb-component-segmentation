@@ -5,26 +5,30 @@
 scripts/slurm/a2_steps.sh asks for steps 1, 2, 3, ... and runs what is printed (as arguments
 of `python -u`). A step with nothing left to do prints nothing, so a job submitted again goes
 on where the last one stopped. A job asks for each number once, so while one runs, steps may
-be added to the list (STEPS) after the step that is running, but none moved or removed before
-it: the numbers would shift and a step would be skipped until the next job. <masks> says which
-masks exist: sam, or source if SAM's could not be made.
+be added to the list (STEPS) or reordered after the step that is running, but none moved or
+removed before it: the numbers would shift and a step would be skipped until the next job.
+<masks> says which masks exist: sam, or source if SAM's could not be made.
 
-The training runs are the planned model and one change at a time (RUNS), each trained once on
-the fixed split, the validation boards held out. A run's score is what its checkpoint was
-chosen by: the mean over the sharp and lowres validation boards of 12 C1 + 16 C2, at its best
-epoch.
+Every run is trained once on the fixed split, the validation boards held out. A run's score is
+what its checkpoint was chosen by: the mean over the sharp and lowres validation boards of
+12 C1 + 16 C2, at its best epoch.
 
-The final model: the highest score wins, except that the planned model is kept unless a change
-beats it by at least BAND (a smaller gain is inside the noise of one run). The winner is
-trained again on every official train board, validation boards included: same settings,
-stopped at its best epoch, with its thresholds; the run is named <winner>_final, so a later
-winner gets its own. The scores and the choice are written to results/plots/final_choice.json.
-Only validation numbers are read. This is done twice: once the planned model and its ablation
-are validated, so that a frozen model exists early (that choice stands until its run is
-trained), and again after the last run.
+The choice: the highest score wins, except that the planned model is kept unless a run beats
+it by at least BAND (a smaller gain is inside the noise of one run). It is made twice.
+- Once the planned model and its stock-loss ablation (RUNS) are validated, so that a frozen
+  model exists early: the winner is trained again on every official train board, validation
+  boards included, with the same settings, stopped at its best epoch, with its thresholds
+  (<winner>_final). That choice stands until its run is trained.
+- Again after the last run. The runs in between (GROW) each change one thing in the best run so
+  far, so a change is always tried on the model it would be added to; which run a step grew
+  from is fixed when the step first comes up (results/plots/steps.json).
+The scores and each choice are written to results/plots/final_choice.json. Only validation
+numbers are read.
 
 After each final run its inference settings are frozen into the two checkpoint files
 (scripts/a2_freeze.py), and it predicts the fixed sample of DSLR photos (scripts/a2_dslr.py).
+Each validated run's predictions on the validation boards are kept (scripts/a2_valdump.py), so
+that runs can be compared board by board.
 """
 
 import json
@@ -36,33 +40,45 @@ BAND = 0.14  # of 28: half a percent, the band Assignment I used
 RUNS = {  # name: (run name, settings changed from the planned model's)
     "planned": ("m2f_{masks}", {}),
     "points": ("m2f_{masks}_points", {"match": "points", "loss": "points"}),  # the stock loss
-    "source": ("m2f_source", {"masks": "source"}),  # masks as annotated
-    "stride2": ("m2f_{masks}_stride2", {"mask_stride": 2}),
+}
+GROW = {  # name: settings changed in the best run so far; the run is named <that run>_<name>
+    "densematch": {"match": "dense"},  # if the stock loss won: its mask loss, our matching
+    "stride2": {"mask_stride": 2},
+    "annotated": {"masks": "source"},  # masks as annotated, not SAM's
 }
 SETTINGS = ("match", "loss", "masks", "mask_stride", "amp", "batch_size")  # the final run keeps
+NOT_CARRIED = ("seed", "final", "stop_epoch", "instance_threshold", "semantic_threshold")
 BASELINE = "a1_maskrcnn_baseline"
 STEPS = (  # in the order that matters if time runs out
     ("train", "planned"),
     ("train", "points"),
     ("baseline",),
     ("final", True),
-    # A run scored again on validation (scripts/a2_eval.py): its arguments, and a row it writes.
-    ("evaluate", "planned", "--enlarge 1.5 2 3 4", "lowres enlarged 4x"),
-    ("evaluate", "planned", "--painted", "painted map, sharp"),
-    ("evaluate", "planned", "--nms 0.5", "NMS 0.5, sharp"),
-    ("evaluate", "planned", "--annotated", "annotated masks, sharp"),
+    # A run scored again on validation (scripts/a2_eval.py): its arguments, and a row it
+    # writes. "base" is the run the first choice made.
+    ("evaluate", "base", "--enlarge 1.5 2 3 4", "lowres enlarged 4x"),
+    ("evaluate", "base", "--painted", "painted map, sharp"),
+    ("evaluate", "base", "--nms 0.5", "NMS 0.5, sharp"),
+    ("evaluate", "base", "--annotated", "annotated masks, sharp"),
     ("freeze",),
     ("dslr",),
-    ("train", "source"),
-    ("evaluate", "source", "--annotated", "annotated masks, sharp"),
-    ("train", "stride2"),
+    ("valdump", "planned"),
+    ("valdump", "points"),
+    ("grow", "densematch"),
+    ("valdump", "densematch"),
+    ("grow", "stride2"),
+    ("valdump", "stride2"),
+    ("grow", "annotated"),
+    ("evaluate", "annotated", "--annotated", "annotated masks, sharp"),
     ("final", False),
     ("freeze",),
     ("dslr",),
 )
 CHOICE = pathlib.Path("results/plots/final_choice.json")
+GROWN = pathlib.Path("results/plots/steps.json")  # which run each GROW step became
 FROZEN = pathlib.Path("results/plots/freeze.json")  # written by scripts/a2_freeze.py
 DSLR = pathlib.Path("data/interim/dslr")  # scripts/a2_dslr.py: <run>/done.json when complete
+VAL_PRED = pathlib.Path("data/interim/val_pred")  # scripts/a2_valdump.py, the same way
 
 
 def trials():
@@ -85,9 +101,37 @@ def trainer(args):
     return " ".join(["-m src.instance.train", *fallback, *args])
 
 
+def settings_of(run):
+    """A run's resolved settings (written when it starts); {} if it never started."""
+    path = pathlib.Path(f"results/plots/{run}/settings.json")
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def differing(settings, masks, skip=()):
+    """--set arguments for the masks and for every other setting that differs from the planned
+    run's."""
+    planned = settings_of(run_id("planned", masks))
+    args = [f"--set masks={settings['masks']}"]
+    for k, v in settings.items():
+        if k != "masks" and k not in NOT_CARRIED and k not in skip and planned.get(k) != v:
+            args.append(
+                f"--set {k}={v if isinstance(v, str) else json.dumps(v, separators=(',', ':'))}"
+            )
+    return args
+
+
+def resolve(name, masks):
+    """The run a step's name stands for; None if there is none (yet)."""
+    if name in RUNS:
+        return run_id(name, masks)
+    if name == "base":
+        choice = json.loads(CHOICE.read_text()) if CHOICE.exists() else {}
+        return choice.get("first", choice.get("chosen"))
+    grown = json.loads(GROWN.read_text()) if GROWN.exists() else {}
+    return grown.get(name, {}).get("run")
+
+
 def train(name, masks):
-    if name == "source" and masks == "source":
-        return None  # the planned run already is the one on the masks as annotated
     if logged(run_id(name, masks)):
         return None
     settings = {"masks": masks} | RUNS[name][1]
@@ -95,14 +139,46 @@ def train(name, masks):
     return trainer(args + [f"--set {k}={v}" for k, v in settings.items()])
 
 
+def grow(name, masks):
+    """A run that changes one thing (GROW) in the best validated run so far, the one a choice
+    made now would pick. Nothing to run if that run already has the change."""
+    grown = json.loads(GROWN.read_text()) if GROWN.exists() else {}
+    if name not in grown:
+        choice = choose(masks)
+        if choice is None:
+            return None
+        base = choice["chosen"]
+        if all(settings_of(base).get(k) == v for k, v in GROW[name].items()):
+            grown[name] = {"skipped": f"{base} already has it"}
+        else:
+            run = f"{base.removesuffix(f'_s{SEED}')}_{name}_s{SEED}"
+            grown[name] = {"run": run, "grown_from": base}
+        GROWN.write_text(json.dumps(grown, indent=2) + "\n")
+    step = grown[name]
+    if "run" not in step or logged(step["run"]):
+        return None
+    settings = settings_of(step["grown_from"]) | GROW[name]
+    args = [f"--name {step['run'].removesuffix(f'_s{SEED}')}"]
+    return trainer(args + differing(settings, masks))
+
+
 def evaluate(name, args, row, masks):
-    if masks == "source" and (name == "source" or "--annotated" in args):
-        return None  # no such run, and the references already are the masks as annotated
-    run = run_id(name, masks)
+    if masks == "source" and "--annotated" in args:
+        return None  # the references already are the masks as annotated
+    run = resolve(name, masks)
+    if run is None or not logged(run):
+        return None
     done = pathlib.Path(f"results/plots/{run}/eval.json")
-    if not logged(run) or (done.exists() and row in json.loads(done.read_text())):
+    if done.exists() and row in json.loads(done.read_text()):
         return None
     return f"-m scripts.a2_eval {run} {args}"
+
+
+def valdump(name, masks):
+    run = resolve(name, masks)
+    if run is None or not logged(run) or (VAL_PRED / run / "done.json").exists():
+        return None
+    return f"-m scripts.a2_valdump {run}"
 
 
 def choose(masks):
@@ -141,6 +217,10 @@ def final(first, masks):
         choice = choose(masks)
         if choice is None:
             return None
+        # A grown run may differ from the planned one in any setting: the final run keeps all.
+        choice["more"] = differing(settings_of(choice["chosen"]), masks, skip=SETTINGS)[1:]
+        before = json.loads(CHOICE.read_text()) if CHOICE.exists() else choice
+        choice["first"] = before.get("first", before["chosen"])  # the first choice's run
         CHOICE.parent.mkdir(parents=True, exist_ok=True)
         CHOICE.write_text(json.dumps(choice, indent=2) + "\n")
     if logged(choice["final_run"]):
@@ -149,7 +229,8 @@ def final(first, masks):
     args += [
         f"--set {k}={choice[k]}" for k in ("stop_epoch", "instance_threshold", "semantic_threshold")
     ]
-    return trainer(args + [f"--set {k}={v}" for k, v in choice["settings"].items()])
+    args += [f"--set {k}={v}" for k, v in choice["settings"].items()]
+    return trainer(args + choice.get("more", []))
 
 
 def freeze():
@@ -179,7 +260,8 @@ def command(i, masks):
         return None if logged(BASELINE) else "-m scripts.a1_baseline"
     if kind in ("freeze", "dslr"):
         return {"freeze": freeze, "dslr": dslr}[kind]()
-    return {"train": train, "evaluate": evaluate, "final": final}[kind](*rest, masks)
+    kinds = {"train": train, "grow": grow, "evaluate": evaluate, "valdump": valdump, "final": final}
+    return kinds[kind](*rest, masks)
 
 
 if __name__ == "__main__":

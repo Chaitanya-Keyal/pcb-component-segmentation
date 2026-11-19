@@ -102,12 +102,18 @@ kept has the highest mean of 12 x C1 + 16 x C2 over the two, the weights the ben
 give the two questions. The thresholds come from lowres: the instance one with the best
 instance F1 (searched in 0.10 to 1.00, as Sec. 6 says), the semantic one with the best C1.
 
-The final model is chosen by a rule fixed beforehand (`scripts/a2_runs.py`): the planned model
-and one change at a time are each trained once; the highest validation score wins, but a change
-must beat the planned model by half a percent of the scale (0.14 of 28) to replace it. The
-winner is trained again on every training board (validation boards included), stopped at its
-best epoch. This is done once the planned model and its stock-loss ablation are validated, so a
-frozen model exists early, and again after the last run.
+The final model is chosen by a rule fixed beforehand (`scripts/a2_runs.py`): the highest
+validation score wins, but a run must beat the planned model by half a percent of the scale
+(0.14 of 28) to replace it. The winner is trained again on every training board (validation
+boards included), stopped at its best epoch, keeping every setting it differs in. This is done
+once the planned model and its stock-loss ablation are validated, so a frozen model exists
+early, and again after the last run.
+
+The runs after that first choice each change one thing in the best run so far (dense matching
+with the stock mask loss if the stock loss won, stride-2 masks, masks as annotated), so a
+change is always tried on the model it would be added to. Each validated run's predictions on
+the validation boards are also kept (`scripts/a2_valdump.py`): two runs can then be compared
+board by board, and questions about a run answered on a CPU.
 
 Freezing (`scripts/a2_freeze.py`) turns a final run into the two checkpoint files, with its
 inference settings chosen by the same kind of rule on the lowres validation boards of the run
