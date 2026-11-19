@@ -25,6 +25,7 @@ class Piece:
     label: int
     score: float
     tile: tuple | None  # (x0, y0, x1, y1) of the tile it was predicted in, in board pixels
+    origin: tuple | None = None  # set by the caller to find the prediction again (Grad-CAM)
 
     @property
     def box(self):
@@ -88,7 +89,7 @@ def union(pieces):
     for p in pieces:
         mask |= _window(p, x0, y0, x1, y1)
     best = max(pieces, key=lambda p: p.score)
-    return Piece(x0, y0, mask, best.label, best.score, None)
+    return Piece(x0, y0, mask, best.label, best.score, None, best.origin)
 
 
 def stitch(pieces, merge_iou=0.5):

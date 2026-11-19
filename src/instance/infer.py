@@ -37,8 +37,8 @@ def normalize(images):
 @torch.no_grad()
 def predict_tiles(model, tiles, min_score=0.05, amp=True):
     """Per tile of a uint8 batch: its candidate instances as (label 1-25, score, bool mask at
-    tile size), and its semantic pair (best class 1-25 per pixel, uint8; that class's score in
-    [0, 1] times 255, uint8). amp: bfloat16 mixed precision, on a GPU."""
+    tile size, query), and its semantic pair (best class 1-25 per pixel, uint8; that class's
+    score in [0, 1] times 255, uint8). amp: bfloat16 mixed precision, on a GPU."""
     size = tiles.shape[-2:]
     amp = amp and tiles.device.type == "cuda"
     with torch.autocast(tiles.device.type, dtype=torch.bfloat16, enabled=amp):
@@ -61,7 +61,7 @@ def predict_tiles(model, tiles, min_score=0.05, amp=True):
         mask_score = (masks * binary).flatten(1).sum(1) / binary.flatten(1).sum(1).clamp(min=1)
         scores = top[keep] * mask_score
         instances = [
-            (int(labels[keep[k]]) + 1, float(scores[k]), binary[k].cpu().numpy())
+            (int(labels[keep[k]]) + 1, float(scores[k]), binary[k].cpu().numpy(), int(keep[k]))
             for k in torch.where(scores >= min_score)[0].tolist()
         ]
         results.append((instances, sem))
@@ -72,7 +72,8 @@ def predict_board(
     model, image, tile=1024, overlap=256, merge_iou=0.5, scale=1.0, batch_size=4, amp=True
 ):
     """For an H x W x 3 uint8 RGB board: its stitched instances (Pieces) and its semantic pair
-    (class, score x 255; both H x W uint8), all in the board's own pixels."""
+    (class, score x 255; both H x W uint8), all in the board's own pixels. A piece's origin is
+    the tile (its corner in the enlarged board) and the query that predicted it."""
     model.eval()
     device = next(model.parameters()).device
     height, width = image.shape[:2]
@@ -94,9 +95,10 @@ def predict_board(
             ]
         ).to(device)
         for (x0, y0), (found, sem) in zip(batch, predict_tiles(model, tiles, amp=amp), strict=True):
-            for label, score, mask in found:
+            for label, score, mask, query in found:
                 p = piece(mask, label, score, x0, y0, tile, w, h)
                 if p is not None:
+                    p.origin = (x0, y0, query)  # in the enlarged board's pixels
                     pieces.append(p)
             # The tile's own part of the board: without the margins it shares with its
             # neighbours, which see those pixels further from their edge.
@@ -131,4 +133,4 @@ def rescale(p, factor, height, width):
         interpolation=cv2.INTER_AREA if factor < 1 else cv2.INTER_NEAREST,
     )
     mask = mask >= 128
-    return Piece(x0, y0, mask, p.label, p.score, None) if mask.any() else None
+    return Piece(x0, y0, mask, p.label, p.score, None, p.origin) if mask.any() else None
