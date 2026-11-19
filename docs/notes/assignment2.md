@@ -60,8 +60,9 @@
 ## The resolution gap, and what we do about it
 
 The DSLR dataset documents its resolution: about 220 ppi, 8.7 px/mm. The source photos are much
-sharper. Our estimate of the ratio, from that figure and the source data: a median resistor in the training boards is
-52 px long (57 on Graph-F, 45 on Graph-W), where an 0805 resistor (2.0 mm) is 17 px at 220 ppi;
+sharper. Our estimate of the ratio, from that figure and the source data: a median resistor in
+the training boards is 52 px long (57 on Graph-F, 45 on Graph-W), where an 0805 resistor
+(2.0 mm) is 17 px at 220 ppi;
 a pin header's 2.54 mm pitch measures 53 to 96 px on two Graph-F boards (21 to 38 px/mm). So
 DSLR components should look about 3x smaller than what the model trains on (somewhere between
 2.4x and 4.4x, depending on the board). Two photos enlarged 3x, looked at without any label,
