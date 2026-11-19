@@ -5,10 +5,10 @@
 checkpoints/best_segment.ckpt was trained on all 152 official train boards, validation boards
 included, so it is scored on the official source test boards only, which neither it nor any
 Assignment II run trains on. Same tiling, stitching, reference and Sec. 6 scoring as the new
-model (src/instance/train.py), sharp and lowres (the boards shrunk 3x and predicted enlarged
-3x, as the DSLR photos are), at Assignment I's own threshold t* = 0.69 for both questions. Mask
-R-CNN has no semantic output, so its semantic map is painted from its instances. One row goes to
-each stats file.
+model (src/instance/train.py), sharp and lowres (the boards turned, shrunk 3x and predicted
+enlarged 3x, as the DSLR photos are), at Assignment I's own threshold t* = 0.69 for both
+questions. Mask R-CNN has no semantic output, so its semantic map is painted from its
+instances. One row goes to each stats file.
 """
 
 import pathlib
@@ -22,7 +22,7 @@ from src.common import stats
 from src.common.scoring import Scores
 from src.data.tiles import tile_grid
 from src.instance.infer import rescale
-from src.instance.train import INSTANCE_STATS, SEMANTIC_STATS, load_boards, report, shrink
+from src.instance.train import INSTANCE_STATS, SEMANTIC_STATS, load_boards, lowres, report
 from src.segmentation.infer import predict_board
 from src.segmentation.model import load
 
@@ -41,7 +41,7 @@ def main():
     results, seconds, tiles, began = {}, 0.0, 0, time.time()
     for name, split, e in (
         ("source_test", boards, 1.0),
-        ("source_test_lowres", shrink(boards, k), enlarge),
+        ("source_test_lowres", lowres(boards, k), enlarge),
     ):
         scores = Scores()
         for _, image, refs in split:
@@ -90,7 +90,14 @@ def main():
     }
     note = "trained on every official train board, so scored on the held-out test boards only"
     for path, task, part in ((INSTANCE_STATS, "instance", 1), (SEMANTIC_STATS, "semantic", 2)):
-        val_metrics = {"note": note, "lowres": {"shrunk_by": k, "predicted_enlarged_by": enlarge}}
+        val_metrics = {
+            "note": note,
+            "lowres": {
+                "boards": "turned by an angle set by their name, on black",
+                "shrunk_by": k,
+                "predicted_enlarged_by": enlarge,
+            },
+        }
         for name, r in results.items():
             val_metrics[name] = r[part] | {"summary": r[0]}
         stats.append_trial(

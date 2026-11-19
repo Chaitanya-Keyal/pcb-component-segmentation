@@ -16,11 +16,12 @@ and one row each goes to instance_stats.json and semantic_stats.json.
 Every score comes from whole boards (tiled, predicted, stitched; infer.py) against one fixed
 reference, so runs compare fairly: the boards' annotations with SAM's masks when they exist
 (scripts/sam_masks.py: the shapes the grading reference has), else as annotated. Each board is
-scored twice: as it is ("sharp"), and as a photo lowres_factor times coarser ("lowres"): the board
-and its reference masks are shrunk, and the model predicts the small board the way it will
-predict a DSLR photo, enlarged by `enlarge` (the DSLR photos are about 3x coarser than the
-sources). The checkpoint is chosen by the mean of the two; the thresholds on lowres, the
-condition the model will be used in. The official source test
+scored twice: as it is ("sharp"), and the way a DSLR photo shows a board ("lowres"): lying at an
+angle on a dark surface and lowres_factor times coarser (the DSLR photos are about 3x coarser
+than the sources). The board and its reference masks are turned and shrunk, and the model
+predicts the small board the way it will predict a DSLR photo, enlarged by `enlarge`. The
+checkpoint is chosen by the mean of the two; the thresholds on lowres, the condition the model
+will be used in. The official source test
 boards are scored once at the end, for reporting only: no run trains on them and nothing is
 chosen on them.
 
@@ -38,6 +39,7 @@ import pathlib
 import random
 import tempfile
 import time
+import zlib
 
 import cv2
 import numpy as np
@@ -50,7 +52,7 @@ from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS, NUM_CLASSES
 from src.common.viz import load_image
 from src.data.tiles import rasterise, tile_grid
-from src.instance.data import Tiles, collate, colour, worker_seed
+from src.instance.data import Tiles, collate, colour, move_patch, worker_seed
 from src.instance.infer import normalize, predict_board
 from src.instance.loss import Criterion, decoder_layers
 from src.instance.model import build, count_params, train_mode
@@ -140,13 +142,40 @@ def shrink_piece(p, k, height, width):
     return Piece(x0 + int(cols[0]), y0 + int(rows[0]), mask, p.label, p.score, None)
 
 
-def shrink(boards, k):
-    """The boards as photos k times coarser: images and reference masks block-averaged."""
+def turn_piece(p, matrix, width, height):
+    """A reference mask moved by the 2 x 3 `matrix` into a width x height frame, or None if
+    nothing of it is left."""
+    moved = move_patch(p.mask, p.x, p.y, matrix, width, height)
+    if moved is None:
+        return None
+    x, y, mask = moved[0], moved[1], moved[2] >= 0.5
+    rows, cols = np.flatnonzero(mask.any(axis=1)), np.flatnonzero(mask.any(axis=0))
+    if not len(rows):
+        return None
+    mask = mask[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
+    return Piece(x + int(cols[0]), y + int(rows[0]), mask, p.label, p.score, None)
+
+
+def lowres(boards, k):
+    """The boards the way the DSLR photos show theirs: lying at an angle (set by the board's
+    name, so it never changes) on a black surface, and k times coarser. Images and reference
+    masks are turned at full resolution, then block-averaged."""
     out = []
     for name, image, refs in boards:
-        h, w = image.shape[0] // k, image.shape[1] // k
+        h, w = image.shape[:2]
+        turn = cv2.getRotationMatrix2D((w / 2, h / 2), zlib.crc32(name.encode()) % 360, 1.0)
+        cos, sin = abs(turn[0, 0]), abs(turn[0, 1])
+        width, height = math.ceil(w * cos + h * sin), math.ceil(w * sin + h * cos)
+        turn[:, 2] += (width - w) / 2, (height - h) / 2
+        image = cv2.warpAffine(image, turn, (width, height), flags=cv2.INTER_LINEAR)
+        h, w = height // k, width // k
         small = cv2.resize(image[: h * k, : w * k], (w, h), interpolation=cv2.INTER_AREA)
-        small_refs = [q for q in (shrink_piece(r, k, h, w) for r in refs) if q is not None]
+        small_refs = []
+        for r in refs:
+            q = turn_piece(r, turn, width, height)
+            q = q and shrink_piece(q, k, h, w)
+            if q is not None:
+                small_refs.append(q)
         out.append((name, small, small_refs))
     return out
 
@@ -285,7 +314,13 @@ def make_loaders(s, held_out, device, workers):
     if not masks.exists():
         raise SystemExit(f"{masks} is missing (masks={s['masks']})")
     train_set = Tiles(
-        TILES, masks.name, lambda b: b not in held_out, True, s["scale_range"], s["degrade"]
+        TILES,
+        masks.name,
+        lambda b: b not in held_out,
+        True,
+        s["scale_range"],
+        s["rotate"],
+        s["degrade"],
     )
     args = {
         "batch_size": s["batch_size"],
@@ -454,7 +489,7 @@ def main():
     val = (
         load_boards("train", lambda b: b in held_out, 2 if args.probe else None) if validate else []
     )
-    val_low = shrink(val, s["lowres_factor"])
+    val_low = lowres(val, s["lowres_factor"])
 
     model = build(s).to(device)
     params_total, params_trainable = count_params(model)
@@ -571,7 +606,7 @@ def main():
     test = load_boards("test", lambda b: True, 2 if args.probe else None)
     for name, boards, enlarge in (
         ("source_test", test, 1.0),
-        ("source_test_lowres", shrink(test, s["lowres_factor"]), s["enlarge"]),
+        ("source_test_lowres", lowres(test, s["lowres_factor"]), s["enlarge"]),
     ):
         scores, sec, n = evaluate(model, boards, s, enlarge)
         results[name] = report(scores, thresholds)
@@ -625,7 +660,11 @@ def main():
         val_metrics = {
             "best_epoch": state["best_epoch"],
             "selection_score_per_epoch": state["val_proxy"],
-            "lowres": {"shrunk_by": s["lowres_factor"], "predicted_enlarged_by": s["enlarge"]},
+            "lowres": {
+                "boards": "turned by an angle set by their name, on black",
+                "shrunk_by": s["lowres_factor"],
+                "predicted_enlarged_by": s["enlarge"],
+            },
             "thresholds_from": "source_val_lowres" if validate else "a validated run",
         }
         for name, r in results.items():

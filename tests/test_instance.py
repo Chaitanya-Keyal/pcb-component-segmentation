@@ -5,6 +5,7 @@ python -m pytest tests
 
 import pathlib
 
+import cv2
 import numpy as np
 import pytest
 import torch
@@ -15,11 +16,11 @@ from transformers.models.mask2former.modeling_mask2former import Mask2FormerLoss
 from scripts.sam_masks import same_object
 from src.common.scoring import Scores
 from src.data.tiles import BoardMask
-from src.instance.data import place_mask
+from src.instance.data import IDENTITY, place_mask, placement
 from src.instance.infer import rescale
 from src.instance.loss import Criterion
 from src.instance.model import batchnorms, build, count_params
-from src.instance.train import shrink_piece
+from src.instance.train import lowres, shrink_piece
 from src.segmentation.stitch import Piece
 from src.semantic.infer import painted_map, semantic_map
 
@@ -82,12 +83,51 @@ def test_dense_mode_handles_empty_tiles():
 def test_masks_keep_their_area():
     mask = np.zeros((1024, 1024), np.uint8)
     mask[401:411, 301:309] = 1  # a 10 x 8 px part at odd offsets
-    x, y, patch = place_mask(mask, [301, 401, 8, 10], 1.0, (0, 0, 0, 0))
+    x, y, patch = place_mask(mask, [301, 401, 8, 10], IDENTITY)
     full = np.zeros((512, 512), np.float32)
     full[y : y + patch.shape[0], x : x + patch.shape[1]] = patch
     assert np.allclose(full, mask.reshape(512, 2, 512, 2).mean(axis=(1, 3)))
-    _, _, patch = place_mask(mask, [301, 401, 8, 10], 2.0, (300, 400, 0, 0))
-    assert patch.sum() * 4 == pytest.approx(80 * 4)
+
+
+def test_masks_move_with_the_image():
+    """Zoomed and turned at random, a mask lands where the same pixels of the image do."""
+    rng = np.random.default_rng(0)
+    np.random.seed(0)
+    for trial in range(40):
+        mask = np.zeros((1024, 1024), np.uint8)
+        w, h = (int(v) for v in rng.integers(20, 200, 2))
+        x, y = int(rng.integers(0, 1024 - w)), int(rng.integers(0, 1024 - h))
+        mask[y : y + h, x : x + w] = 1
+        zoom = float(np.exp(rng.uniform(np.log(0.5), np.log(2))))
+        shrink, warp, to_frame = placement(zoom, float(rng.uniform(0, 360)) if trial % 2 else 0.0)
+        image = np.repeat((mask * 255)[..., None], 3, 2)
+        if shrink < 1:
+            side = round(1024 * shrink)
+            image = cv2.resize(image, (side, side), interpolation=cv2.INTER_AREA)
+        frame = cv2.warpAffine(image, warp, (1024, 1024), flags=cv2.INTER_LINEAR)[..., 0] / 255
+        want = frame.reshape(512, 2, 512, 2).mean(axis=(1, 3))
+        got = np.zeros((512, 512))
+        placed = place_mask(mask, [x, y, w, h], to_frame)
+        if placed is not None:
+            px, py, patch = placed
+            got[py : py + patch.shape[0], px : px + patch.shape[1]] = patch
+        if want.sum() > 50:
+            assert np.minimum(want, got).sum() / np.maximum(want, got).sum() > 0.9
+
+
+def test_lowres_boards_are_turned_with_their_references():
+    image = np.zeros((90, 150, 3), np.uint8)
+    image[30:60, 60:120] = 255  # one bright part: the image and its reference must stay together
+    part = blob(60, 30, 60, 30, 4)
+    for name in ("a", "board", "pcb_7"):  # three angles
+        ((_, small, refs),) = lowres([(name, image, [part])], 3)
+        assert len(refs) == 1 and refs[0].label == 4
+        r = refs[0]
+        placed = np.zeros(small.shape[:2], bool)
+        placed[r.y : r.y + r.mask.shape[0], r.x : r.x + r.mask.shape[1]] = r.mask
+        bright = small[..., 0] >= 128
+        assert (placed & bright).sum() / (placed | bright).sum() > 0.85
+        assert abs(int(placed.sum()) - 200) <= 30  # 60 x 30 px, 9 times fewer
 
 
 def blob(x, y, w, h, label, score=1.0):

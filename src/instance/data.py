@@ -6,17 +6,21 @@ scripts/build_tiles.py). Masks come at half the tile's resolution (512 px), area
 mask pixel holds the fraction of it the component covers: the loss never needs more (it works at
 1/4 or 1/2 resolution), and half-resolution masks keep the loading fast.
 
-Training augments every tile (augment):
-- scale: zoomed by a factor drawn log-uniformly from scale_range, then cropped back to 1024 px or
-  padded, so components are seen at sizes far from the ones in the source photos (the DSLR
-  photos' scale differs from the sources'). Large-scale jitter is part of Mask2Former's own
-  training recipe. The padding is a random backdrop 4 times in 5 (backdrop()), black otherwise:
-  the DSLR photos show boards lying on a surface (the dataset ships whole-board masks for that
-  reason), the teacher's quality control removes whatever it detects off the board (Sec. 3, T3),
-  and the source images hardly ever show anything but board.
+Training augments every tile (augment). What the DSLR photos are like is taken from the
+assignment and the dataset's own description: boards photographed whole, lying on a surface (the
+dataset ships whole-board masks for that reason), in 3 to 5 orientations each, at about 220 ppi.
+- scale: zoomed by a factor drawn log-uniformly from scale_range and placed at random, so
+  components are seen at sizes far from the ones in the source photos. Large-scale jitter is
+  part of Mask2Former's own training recipe.
+- angle: half the tiles are also turned by a random angle (rotate). The source boards are all
+  photographed square to the frame; the DSLR boards lie at any angle.
+- surface: where the zoomed, turned tile leaves the frame empty, a random backdrop shows 4
+  times in 5 (backdrop()), black otherwise; 1 tile in 20 is backdrop alone. The source images
+  hardly ever show anything but board, and the teacher's quality control removes whatever it
+  detects off the board (Sec. 3, T3), so the model must find nothing there.
 - resolution: half the tiles are shrunk by a factor drawn uniformly in [1, 4], then enlarged
-  back, so they hold the detail of a coarser photo. The DSLR photos have about 8.7 px/mm (220
-  ppi) against roughly 25-40 px/mm in the source photos, and are enlarged about 3x at inference
+  back, so they hold the detail of a coarser photo. The DSLR photos have about 8.7 px/mm
+  against roughly 25-40 px/mm in the source photos, and are enlarged at inference
   (src/instance/infer.py), so their components look like this: the right size, less detail.
 - one of the 8 flips and right-angle turns
 - colour: brightness, contrast and saturation +-30%, hue +-0.05 (solder masks come in many
@@ -39,13 +43,26 @@ from src.common.masks import decode
 TILE = 1024
 TARGET = 512  # mask resolution handed to the loss
 MIN_TARGET_AREA = 4.0  # a component smaller than this after zooming (in 512 px pixels) is dropped
+BACKDROP_ONLY = 0.05  # share of training tiles that show the backdrop alone
+IDENTITY = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
 
 
 class Tiles(torch.utils.data.Dataset):
-    def __init__(self, root, annotations, keep, augment=False, scale_range=(0.5, 2.0), degrade=0.5):
+    def __init__(
+        self,
+        root,
+        annotations,
+        keep,
+        augment=False,
+        scale_range=(0.5, 2.0),
+        rotate=0.5,
+        degrade=0.5,
+    ):
         """root: tile folder; annotations: its COCO file (masks per tile); keep(board name) says
-        which boards' tiles to use; degrade: the share of training tiles given less detail."""
-        self.root, self.augment, self.degrade = pathlib.Path(root), augment, degrade
+        which boards' tiles to use; rotate and degrade: the shares of training tiles turned by a
+        random angle and given less detail."""
+        self.root, self.augment = pathlib.Path(root), augment
+        self.rotate, self.degrade = rotate, degrade
         self.log_scale = (math.log(scale_range[0]), math.log(scale_range[1]))
         doc = json.loads((self.root / annotations).read_text())
         self.tiles = [im for im in doc["images"] if keep(im["board"])]
@@ -68,17 +85,22 @@ class Tiles(torch.utils.data.Dataset):
 
     def __getitem__(self, i):
         tile = self.tiles[i]
+        if self.augment and np.random.rand() < BACKDROP_ONLY:
+            image = torch.from_numpy(backdrop()).permute(2, 0, 1)
+            nothing = torch.zeros(0, dtype=torch.int64), torch.zeros(0, TARGET, TARGET).half()
+            return image, {"labels": nothing[0], "masks": nothing[1]}
         image = cv2.cvtColor(cv2.imread(str(self.root / tile["file_name"])), cv2.COLOR_BGR2RGB)
+        to_frame = IDENTITY
         if self.augment:
             zoom = math.exp(np.random.uniform(*self.log_scale))
-            image, place = zoom_tile(image, zoom)
+            angle = np.random.uniform(0, 360) if np.random.rand() < self.rotate else 0.0
+            shrink, warp, to_frame = placement(zoom, angle)
+            image = place_tile(image, shrink, warp)
             if np.random.rand() < self.degrade:
                 image = coarsen(image, np.random.uniform(1, 4))
-        else:
-            zoom, place = 1.0, (0, 0, 0, 0)
         labels, masks = [], torch.zeros(len(self.anns[tile["id"]]), TARGET, TARGET)
         for a in self.anns[tile["id"]]:
-            placed = place_mask(decode(a["segmentation"]), a["bbox"], zoom, place)
+            placed = place_mask(decode(a["segmentation"]), a["bbox"], to_frame)
             if placed is not None and placed[2].sum() >= MIN_TARGET_AREA:
                 x, y, patch = placed
                 masks[len(labels), y : y + patch.shape[0], x : x + patch.shape[1]] = (
@@ -91,30 +113,66 @@ class Tiles(torch.utils.data.Dataset):
         return image, {"labels": torch.tensor(labels, dtype=torch.int64), "masks": masks.half()}
 
 
-def zoom_tile(image, zoom):
-    """The tile zoomed by `zoom` into a TILE x TILE frame: a random window of a zoomed-in tile,
-    or the zoomed-out tile at a random place on black. Returns the frame and the placement
-    (x, y of the window in the tile; x, y of the tile in the frame), in tile pixels."""
-    if zoom >= 1:
-        w = round(TILE / zoom)
-        x, y = np.random.randint(0, TILE - w + 1, size=2)
-        crop = image[y : y + w, x : x + w]
-        return cv2.resize(crop, (TILE, TILE), interpolation=cv2.INTER_LINEAR), (x, y, 0, 0)
-    n = round(TILE * zoom)
-    ox, oy = np.random.randint(0, TILE - n + 1, size=2)
-    frame = backdrop() if np.random.rand() < 0.8 else np.zeros_like(image)
-    frame[oy : oy + n, ox : ox + n] = cv2.resize(image, (n, n), interpolation=cv2.INTER_AREA)
-    return frame, (0, 0, ox, oy)
+def placement(zoom, angle):
+    """Where a tile zoomed by `zoom` and turned by `angle` degrees goes in the TILE x TILE frame,
+    at random: a zoomed-in tile shows a random window, a zoomed-out one sits at a random place.
+    Returns (shrink, warp, to_frame): the tile is first shrunk by `shrink` (pixels averaged, so a
+    zoomed-out tile does not alias), then moved by the 2 x 3 matrix `warp`; `to_frame` is the
+    2 x 3 matrix from tile to frame coordinates that the two amount to."""
+    side = round(TILE * min(zoom, 1.0))  # of the tile after shrinking
+    shrink, scale = side / TILE, max(zoom, 1.0)
+    reach = TILE / (2 * scale)  # half of what the frame shows, in shrunk-tile pixels
+    pivot = np.random.uniform(reach, side - reach, 2) if side / 2 > reach else (side / 2,) * 2
+    lands = np.random.uniform(side / 2, TILE - side / 2, 2) if side < TILE else (TILE / 2,) * 2
+    warp = cv2.getRotationMatrix2D((float(pivot[0]), float(pivot[1])), angle, scale)
+    warp[:, 2] += np.asarray(lands) - np.asarray(pivot)
+    # cv2.resize keeps pixel centres: x -> shrink * (x + 0.5) - 0.5
+    first = np.array([[shrink, 0, (shrink - 1) / 2], [0, shrink, (shrink - 1) / 2]])
+    to_frame = np.hstack(
+        [warp[:, :2] @ first[:, :2], (warp[:, :2] @ first[:, 2] + warp[:, 2])[:, None]]
+    )
+    return shrink, warp, to_frame
+
+
+def place_tile(image, shrink, warp):
+    """The tile shrunk and moved as placement() says; the part of the frame it leaves empty
+    shows a random backdrop 4 times in 5, black otherwise."""
+    if shrink < 1:
+        side = round(TILE * shrink)
+        image = cv2.resize(image, (side, side), interpolation=cv2.INTER_AREA)
+    frame = cv2.warpAffine(image, warp, (TILE, TILE), flags=cv2.INTER_LINEAR)
+    covered = cv2.warpAffine(
+        np.full(image.shape[:2], 255, np.uint8), warp, (TILE, TILE), flags=cv2.INTER_NEAREST
+    )
+    empty = covered == 0
+    if empty.any() and np.random.rand() < 0.8:
+        frame[empty] = backdrop()[empty]
+    return frame
 
 
 def backdrop():
-    """A random surface with no components on it: one colour (dark more often than light) with
-    soft blotches and fine noise."""
-    colour = np.random.uniform(0, 255, 3) * np.random.uniform(0, 1) ** 2
+    """A random surface with no components on it: one colour (dark more often than light),
+    sometimes meeting a second one along a straight edge, with soft blotches, fine noise and
+    bright specks, as dust shows on a dark cloth."""
+
+    def shade():
+        return np.random.uniform(0, 255, 3) * np.random.uniform(0, 1) ** 2
+
+    out = np.empty((TILE, TILE, 3), np.float32)
+    out[:] = shade()
+    if np.random.rand() < 0.3:
+        turn, offset = np.random.uniform(0, np.pi), np.random.uniform(-TILE / 2, TILE / 2)
+        y, x = np.mgrid[:TILE, :TILE] - TILE / 2
+        out[x * np.cos(turn) + y * np.sin(turn) > offset] = shade()
     blotches = np.random.normal(0, np.random.uniform(0, 25), (16, 16)).astype(np.float32)
-    blotches = cv2.resize(blotches, (TILE, TILE), interpolation=cv2.INTER_CUBIC)[..., None]
-    noise = np.random.normal(0, np.random.uniform(0, 8), (TILE, TILE, 3)).astype(np.float32)
-    return np.clip(colour + blotches + noise, 0, 255).astype(np.uint8)
+    out += cv2.resize(blotches, (TILE, TILE), interpolation=cv2.INTER_CUBIC)[..., None]
+    out += np.random.normal(0, np.random.uniform(0, 8), (TILE, TILE, 3)).astype(np.float32)
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    for _ in range(np.random.randint(0, 200)):
+        centre = tuple(int(v) for v in np.random.randint(0, TILE, 2))
+        grey = int(np.random.randint(80, 256))
+        cv2.circle(out, centre, int(np.random.randint(1, 4)), (grey, grey, grey), -1)
+    return out
 
 
 def coarsen(image, factor):
@@ -126,40 +184,40 @@ def coarsen(image, factor):
     return cv2.resize(small, size, interpolation=cv2.INTER_LINEAR)
 
 
-def place_mask(mask, bbox, zoom, place):
-    """A tile mask moved and zoomed as zoom_tile moved the image, at TARGET resolution:
-    (x, y, patch) with patch the component's area-averaged footprint at (x, y), or None if it
-    left the frame. Only its box is resampled, at full resolution, then averaged over exact
-    2 x 2 blocks, so a small part keeps its true area (rounding its corners at half resolution
-    would grow a 10 px part by up to 40%)."""
-    x, y, ox, oy = place
-    window = round(TILE / zoom) if zoom >= 1 else TILE
-    bx, by, bw, bh = bbox
-    x0, y0 = max(bx, x), max(by, y)
-    x1, y1 = min(bx + bw, x + window), min(by + bh, y + window)
+def move_patch(patch, x, y, matrix, width, height, even=False):
+    """A mask patch whose top-left pixel is (x, y), moved by the 2 x 3 `matrix` into a
+    width x height frame: (x0, y0, the float patch that lands at (x0, y0)), or None if it leaves
+    the frame. Only the region the patch lands in is computed; with even, on even corners."""
+    h, w = patch.shape
+    corners = np.array([[x, y], [x + w - 1, y], [x, y + h - 1], [x + w - 1, y + h - 1]])
+    moved = corners @ matrix[:, :2].T + matrix[:, 2]
+    # A pixel wider than the corners, for the interpolation.
+    x0, y0 = (max(int(v) - 1, 0) for v in np.floor(moved.min(axis=0)))
+    x1, y1 = (int(v) + 2 for v in np.ceil(moved.max(axis=0)))
+    x1, y1 = min(x1, width), min(y1, height)
+    if even:
+        x0, y0, x1, y1 = x0 - x0 % 2, y0 - y0 % 2, x1 + x1 % 2, y1 + y1 % 2
     if x0 >= x1 or y0 >= y1:
         return None
-    # The box's corners in the frame, in full-resolution pixels.
-    fx0, fx1 = (round((v - x) * zoom + ox) for v in (x0, x1))
-    fy0, fy1 = (round((v - y) * zoom + oy) for v in (y0, y1))
-    fx1, fy1 = min(fx1, TILE), min(fy1, TILE)
-    if fx0 >= fx1 or fy0 >= fy1:
+    to_region = matrix.copy()
+    to_region[:, 2] += matrix[:, :2] @ (x, y) - (x0, y0)
+    size = (x1 - x0, y1 - y0)
+    return x0, y0, cv2.warpAffine(patch.astype(np.float32), to_region, size, flags=cv2.INTER_LINEAR)
+
+
+def place_mask(mask, bbox, to_frame):
+    """A tile mask moved as `to_frame` (2 x 3, tile to frame) moved the image, at TARGET
+    resolution: (x, y, patch) with patch the component's area-averaged footprint at (x, y), or
+    None if it left the frame. Only its box is resampled, at full resolution, then averaged
+    over exact 2 x 2 blocks, so a small part keeps its true area (rounding its corners at half
+    resolution would grow a 10 px part by up to 40%)."""
+    bx, by, bw, bh = bbox
+    moved = move_patch(mask[by : by + bh, bx : bx + bw], bx, by, to_frame, TILE, TILE, even=True)
+    if moved is None:
         return None
-    patch = mask[y0:y1, x0:x1].astype(np.float32)
-    if patch.shape != (fy1 - fy0, fx1 - fx0):
-        shrink = zoom < 1
-        patch = cv2.resize(
-            patch,
-            (fx1 - fx0, fy1 - fy0),
-            interpolation=cv2.INTER_AREA if shrink else cv2.INTER_LINEAR,
-        )
-    # Pad to even corners, then average 2 x 2 blocks.
-    ex0, ey0 = fx0 - fx0 % 2, fy0 - fy0 % 2
-    ex1, ey1 = fx1 + fx1 % 2, fy1 + fy1 % 2
-    buf = np.zeros((ey1 - ey0, ex1 - ex0), dtype=np.float32)
-    buf[fy0 - ey0 : fy1 - ey0, fx0 - ex0 : fx1 - ex0] = patch
-    small = buf.reshape(buf.shape[0] // 2, 2, buf.shape[1] // 2, 2).mean(axis=(1, 3))
-    return ex0 // 2, ey0 // 2, small
+    x, y, full = moved
+    small = full.reshape(full.shape[0] // 2, 2, full.shape[1] // 2, 2).mean(axis=(1, 3))
+    return x // 2, y // 2, small
 
 
 def flip_turn(image, masks):

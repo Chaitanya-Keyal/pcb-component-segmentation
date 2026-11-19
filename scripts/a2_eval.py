@@ -20,7 +20,7 @@ import torch
 
 from src.common.splits import val_boards
 from src.instance.model import load
-from src.instance.train import evaluate, load_boards, proxy, report, shrink
+from src.instance.train import evaluate, load_boards, lowres, proxy, report
 
 
 def main():
@@ -37,13 +37,13 @@ def main():
         raise SystemExit(f"{args.run} was trained on the validation boards too")
     held_out = set(val_boards())
     sharp = load_boards("train", lambda b: b in held_out, sam=not args.annotated)
-    lowres = shrink(sharp, s["lowres_factor"])
+    small = lowres(sharp, s["lowres_factor"])
     what = ("annotated masks, " if args.annotated else "") + (
         "painted map, " if args.painted else ""
     )
     rows = {}
     for e in args.enlarge or [s["enlarge"]]:
-        low = report(evaluate(model, lowres, s, e, args.painted)[0])[0]
+        low = report(evaluate(model, small, s, e, args.painted)[0])[0]
         rows[f"{what}lowres enlarged {e:g}x"] = low | {"proxy": round(proxy(low), 4)}
     if not args.enlarge:
         full = report(evaluate(model, sharp, s, painted=args.painted)[0])[0]
