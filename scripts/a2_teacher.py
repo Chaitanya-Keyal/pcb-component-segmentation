@@ -4,9 +4,12 @@
     python -m scripts.a2_teacher predict        # its instances on the validation boards
     python -m scripts.a2_teacher score <run>    # how far a validated run agrees with it
     python -m scripts.a2_teacher dslr           # its instances on the sample of DSLR photos
+    python -m scripts.a2_teacher copies --seed 2   # two copies against each other
 
 --seed N trains and predicts another copy (kept under ..._sN): how far two copies agree with
-each other is the most any student could agree with one of them.
+each other is the most any student could agree with one of them. --conf keeps only the
+teacher's instances at or above a confidence as the reference (score, copies): the
+instructor's threshold is unknown, so a finding should hold at more than one.
 
 The benchmark marks measure agreement with the instructor's teacher: a YOLO26-L adapted on the
 25-class source data, each of its boxes turned into a mask by SAM (Sec. 3, T1 to T4). That
@@ -281,21 +284,45 @@ def per_class(scores, t):
     }
 
 
-def score(run):
-    """The run against the teacher (the teacher's instances as the reference, the run's own
-    thresholds from its validation), and the teacher against the annotations."""
+def copies(seed, conf):
+    """The first copy and the one of this seed, each scored against the other's instances."""
+    names = NAME, copy(seed)[1]
+    done = json.loads((VAL_PRED / NAME / "done.json").read_text())
+    out = {"confidence": conf}
+    for condition, boards in done.items():
+        out[condition] = {}
+        for ours, reference in (names, names[::-1]):
+            scores = None
+            for board, (height, width, unit) in boards.items():
+                scores = scores or Scores(unit)
+                preds, _ = read(VAL_PRED / ours / condition / f"{board}.npz")
+                refs, _ = read(VAL_PRED / reference / condition / f"{board}.npz")
+                scores.add_board(preds, [r for r in refs if r.score >= conf], height, width)
+            out[condition][f"{ours}_vs_{reference}"] = scores.summary()
+            print(f"{condition}: {ours} against {reference}: {scores.summary()}")
+    path = pathlib.Path("results/plots/teacher")
+    path.mkdir(parents=True, exist_ok=True)
+    (path / f"copies_conf{conf:g}.json").write_text(json.dumps(out, indent=2) + "\n")
+
+
+def score(run, conf):
+    """The run against the teacher (the teacher's instances at or above the confidence as the
+    reference, the run's own thresholds from its validation), and the teacher against the
+    annotations."""
     thresholds = json.loads(pathlib.Path("instance_stats.json").read_text())["trials"]
     row = next(t for t in thresholds if t["run_id"] == run)
     semantic = json.loads(pathlib.Path("semantic_stats.json").read_text())["trials"]
     t_sem = next(t for t in semantic if t["run_id"] == run)["threshold"]
     done = json.loads((VAL_PRED / NAME / "done.json").read_text())
     out = {"run": run, "instance_threshold": row["threshold"], "semantic_threshold": t_sem}
+    out["teacher_confidence"] = conf
     for condition, boards in done.items():
         agreement, teacher_quality = None, None
         for name, (height, width, unit) in boards.items():
             agreement = agreement or Scores(unit)
             teacher_quality = teacher_quality or Scores(unit)
             teacher, _ = read(VAL_PRED / NAME / condition / f"{name}.npz")
+            teacher = [p for p in teacher if p.score >= conf]
             ours, pair = read(VAL_PRED / run / condition / f"{name}.npz")
             annotated, _ = read(VAL_PRED / run / condition / f"{name}_ref.npz")
             agreement.add_board(ours, teacher, height, width, pair)
@@ -318,17 +345,19 @@ def score(run):
         print(f"{condition}: the teacher against the annotations: {own}")
     path = pathlib.Path("results/plots/teacher")
     path.mkdir(parents=True, exist_ok=True)
-    (path / f"{run}.json").write_text(json.dumps(out, indent=2) + "\n")
+    name = run if conf == CONF else f"{run}_conf{conf:g}"
+    (path / f"{name}.json").write_text(json.dumps(out, indent=2) + "\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=("train", "predict", "score", "dslr"))
+    parser.add_argument("what", choices=("train", "predict", "score", "dslr", "copies"))
     parser.add_argument("run", nargs="?")
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--boards", type=int, default=12, help="of the DSLR sample")
+    parser.add_argument("--conf", type=float, default=CONF, help="of the reference's instances")
     args = parser.parse_args()
     if args.what == "train":
         train(args.epochs, args.batch, args.seed)
@@ -336,5 +365,7 @@ if __name__ == "__main__":
         predict(sam_predictor, args.seed)
     elif args.what == "dslr":
         dslr(sam_predictor, args.boards)
+    elif args.what == "copies":
+        copies(args.seed, args.conf)
     else:
-        score(args.run)
+        score(args.run, args.conf)
