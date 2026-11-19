@@ -35,6 +35,8 @@ docs/experiments.md.
   rules allow, and what changes from Assignment I
 - [mask2former.md](mask2former.md): the model, matching and loss, our dense-mask change, data,
   training, and how the checkpoint and thresholds are chosen
+- [mask2former_trials.md](mask2former_trials.md): every run and what it showed, the ablation,
+  the frozen inference settings, and what our copy of the teacher says
 
 Both exercises' files follow the same order, and every file opens with an In short: the model
 in code, loss, optimizer, imbalance, augmentation, mixed precision, choosing the checkpoint and
