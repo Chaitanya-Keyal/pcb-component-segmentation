@@ -192,7 +192,8 @@ def predict(make_predictor):
 
     s, _ = settings([])
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = yolo()(str(RUN / "weights" / "best.pt"))
+    # The last weights: the library's "best" ones are picked on tiles of these very boards.
+    model = yolo()(str(RUN / "weights" / "last.pt"))
     predictor = make_predictor(device)
     held_out = set(val_boards())
     sharp = load_boards("train", lambda b: b in held_out)
