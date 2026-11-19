@@ -115,6 +115,8 @@ it repeats:
 - the enlargement of a photo stays at the planned 3x unless another factor (1.5, 2, 4) scores
   better by the same margin;
 - same-class mask NMS (IoU 0.5) stays off unless it scores better by that margin;
+- the semantic map stays the model's own unless the map painted from the instances scores
+  better by that margin;
 - the two thresholds are the best ones under those settings.
 
 `best_instance.ckpt` and `best_semantic.ckpt` are one file written twice (one model answers

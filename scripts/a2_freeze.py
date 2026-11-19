@@ -9,6 +9,8 @@ boards held out), by rules fixed before any run had finished:
 - the enlargement of a photo: the planned factor (config.yml: the resolution ratio the DSLR
   set documents) unless another factor scores better by BAND or more;
 - same-class mask NMS: off unless it scores better by BAND or more at that enlargement;
+- the semantic map: the model's own (src/instance/infer.py) unless the map painted from the
+  instances scores better by BAND or more under these settings;
 - the two thresholds: the best ones under these settings.
 
 The score is the one every choice is made by (12 C1 + 16 C2, scripts/a2_runs.py), on the lowres
@@ -59,6 +61,10 @@ def main():
     plain, with_nms = rows[a2_eval.label(enlarge)], rows[a2_eval.label(enlarge, nms=NMS)]
     nms = NMS if with_nms["proxy"] - plain["proxy"] >= BAND else None
     row = with_nms if nms else plain
+    if a2_eval.label(enlarge, painted=True, nms=nms) not in rows:
+        rows = a2_eval.score(run, enlarge=[enlarge], painted=True, nms=nms)
+    painted = rows[a2_eval.label(enlarge, painted=True, nms=nms)]
+    paint = painted["proxy"] - row["proxy"] >= BAND
 
     best_pt = f"checkpoints/a2/{choice['final_run']}/best.pt"
     saved = torch.load(best_pt, map_location="cpu", weights_only=True)
@@ -73,11 +79,12 @@ def main():
             "min_score": MIN_SCORE,
             "enlarge": enlarge,
             "nms": nms,
+            "semantic_from": "instances" if paint else "queries",
             "amp": s["amp"],
         },
         "thresholds": {
             "instance": row["instance_threshold"],
-            "semantic": row["semantic_threshold"],
+            "semantic": (painted if paint else row)["semantic_threshold"],
         },
         "classes": ABBREVS,
         "run": choice["final_run"],
@@ -94,6 +101,7 @@ def main():
         "band": BAND,
         "lowres_score_by_enlargement": {f"{e:g}": by_factor[e] for e in factors},
         "lowres_score_with_nms": with_nms["proxy"],
+        "lowres_score_painted_map": painted["proxy"],
         "inference": frozen["inference"],
         "thresholds": frozen["thresholds"],
         "parameters": count_params(model)[0],

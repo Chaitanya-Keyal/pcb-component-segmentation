@@ -4,8 +4,10 @@
 
 scripts/slurm/a2_steps.sh asks for steps 1, 2, 3, ... and runs what is printed (as arguments
 of `python -u`). A step with nothing left to do prints nothing, so a job submitted again goes
-on where the last one stopped, and the list (STEPS) can still change while an earlier step
-runs. <masks> says which masks exist: sam, or source if SAM's could not be made.
+on where the last one stopped. A job asks for each number once, so while one runs, steps may
+be added to the list (STEPS) after the step that is running, but none moved or removed before
+it: the numbers would shift and a step would be skipped until the next job. <masks> says which
+masks exist: sam, or source if SAM's could not be made.
 
 The training runs are the planned model and one change at a time (RUNS), each trained once on
 the fixed split, the validation boards held out. A run's score is what its checkpoint was

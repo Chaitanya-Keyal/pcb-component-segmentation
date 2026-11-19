@@ -13,6 +13,9 @@ scored, and of the dataset only the photos are read. data/interim/dslr/<run>/<ph
 keeps every candidate instance (class, score, box, mask, and the tile and query it came from,
 which Grad-CAM needs) and the semantic pair; done.json lists the photos with their sizes and
 the seconds they took, once all are there.
+
+These files stay unopened until no run can be added any more (the last final model is frozen):
+a look at them before that could steer a choice that must rest on source data alone.
 """
 
 import argparse

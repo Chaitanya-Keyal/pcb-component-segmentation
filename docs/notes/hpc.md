@@ -131,9 +131,11 @@ queue again. What we do about it:
    `--probe` there.
 8. **The job asks Python for its steps, one at a time** (`scripts/slurm/a2_steps.sh`,
    `scripts/a2_runs.py`). Bash reads a script while it runs it, so a job's shell script must
-   never change under it. A Python file is read when its step starts, so the list of steps,
-   their order and the later steps themselves can still be changed and pulled while an earlier
-   step trains, without queueing again.
+   never change under it. A Python file is read when its step starts, so later steps can
+   still be fixed, and new ones added after the step that is running, and pulled while it
+   trains, without queueing again. A step must not be moved or removed before the running one:
+   the job asks for each number once, so the rest would shift and one step would be skipped
+   until the next job.
 9. **A failed job keeps its slot for a while.** The first time the probe, a training run or
    the step list fails, the job waits up to 30 minutes: fix the cause, pull, then
    `touch logs/retry` and it starts its steps again (finished ones are skipped, a run cut short

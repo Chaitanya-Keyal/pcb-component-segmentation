@@ -109,5 +109,10 @@ validation.
 - Source data only for training, thresholds and checkpoint choice; the DSLR photos are touched
   only after the model is frozen. Nothing is chosen on the source test boards either: they are
   scored once per run, for reporting.
+- The GPU job predicts a sample of DSLR photos as soon as a final model is frozen
+  (`scripts/a2_dslr.py`), because every job waits about a day in the queue. Those files stay
+  unopened until no run can be added any more: a look at them earlier could steer which run we
+  add or pick. The sample itself is fixed by rule (the boards in a seeded order, the first
+  photo of each), not picked by eye.
 - Nothing is called "accuracy" on DSLR: scores against the teacher are pseudo-reference
   agreement, and we have none of those (no teacher masks were released).
