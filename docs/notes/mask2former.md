@@ -4,7 +4,8 @@
 
 1. **What it predicts.** 100 learned "queries" each propose one component: a mask and a class
    (25 classes or "no object"). The same output gives instances (each kept query) and a
-   semantic map (each pixel takes the class of the best query covering it).
+   semantic map (each pixel's score for a class is the sum over queries of class probability x
+   mask probability; the best class is kept where its score passes a threshold).
 2. **Three parts.** A backbone (EfficientNet-B0, 3.6M parameters, ImageNet weights) turns the
    tile into features at 1/4 to 1/32 resolution; the pixel decoder (6 layers of multi-scale
    deformable attention) mixes those scales; the transformer decoder (6 masked-attention
@@ -68,7 +69,7 @@ heads 9.7M.
   if it fits its box, on Graph-F if it overlaps the human mask with IoU >= 0.5 (assignment2.md).
 - Zoom: each tile scaled by a factor drawn log-uniformly in [0.5, 2], then cropped or padded
   back to 1024 px (large-scale jitter, part of Mask2Former's recipe; the DSLR photos' scale is
-  unknown at training time).
+  only known roughly). The padding is a random backdrop 4 times in 5 (assignment2.md).
 - Coarse detail: half the tiles are shrunk by 1 to 4x and enlarged back (the DSLR photos are
   about 3x coarser than the sources; assignment2.md).
 - Flips and right-angle turns; colour (brightness, contrast, saturation, hue, slight blur) on the
@@ -91,15 +92,26 @@ thousand steps) is what gets validated and kept; it smooths out the noise of the
 ## Choosing the checkpoint and the thresholds
 
 Every 5 epochs from epoch 15, the validation boards are predicted whole (tiled, predicted,
-stitched) and scored with the Sec. 6 metrics, twice: as they are, and with 3x coarser detail (the
-DSLR condition). The checkpoint kept has the highest mean of 12 x C1 + 16 x C2 over the two, the
-weights the benchmark marks give the two questions. The thresholds come from the coarse version:
-the instance one with the best instance F1 (searched in 0.10 to 1.00, as Sec. 6 says), the
-semantic one with the best C1.
+stitched) and scored with the Sec. 6 metrics, twice: sharp, and lowres (shrunk 3x and predicted
+enlarged, the DSLR condition; assignment2.md). The checkpoint kept has the highest mean of
+12 x C1 + 16 x C2 over the two, the weights the benchmark marks give the two questions. The
+thresholds come from lowres: the instance one with the best instance F1 (searched in 0.10 to
+1.00, as Sec. 6 says), the semantic one with the best C1.
+
+The final model is chosen by a rule fixed beforehand (`scripts/a2_runs.py`): the planned model
+and one change at a time are each trained once; the highest validation score wins, but a change
+must beat the planned model by half a percent of the scale to replace it. The winner is trained
+again on every training board (validation boards included), stopped at its best epoch.
 
 ## Inference
 
-DSLR photos are enlarged 3x first. Per tile: each query's top class, its mask (logits upsampled, probability > 0.5) and its score
-(class probability x mean mask probability inside the mask). Queries scoring under 0.05 are
-dropped, the rest are stitched across tiles as in Assignment I. The semantic map paints each
-pixel with the class of the highest-scoring instance above the semantic threshold.
+DSLR photos are enlarged first (`enlarge`). Then, per tile:
+- instances: each query's top class, its mask (logits upsampled, probability > 0.5) and its score
+  (class probability x mean mask probability inside the mask). Queries scoring under 0.05 are
+  dropped, the rest are stitched across tiles as in Assignment I.
+- semantic: per pixel and class, the sum over queries of class probability x mask probability
+  (Mask2Former's own semantic inference); the best class and its score are kept. Where tiles
+  overlap, a pixel comes from the tile it lies deepest in. The map keeps the class where the
+  score passes the semantic threshold, and background (0) elsewhere, which also stands for
+  "unknown": the model never invents a 26th class.
+Both are mapped back to the photo's own pixels.

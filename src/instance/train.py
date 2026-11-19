@@ -16,10 +16,11 @@ and one row each goes to instance_stats.json and semantic_stats.json.
 Every score comes from whole boards (tiled, predicted, stitched; infer.py) against one fixed
 reference, so runs compare fairly: the boards' annotations with SAM's masks when they exist
 (scripts/sam_masks.py: the shapes the grading reference has), else as annotated. Each board is
-scored twice: as it is ("sharp"), and with the detail of a photo lowres_factor times coarser at
-the same size ("lowres"): the DSLR photos are about 3x coarser than the sources and are enlarged
-3x at inference, so that is how they reach the model. The checkpoint is chosen by the mean of the
-two; the thresholds on lowres, the condition the model will be used in. The official source test
+scored twice: as it is ("sharp"), and as a photo lowres_factor times coarser ("lowres"): the board
+and its reference masks are shrunk, and the model predicts the small board the way it will
+predict a DSLR photo, enlarged by `enlarge` (the DSLR photos are about 3x coarser than the
+sources). The checkpoint is chosen by the mean of the two; the thresholds on lowres, the
+condition the model will be used in. The official source test
 boards are scored once at the end, for reporting only: no run trains on them and nothing is
 chosen on them.
 
@@ -38,6 +39,7 @@ import random
 import tempfile
 import time
 
+import cv2
 import numpy as np
 import torch
 import yaml
@@ -48,7 +50,7 @@ from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS, NUM_CLASSES
 from src.common.viz import load_image
 from src.data.tiles import rasterise, tile_grid
-from src.instance.data import Tiles, coarsen, collate, colour, worker_seed
+from src.instance.data import Tiles, collate, colour, worker_seed
 from src.instance.infer import normalize, predict_board
 from src.instance.loss import Criterion, decoder_layers
 from src.instance.model import build, count_params, train_mode
@@ -121,19 +123,49 @@ def load_boards(split, keep, smallest=None):
     return boards
 
 
-def evaluate(model, boards, s, coarse=1.0):
-    """Sec. 6 scores of the model on whole boards, the seconds spent predicting (tiling and
-    stitching included, scoring not), and the tiles predicted. With coarse > 1 each board first
-    gets the detail of a photo that many times coarser."""
+def shrink_piece(p, k, height, width):
+    """A reference mask on a board shrunk k times: the small pixels it covers at least half of,
+    or None if there are none."""
+    x0, y0 = p.x // k, p.y // k
+    x1, y1 = -(-(p.x + p.mask.shape[1]) // k), -(-(p.y + p.mask.shape[0]) // k)
+    canvas = np.zeros(((y1 - y0) * k, (x1 - x0) * k), np.float32)
+    canvas[p.y - y0 * k :, p.x - x0 * k :][: p.mask.shape[0], : p.mask.shape[1]] = p.mask
+    small = canvas.reshape(y1 - y0, k, x1 - x0, k).mean((1, 3)) >= 0.5
+    small = small[: height - y0, : width - x0]
+    rows, cols = np.flatnonzero(small.any(axis=1)), np.flatnonzero(small.any(axis=0))
+    if not len(rows):
+        return None
+    mask = small[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
+    return Piece(x0 + int(cols[0]), y0 + int(rows[0]), mask, p.label, p.score, None)
+
+
+def shrink(boards, k):
+    """The boards as photos k times coarser: images and reference masks block-averaged."""
+    out = []
+    for name, image, refs in boards:
+        h, w = image.shape[0] // k, image.shape[1] // k
+        small = cv2.resize(image[: h * k, : w * k], (w, h), interpolation=cv2.INTER_AREA)
+        small_refs = [q for q in (shrink_piece(r, k, h, w) for r in refs) if q is not None]
+        out.append((name, small, small_refs))
+    return out
+
+
+def evaluate(model, boards, s, enlarge=1.0):
+    """Sec. 6 scores of the model on whole boards (each predicted enlarged by `enlarge`), the
+    seconds spent predicting (tiling and stitching included, scoring not), and the tiles
+    predicted."""
     scores, seconds, tiles = Scores(), 0.0, 0
     for _, image, refs in boards:
-        if coarse > 1:
-            image = coarsen(image, coarse)
+        height, width = image.shape[:2]
         started = time.time()
-        pieces = predict_board(model, image, s["tile"], s["overlap"], amp=s["amp"])
+        pieces, semantic = predict_board(
+            model, image, s["tile"], s["overlap"], scale=enlarge, amp=s["amp"]
+        )
         seconds += time.time() - started
-        scores.add_board(pieces, refs, *image.shape[:2])
-        tiles += len(tile_grid(image.shape[1], image.shape[0], s["tile"], s["overlap"]))
+        scores.add_board(pieces, refs, height, width, semantic)
+        tiles += len(
+            tile_grid(round(width * enlarge), round(height * enlarge), s["tile"], s["overlap"])
+        )
     return scores, seconds, tiles
 
 
@@ -142,11 +174,11 @@ def proxy(summary):
     return WEIGHTS_C1_C2[0] * summary["c1"] + WEIGHTS_C1_C2[1] * summary["c2"]
 
 
-def validation_score(model, boards, s):
+def validation_score(model, sharp, lowres, s):
     """What the checkpoint is chosen by: the proxy's mean over the sharp and lowres boards."""
-    sharp = evaluate(model, boards, s)[0].summary()
-    lowres = evaluate(model, boards, s, s["lowres_factor"])[0].summary()
-    return (proxy(sharp) + proxy(lowres)) / 2
+    a = evaluate(model, sharp, s)[0].summary()
+    b = evaluate(model, lowres, s, s["enlarge"])[0].summary()
+    return (proxy(a) + proxy(b)) / 2
 
 
 def param_groups(model, s):
@@ -420,6 +452,7 @@ def main():
     val = (
         load_boards("train", lambda b: b in held_out, 2 if args.probe else None) if validate else []
     )
+    val_low = shrink(val, s["lowres_factor"])
 
     model = build(s).to(device)
     params_total, params_trainable = count_params(model)
@@ -475,7 +508,7 @@ def main():
             epoch == end
             or (epoch >= s["val_from"] and (epoch - s["val_from"]) % s["val_every"] == 0)
         ):
-            score = validation_score(ema.module, val, s)
+            score = validation_score(ema.module, val, val_low, s)
         state["val_proxy"].append(score)
         if not validate or (score is not None and score > state["best"]):
             state["best"], state["best_epoch"] = (score if score is not None else -1.0), epoch
@@ -521,9 +554,9 @@ def main():
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
     eval_started = time.time()
-    k, results, seconds, tiles = s["lowres_factor"], {}, 0.0, 0
+    results, seconds, tiles = {}, 0.0, 0
     if validate:
-        low, sec, n = evaluate(model, val, s, k)
+        low, sec, n = evaluate(model, val_low, s, s["enlarge"])
         results["source_val_lowres"] = report(low)
         thresholds = tuple(
             results["source_val_lowres"][0][f"{t}_threshold"] for t in ("instance", "semantic")
@@ -534,8 +567,11 @@ def main():
     else:
         thresholds = (s["instance_threshold"], s["semantic_threshold"])
     test = load_boards("test", lambda b: True, 2 if args.probe else None)
-    for name, coarse in (("source_test", 1.0), ("source_test_lowres", k)):
-        scores, sec, n = evaluate(model, test, s, coarse)
+    for name, boards, enlarge in (
+        ("source_test", test, 1.0),
+        ("source_test_lowres", shrink(test, s["lowres_factor"]), s["enlarge"]),
+    ):
+        scores, sec, n = evaluate(model, boards, s, enlarge)
         results[name] = report(scores, thresholds)
         seconds, tiles = seconds + sec, tiles + n
     chosen["thresholds"] = {"instance": thresholds[0], "semantic": thresholds[1]}
@@ -587,7 +623,7 @@ def main():
         val_metrics = {
             "best_epoch": state["best_epoch"],
             "selection_score_per_epoch": state["val_proxy"],
-            "lowres_factor": k,
+            "lowres": {"shrunk_by": s["lowres_factor"], "predicted_enlarged_by": s["enlarge"]},
             "thresholds_from": "source_val_lowres" if validate else "a validated run",
         }
         for name, r in results.items():

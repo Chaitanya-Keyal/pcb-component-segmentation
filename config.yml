@@ -119,9 +119,10 @@ instance:
     repeat_threshold: 0.1      # repeat-factor sampling of tiles holding rare classes
     scale_range: [0.5, 2.0]    # zoom per training tile, drawn log-uniformly
     degrade: 0.5               # share of training tiles shrunk 1-4x and enlarged back (data.py)
-    lowres_factor: 3.0         # validation also on boards shrunk by this and predicted enlarged
-                               # by it: the DSLR photos' resolution against the sources' (220 ppi,
-                               # about 8.7 px/mm, against a median resistor of 52 px)
+    lowres_factor: 3           # validation also on boards shrunk by this: about the DSLR
+                               # photos' resolution against the sources' (220 ppi, 8.7 px/mm,
+                               # against a median source resistor of 52 px)
+    enlarge: 3.0               # ... and predicted enlarged by this, as the DSLR photos will be
     val_every: 5               # epochs between whole-board validation passes, from val_from
     val_from: 15
     workers: 3                 # tile loading processes, beside the main one (4 CPUs)

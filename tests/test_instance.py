@@ -12,12 +12,16 @@ import yaml
 from transformers import Mask2FormerConfig
 from transformers.models.mask2former.modeling_mask2former import Mask2FormerLoss
 
+from scripts.sam_masks import same_object
 from src.common.scoring import Scores
+from src.data.tiles import BoardMask
 from src.instance.data import place_mask
+from src.instance.infer import rescale
 from src.instance.loss import Criterion
 from src.instance.model import batchnorms, build, count_params
+from src.instance.train import shrink_piece
 from src.segmentation.stitch import Piece
-from src.semantic.infer import semantic_map
+from src.semantic.infer import painted_map, semantic_map
 
 WEIGHTS = {"loss_cross_entropy": 2.0, "loss_mask": 5.0, "loss_dice": 5.0}
 
@@ -116,12 +120,53 @@ def test_scores_known_cases():
     assert s.summary()["mean_iou_matched"] == pytest.approx((1 + 720 / 1080) / 2)
 
 
-def test_semantic_map_takes_the_best_instance_per_pixel():
+def test_semantic_maps():
     pieces = [blob(0, 0, 10, 10, 1, 0.9), blob(5, 0, 10, 10, 2, 0.6), blob(30, 30, 5, 5, 3, 0.2)]
-    sem = semantic_map(pieces, 0.5, 40, 40)
+    sem = painted_map(pieces, 0.5, 40, 40)
     assert (sem[:10, :10] == 1).all() and (sem[:10, 10:15] == 2).all()
     assert sem[30:35, 30:35].sum() == 0  # below the threshold: background
     assert set(np.unique(sem)) == {0, 1, 2}
+    classes = np.array([[3, 3], [7, 7]], np.uint8)
+    scores = np.array([[255, 89], [90, 0]], np.uint8)  # 0.35 x 255 = 89.25
+    assert semantic_map(classes, scores, 0.35).tolist() == [[3, 0], [7, 0]]
+
+
+def test_scores_use_the_semantic_pair_as_the_map_does():
+    refs = [blob(0, 0, 20, 20, 3)]
+    classes = np.full((40, 40), 3, np.uint8)
+    scores = np.zeros((40, 40), np.uint8)
+    scores[:20, :10] = 200  # half the part, confidently
+    scores[20:, :] = 60  # the wrong place, weakly
+    s = Scores()
+    s.add_board([], refs, 40, 40, semantic=(classes, scores))
+    sem = s.semantic()
+    low, high = list(sem["thresholds"]).index(0.2), list(sem["thresholds"]).index(0.5)
+    assert sem["iou"][high][2] == pytest.approx(200 / 400)  # class 3: half of it found
+    assert sem["iou"][low][2] == pytest.approx(200 / (400 + 800))  # plus 800 false pixels
+
+
+def test_lowres_references_and_predictions():
+    part = blob(31, 61, 12, 6, 1)  # at odd offsets
+    small = shrink_piece(part, 3, 100, 100)
+    canvas = np.zeros((300, 300), np.float32)
+    canvas[61:67, 31:43] = 1
+    expected = canvas.reshape(100, 3, 100, 3).mean((1, 3)) >= 0.5
+    got = np.zeros((100, 100), bool)
+    got[small.y : small.y + small.mask.shape[0], small.x : small.x + small.mask.shape[1]] = (
+        small.mask
+    )
+    assert np.array_equal(got, expected)
+    assert shrink_piece(blob(0, 0, 1, 1, 1), 3, 100, 100) is None  # too small to keep a pixel
+    back = rescale(blob(90, 180, 36, 18, 1, 0.5), 1 / 3, 100, 100)  # predicted at 3x
+    assert (back.x, back.y, back.mask.shape) == (30, 60, (6, 12)) and back.mask.all()
+
+
+def test_sam_mask_must_be_the_same_object():
+    human = BoardMask({}, 0, 0, np.ones((10, 20), bool), 200)  # two touching parts as one
+    larger = BoardMask({}, 0, 0, np.ones((10, 12), bool), 0)  # SAM outlines the larger part
+    whole = BoardMask({}, 0, 1, np.ones((9, 20), bool), 0)  # SAM outlines both, a little tighter
+    assert same_object(larger, human) == (False, pytest.approx(0.6))
+    assert same_object(whole, human) == (True, pytest.approx(0.9))
 
 
 def test_model_size_is_under_the_full_efficiency_line():

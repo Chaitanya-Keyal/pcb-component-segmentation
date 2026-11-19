@@ -57,18 +57,33 @@
 ## The resolution gap, and what we do about it
 
 The DSLR dataset documents its resolution: about 220 ppi, 8.7 px/mm. The source photos are much
-sharper: a median resistor in our training boards is 52 px long (57 on Graph-F, 45 on Graph-W),
-where an 0805 resistor (2.0 mm) is 17 px at 220 ppi; a pin header's 2.54 mm pitch measures 53 to
-96 px on two Graph-F boards (21 to 38 px/mm). So DSLR components look about 3x smaller than
-anything the model trains on. Three consequences, all decided on source data:
+sharper. Our estimate, from the source data alone: a median resistor in the training boards is
+52 px long (57 on Graph-F, 45 on Graph-W), where an 0805 resistor (2.0 mm) is 17 px at 220 ppi;
+a pin header's 2.54 mm pitch measures 53 to 96 px on two Graph-F boards (21 to 38 px/mm). So
+DSLR components should look about 3x smaller than what the model trains on (somewhere between
+2.4x and 4.4x, depending on the board). Three consequences, all decided on source data:
 
-1. **Inference at 3x.** The DSLR photos are enlarged 3x before tiling (inference-time resizing is
-   allowed), so components reach the sizes the model knows.
+1. **Inference enlarged.** The DSLR photos are enlarged before tiling (inference-time resizing
+   is allowed), so components reach the sizes the model knows. The factor (`enlarge`, 3 to start
+   with) is chosen on source validation: the lowres boards below, predicted at several factors.
 2. **Training on coarse detail.** Enlarged photos are blurry. Half the training tiles are shrunk
    by 1 to 4x and enlarged back, so the model also learns from tiles with that little detail.
-3. **Validating in that condition.** Every validation board is scored twice: as it is, and with
-   3x coarser detail at the same size (shrunk 3x, enlarged back), which is how a DSLR photo
-   reaches the model. The checkpoint is chosen by the mean; the thresholds on the coarse version.
+3. **Validating in that condition.** Every validation board is scored twice. "Sharp": as it is.
+   "Lowres": the board is shrunk 3x (pixels averaged in 3 x 3 blocks, its reference masks too),
+   then predicted exactly the way a DSLR photo will be (enlarged, tiled, predicted, stitched,
+   mapped back to the small board's pixels) and scored there. At that size a resistor's mask is
+   about 17 x 9 px, so a 2 px error already breaks the IoU >= 0.5 match: the lowres score sees
+   the precision the real task needs. The checkpoint is chosen by the mean of the two scores;
+   the thresholds on lowres.
+
+## Off-board background
+
+A DSLR photo shows a board lying on a surface (the dataset ships whole-board masks for that
+reason), and the teacher's quality control removes whatever it detects off the board (Sec. 3,
+T3). We may not use those masks, and the source images hardly ever show anything but board. So
+when a training tile is zoomed out, the space around it is filled with a random backdrop (a flat
+colour, dark more often than light, with soft blotches and noise) 4 times in 5, and black
+otherwise: the model learns that components only sit on boards.
 
 ## Rules we hold to
 

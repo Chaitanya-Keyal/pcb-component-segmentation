@@ -8,9 +8,12 @@ mask pixel holds the fraction of it the component covers: the loss never needs m
 
 Training augments every tile (augment):
 - scale: zoomed by a factor drawn log-uniformly from scale_range, then cropped back to 1024 px or
-  padded with black, so components are seen at sizes far from the ones in the source photos
-  (the DSLR photos' scale differs from the sources'). Large-scale jitter is part of
-  Mask2Former's own training recipe.
+  padded, so components are seen at sizes far from the ones in the source photos (the DSLR
+  photos' scale differs from the sources'). Large-scale jitter is part of Mask2Former's own
+  training recipe. The padding is a random backdrop 4 times in 5 (backdrop()), black otherwise:
+  the DSLR photos show boards lying on a surface (the dataset ships whole-board masks for that
+  reason), the teacher's quality control removes whatever it detects off the board (Sec. 3, T3),
+  and the source images hardly ever show anything but board.
 - resolution: half the tiles are shrunk by a factor drawn uniformly in [1, 4], then enlarged
   back, so they hold the detail of a coarser photo. The DSLR photos have about 8.7 px/mm (220
   ppi) against roughly 25-40 px/mm in the source photos, and are enlarged about 3x at inference
@@ -99,9 +102,19 @@ def zoom_tile(image, zoom):
         return cv2.resize(crop, (TILE, TILE), interpolation=cv2.INTER_LINEAR), (x, y, 0, 0)
     n = round(TILE * zoom)
     ox, oy = np.random.randint(0, TILE - n + 1, size=2)
-    frame = np.zeros_like(image)
+    frame = backdrop() if np.random.rand() < 0.8 else np.zeros_like(image)
     frame[oy : oy + n, ox : ox + n] = cv2.resize(image, (n, n), interpolation=cv2.INTER_AREA)
     return frame, (0, 0, ox, oy)
+
+
+def backdrop():
+    """A random surface with no components on it: one colour (dark more often than light) with
+    soft blotches and fine noise."""
+    colour = np.random.uniform(0, 255, 3) * np.random.uniform(0, 1) ** 2
+    blotches = np.random.normal(0, np.random.uniform(0, 25), (16, 16)).astype(np.float32)
+    blotches = cv2.resize(blotches, (TILE, TILE), interpolation=cv2.INTER_CUBIC)[..., None]
+    noise = np.random.normal(0, np.random.uniform(0, 8), (TILE, TILE, 3)).astype(np.float32)
+    return np.clip(colour + blotches + noise, 0, 255).astype(np.uint8)
 
 
 def coarsen(image, factor):

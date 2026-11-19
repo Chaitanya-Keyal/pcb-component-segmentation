@@ -9,10 +9,12 @@ from pycocotools, as the ranked-prediction measures, averaged over the classes t
 holds (src/common/metrics.py). Also kept: the mean IoU and Dice of the matched pairs, and per
 class counts, precision, recall and F1.
 
-Semantic: one class per pixel, painted from the instances above a threshold (where two overlap,
-the higher-scored one wins). Per class, pixel precision, recall, F1 and IoU over all boards; macro
-F1 and mIoU over the classes the reference holds. Reference pixels marked 255 are left out, and
-components predicted on reference background count as false positives.
+Semantic: one class per pixel, where its score passes a threshold: the model's semantic pair
+(per pixel, the best class and its score), or else the map painted from the instances (where two
+overlap, the higher-scored one wins). The reference map is painted from the reference instances.
+Per class, pixel precision, recall, F1 and IoU over all boards; macro F1 and mIoU over the
+classes the reference holds. Components predicted on reference background count as false
+positives.
 
 C1 = 0.75 F1_sem + 0.25 mIoU and C2 = 0.75 F1_inst + 0.25 AP50, each at its own threshold.
 """
@@ -24,7 +26,7 @@ from src.common.masks import crop_to_rle
 from src.common.taxonomy import NUM_CLASSES
 
 INSTANCE_THRESHOLDS = np.round(np.arange(0.10, 1.0001, 0.01), 2)  # tau in [0.1, 1.0] (Sec. 6)
-SEMANTIC_THRESHOLDS = np.round(np.arange(0.0, 1.0001, 0.05), 2)
+SEMANTIC_THRESHOLDS = np.round(np.arange(0.05, 1.0001, 0.05), 2)
 MATCH_IOU = 0.5
 
 
@@ -33,17 +35,22 @@ def _div(a, b):
     return np.divide(a, b, out=np.zeros_like(a), where=b > 0)
 
 
-def mask_iou(a, b):
-    """IoU of two cropped masks placed on the board (objects with x, y and a bool mask)."""
+def intersection(a, b):
+    """Shared pixels of two cropped masks placed on the board (objects with x, y and a bool
+    mask)."""
     ax1, ay1 = a.x + a.mask.shape[1], a.y + a.mask.shape[0]
     bx1, by1 = b.x + b.mask.shape[1], b.y + b.mask.shape[0]
     x0, y0, x1, y1 = max(a.x, b.x), max(a.y, b.y), min(ax1, bx1), min(ay1, by1)
     if x0 >= x1 or y0 >= y1:
-        return 0.0
-    inter = np.count_nonzero(
+        return 0
+    return np.count_nonzero(
         a.mask[y0 - a.y : y1 - a.y, x0 - a.x : x1 - a.x]
         & b.mask[y0 - b.y : y1 - b.y, x0 - b.x : x1 - b.x]
     )
+
+
+def mask_iou(a, b):
+    inter = intersection(a, b)
     union = np.count_nonzero(a.mask) + np.count_nonzero(b.mask) - inter
     return inter / union if union else 0.0
 
@@ -111,9 +118,10 @@ class Scores:
         self.coco["categories"] = [{"id": k} for k in range(1, c + 1)]
         self.coco_preds = []
 
-    def add_board(self, preds, refs, height, width):
+    def add_board(self, preds, refs, height, width, semantic=None):
         """preds: predicted instances (label 1-25, score, x, y, mask); refs: reference instances
-        (label, x, y, mask)."""
+        (label, x, y, mask); semantic: the model's semantic pair (class and score x 255 per
+        pixel), without which the map is painted from preds."""
         scores = np.array([p.score for p in preds])
         pairs = candidate_pairs(preds, refs)
         for t, tau in enumerate(INSTANCE_THRESHOLDS):
@@ -150,16 +158,25 @@ class Scores:
             for p in preds
         ]
 
-        classes, pred_scores = paint(preds, height, width)
+        if semantic is None:
+            (classes, pred_scores), unit = paint(preds, height, width), 1
+        else:
+            (classes, pred_scores), unit = semantic, 255  # as src/semantic/infer.py compares
         reference, _ = paint(refs, height, width)
-        used = (classes > 0) | (reference > 0)
+        thresholds = SEMANTIC_THRESHOLDS * unit
+        used = (reference > 0) | ((classes > 0) & (pred_scores >= thresholds[0]))
         classes, pred_scores, reference = classes[used], pred_scores[used], reference[used]
-        n = NUM_CLASSES + 1
-        for t, tau in enumerate(SEMANTIC_THRESHOLDS):
-            pred = np.where(pred_scores >= tau, classes, 0).astype(np.int64)
-            self.confusion[t] += np.bincount(
-                reference.astype(np.int64) * n + pred, minlength=n * n
-            ).reshape(n, n)
+        # One pass for every threshold: count pixels by (reference class, predicted class, how
+        # many thresholds the score passes); a pixel keeps its class at threshold t if it
+        # passes more than t of them, and is background otherwise.
+        n, t = NUM_CLASSES + 1, len(thresholds)
+        passes = np.searchsorted(thresholds, pred_scores, side="right")
+        code = (reference.astype(np.int64) * n + classes) * (t + 1) + passes
+        counts = np.bincount(code, minlength=n * n * (t + 1)).reshape(n, n, t + 1)
+        kept = counts[:, :, ::-1].cumsum(2)[:, :, ::-1][:, :, 1:]  # [reference, class, threshold]
+        kept = kept.transpose(2, 0, 1).copy()
+        kept[:, :, 0] = counts.sum((1, 2))[None] - kept[:, :, 1:].sum(2)
+        self.confusion += kept
 
     def instance(self):
         """F1, precision and recall over the thresholds, pooled and per class; AP50 and mAP."""

@@ -9,9 +9,10 @@ be trusted. SAM supplies the shape only; the class stays the annotation's.
 
 - Graph-W (boxes, no masks): SAM's mask is kept unless it covers under 15% of the box or puts
   over 30% of its area outside it (a SAM failure); then the box stays.
-- Graph-F (human masks): SAM's mask is kept if it overlaps the human mask with IoU >= 0.5, so
-  it is the same object; otherwise the human mask stays (a box holding two touching parts of a
-  class, for instance, where SAM picks one).
+- Graph-F (human masks): SAM's mask is kept if it is the same object as the human mask: IoU
+  >= 0.5 with it, and at least 80% of it covered. Otherwise the human mask stays. (Graph-F's
+  instances are connected regions of one class, so one can be two touching parts; where SAM
+  outlines only the larger, the IoU can still pass 0.5, but the coverage does not.)
 
 Each board is cut into the training tiles (1024 px, 256 px overlap); SAM encodes a tile once and
 is prompted with every box lying wholly inside it. A box no tile holds whole (over 256 px, or
@@ -29,10 +30,9 @@ import pathlib
 
 import numpy as np
 import torch
-from segment_anything import SamPredictor, sam_model_registry
 
 from src.common.masks import crop_to_rle
-from src.common.scoring import mask_iou
+from src.common.scoring import intersection
 from src.common.viz import load_image
 from src.data.tiles import BoardMask, cut_tile, rasterise, tile_grid
 
@@ -42,7 +42,7 @@ WEIGHTS = pathlib.Path(os.environ.get("TORCH_HOME", "~/.cache/torch")).expanduse
 SAM = WEIGHTS / "hub" / "checkpoints" / "sam_vit_h_4b8939.pth"
 TILE, OVERLAP = 1024, 256
 MIN_COVER, MAX_SPILL = 0.15, 0.30  # Graph-W: of the box covered, of the mask outside it
-MIN_IOU = 0.5  # Graph-F: with the human mask
+MIN_IOU, MIN_COVERED = 0.5, 0.8  # Graph-F: with the human mask, and of the human mask
 
 
 def prompt(predictor, image, boxes):
@@ -73,6 +73,14 @@ def fits_box(mask, x, y, bbox):
     inside = mask[y0 - y : y1 - y, x0 - x : x1 - x].sum() if x0 < x1 and y0 < y1 else 0
     area = mask.sum()
     return inside >= MIN_COVER * bw * bh and area - inside <= MAX_SPILL * area
+
+
+def same_object(sam, human):
+    """Graph-F's check of SAM's mask against the human one (BoardMasks): (passes, IoU)."""
+    inter = intersection(sam, human)
+    area = np.count_nonzero(sam.mask)
+    iou = inter / (area + human.area - inter)
+    return iou >= MIN_IOU and inter >= MIN_COVERED * human.area, iou
 
 
 def board_masks(predictor, image, anns):
@@ -120,6 +128,8 @@ def board_masks(predictor, image, anns):
 
 
 def main():
+    from segment_anything import SamPredictor, sam_model_registry  # only this script needs it
+
     if not SAM.exists():
         raise SystemExit(f"{SAM} is missing; run scripts/fetch_weights.sh")
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -140,11 +150,11 @@ def main():
                 if im["source"] == "Graph-W":
                     ok, kept = got is not None and fits_box(*got, a["bbox"]), "box"
                 else:
-                    iou = 0.0
+                    ok, iou = False, 0.0
                     if got is not None:
-                        iou = mask_iou(BoardMask(a, got[1], got[2], got[0], 0), rasterise(a))
+                        ok, iou = same_object(BoardMask(a, got[1], got[2], got[0], 0), rasterise(a))
                     ious.append(iou)
-                    ok, kept = iou >= MIN_IOU, "source"
+                    kept = "source"
                 a["mask_source"] = "sam" if ok else kept
                 counts[f"{im['source']}: {a['mask_source']}"] += 1
                 if ok:
