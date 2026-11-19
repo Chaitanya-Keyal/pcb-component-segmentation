@@ -14,7 +14,7 @@ from transformers import Mask2FormerConfig
 from transformers.models.mask2former.modeling_mask2former import Mask2FormerLoss
 
 from scripts.sam_masks import same_object
-from src.common.scoring import Scores
+from src.common.scoring import SIZES, Scores
 from src.data.tiles import BoardMask
 from src.instance.data import IDENTITY, place_mask, placement
 from src.instance.infer import rescale
@@ -122,7 +122,8 @@ def test_lowres_boards_are_turned_with_their_references():
     image[30:60, 60:120] = 255  # one bright part: the image and its reference must stay together
     part = blob(60, 30, 60, 30, 4)
     for name in ("a", "board", "pcb_7"):  # three angles
-        ((_, small, refs),) = lowres([(name, image, [part])], 3)
+        ((_, small, refs, unit),) = lowres([(name, image, [part], 1)], 3)
+        assert unit == 9
         assert len(refs) == 1 and refs[0].label == 4
         r = refs[0]
         placed = np.zeros(small.shape[:2], bool)
@@ -160,6 +161,8 @@ def test_scores_known_cases():
     assert f1[0.5] == pytest.approx(4 / 7)  # the 0.3 one dropped
     assert f1[0.75] == pytest.approx(2 / 6)  # only the 0.8 (wrong) and 0.95 (hit) left
     assert s.summary()["mean_iou_matched"] == pytest.approx((1 + 720 / 1080) / 2)
+    by_size = dict(zip(SIZES, s.instance()["recall_by_size"][0], strict=True))  # at 0.10
+    assert by_size == {"small": 1 / 3, "medium": 1.0, "large": 0.0}  # no large reference
 
 
 def test_semantic_maps():

@@ -6,8 +6,9 @@ highest mask IoU, and a match with IoU >= 0.5 is a true positive; unmatched pred
 positives and unmatched reference instances false negatives. F1 = 2TP / (2TP + FP + FN), pooled
 over every class and board, at each confidence threshold. AP50 and mAP (IoU 0.50 to 0.95) come
 from pycocotools, as the ranked-prediction measures, averaged over the classes the reference
-holds (src/common/metrics.py). Also kept: the mean IoU and Dice of the matched pairs, and per
-class counts, precision, recall and F1.
+holds (src/common/metrics.py). Also kept: the mean IoU and Dice of the matched pairs, per
+class counts, precision, recall and F1, and recall by component size (COCO's area bins: small
+under 32 x 32 px, large over 96 x 96 px, at the source boards' resolution).
 
 Semantic: one class per pixel, where its score passes a threshold: the model's semantic pair
 (per pixel, the best class and its score), or else the map painted from the instances (where two
@@ -28,6 +29,8 @@ from src.common.taxonomy import NUM_CLASSES
 INSTANCE_THRESHOLDS = np.round(np.arange(0.10, 1.0001, 0.01), 2)  # tau in [0.1, 1.0] (Sec. 6)
 SEMANTIC_THRESHOLDS = np.round(np.arange(0.05, 1.0001, 0.05), 2)
 MATCH_IOU = 0.5
+SIZES = ("small", "medium", "large")
+SIZE_EDGES = (32**2, 96**2)  # areas, in source-board pixels
 
 
 def _div(a, b):
@@ -108,10 +111,14 @@ def paint(pieces, height, width):
 class Scores:
     """Accumulates boards, then reports every Sec. 6 score at every threshold."""
 
-    def __init__(self):
+    def __init__(self, area_unit=1):
+        """area_unit: the source-board pixels one pixel of the scored boards stands for (9 on
+        boards shrunk 3 times), so the size bins mean the same components everywhere."""
         t, c = len(INSTANCE_THRESHOLDS), NUM_CLASSES
+        self.area_unit = area_unit
         self.tp, self.n_pred = np.zeros((t, c)), np.zeros((t, c))
         self.n_ref = np.zeros(c)
+        self.tp_by_size, self.ref_by_size = np.zeros((t, len(SIZES))), np.zeros(len(SIZES))
         self.iou_sum, self.dice_sum = np.zeros(t), np.zeros(t)
         self.confusion = np.zeros((len(SEMANTIC_THRESHOLDS), c + 1, c + 1), np.int64)
         self.coco = {"images": [], "annotations": [], "categories": []}
@@ -124,10 +131,14 @@ class Scores:
         pixel), without which the map is painted from preds."""
         scores = np.array([p.score for p in preds])
         pairs = candidate_pairs(preds, refs)
+        areas = np.array([np.count_nonzero(r.mask) for r in refs]) * self.area_unit
+        sizes = np.digitize(areas, SIZE_EDGES)
+        np.add.at(self.ref_by_size, sizes, 1)
         for t, tau in enumerate(INSTANCE_THRESHOLDS):
             kept = scores >= tau
-            for iou, i, _ in greedy_match(pairs, kept):
+            for iou, i, j in greedy_match(pairs, kept):
                 self.tp[t, preds[i].label - 1] += 1
+                self.tp_by_size[t, sizes[j]] += 1
                 self.iou_sum[t] += iou
                 self.dice_sum[t] += 2 * iou / (1 + iou)
             np.add.at(
@@ -194,6 +205,8 @@ class Scores:
             "per_class_tp": self.tp,
             "per_class_pred": self.n_pred,
             "per_class_ref": self.n_ref,
+            "recall_by_size": _div(self.tp_by_size, self.ref_by_size[None]),
+            "ref_by_size": self.ref_by_size,
             "ap50": 0.0,
             "map": 0.0,
             "ap50_per_class": np.zeros(NUM_CLASSES),

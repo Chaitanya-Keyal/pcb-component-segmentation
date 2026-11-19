@@ -43,8 +43,8 @@ def main():
         ("source_test", boards, 1.0),
         ("source_test_lowres", lowres(boards, k), enlarge),
     ):
-        scores = Scores()
-        for _, image, refs in split:
+        scores = Scores(split[0][3])
+        for _, image, refs, _ in split:
             height, width = image.shape[:2]
             started = time.time()
             if e != 1.0:

@@ -47,7 +47,7 @@ import torch
 import yaml
 
 from src.common import plots, stats
-from src.common.scoring import INSTANCE_THRESHOLDS, SEMANTIC_THRESHOLDS, Scores
+from src.common.scoring import INSTANCE_THRESHOLDS, SEMANTIC_THRESHOLDS, SIZES, Scores
 from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS, NUM_CLASSES
 from src.common.viz import load_image
@@ -103,8 +103,9 @@ def reference_file(split, sam=True):
 
 
 def load_boards(split, keep, smallest=None, sam=True):
-    """[(board name, RGB image, reference instances)] for the boards kept whose image is on disk;
-    with smallest, only that many, the smallest ones (the probe)."""
+    """[(board name, RGB image, reference instances, 1)] for the boards kept whose image is on
+    disk; with smallest, only that many, the smallest ones (the probe). The last item is the
+    source-board pixels one pixel stands for (see lowres())."""
     doc = json.loads(reference_file(split, sam).read_text())
     anns = collections.defaultdict(list)
     for a in doc["annotations"]:
@@ -122,7 +123,7 @@ def load_boards(split, keep, smallest=None, sam=True):
         for a in anns[im["id"]]:
             m = rasterise(a)
             refs.append(Piece(m.x, m.y, m.mask, a["category_id"], 1.0, None))
-        boards.append((im["board"], load_image(IMAGES / im["file_name"]), refs))
+        boards.append((im["board"], load_image(IMAGES / im["file_name"]), refs, 1))
     return boards
 
 
@@ -161,7 +162,7 @@ def lowres(boards, k):
     name, so it never changes) on a black surface, and k times coarser. Images and reference
     masks are turned at full resolution, then block-averaged."""
     out = []
-    for name, image, refs in boards:
+    for name, image, refs, _ in boards:
         h, w = image.shape[:2]
         turn = cv2.getRotationMatrix2D((w / 2, h / 2), zlib.crc32(name.encode()) % 360, 1.0)
         cos, sin = abs(turn[0, 0]), abs(turn[0, 1])
@@ -176,7 +177,7 @@ def lowres(boards, k):
             q = q and shrink_piece(q, k, h, w)
             if q is not None:
                 small_refs.append(q)
-        out.append((name, small, small_refs))
+        out.append((name, small, small_refs, k * k))
     return out
 
 
@@ -185,8 +186,8 @@ def evaluate(model, boards, s, enlarge=1.0, painted=False):
     seconds spent predicting (tiling and stitching included, scoring not), and the tiles
     predicted. painted: score the semantic map painted from the instances instead of the
     model's own."""
-    scores, seconds, tiles = Scores(), 0.0, 0
-    for _, image, refs in boards:
+    scores, seconds, tiles = Scores(boards[0][3] if boards else 1), 0.0, 0
+    for _, image, refs, _ in boards:
         height, width = image.shape[:2]
         started = time.time()
         pieces, semantic = predict_board(
@@ -387,6 +388,13 @@ def report(scores, thresholds=None):
         "map": summary["map"],
         "mean_iou_matched": summary["mean_iou_matched"],
         "mean_dice_matched": summary["mean_dice_matched"],
+        "recall_by_size": {
+            name: {
+                "recall": round(float(ins["recall_by_size"][i][k]), 4),
+                "reference": int(ins["ref_by_size"][k]),
+            }
+            for k, name in enumerate(SIZES)
+        },
         "threshold": summary["instance_threshold"],
         "per_class": per_class(
             {
