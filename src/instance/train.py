@@ -678,7 +678,7 @@ def main():
     ):
         val_metrics = {
             "best_epoch": state["best_epoch"],
-            "selection_score_per_epoch": state["val_proxy"],
+            "selection_score_per_epoch": [v and round(v, 4) for v in state["val_proxy"]],
             "selection_score_parts": state["val_parts"],
             "lowres": {
                 "boards": "turned by an angle set by their name, on black",
