@@ -1,0 +1,20 @@
+{
+  "selection_scores": {
+    "m2f_sam_points_s1337": 13.951,
+    "m2f_sam_s1337": 13.938
+  },
+  "band": 0.14,
+  "chosen": "m2f_sam_s1337",
+  "final_run": "m2f_sam_final_s1337",
+  "stop_epoch": 30,
+  "instance_threshold": 0.8,
+  "semantic_threshold": 0.6,
+  "settings": {
+    "match": "dense",
+    "loss": "dense",
+    "masks": "sam",
+    "mask_stride": 4,
+    "amp": true,
+    "batch_size": 8
+  }
+}

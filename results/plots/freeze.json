@@ -1,0 +1,30 @@
+{
+  "final_run": "m2f_sam_final_s1337",
+  "settings_from": "m2f_sam_s1337",
+  "band": 0.14,
+  "lowres_score_by_enlargement": {
+    "1.5": 11.26,
+    "2": 12.596,
+    "3": 13.73,
+    "4": 13.896
+  },
+  "lowres_score_with_nms": 13.9008,
+  "lowres_score_painted_map": 12.9036,
+  "inference": {
+    "tile": 1024,
+    "overlap": 256,
+    "merge_iou": 0.5,
+    "min_score": 0.05,
+    "enlarge": 4.0,
+    "nms": null,
+    "semantic_from": "queries",
+    "amp": true
+  },
+  "thresholds": {
+    "instance": 0.8,
+    "semantic": 0.5
+  },
+  "parameters": 18504278,
+  "values_with_buffers": 18543808,
+  "sha256": "1d642adc6f83d854739555b58dec44c160f2331733058cc914b8f90f91cc7879"
+}
