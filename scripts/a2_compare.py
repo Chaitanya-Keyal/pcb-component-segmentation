@@ -74,10 +74,11 @@ def score(boards):
     return 12 * c1 + 16 * c2, c1, c2
 
 
-def load(run, reference=None, conditions=None):
+def load(run, reference=None, conditions=None, masks_only=False):
     """{condition: [each validation board's parts]} from the run's kept predictions, scored
     against the annotations kept beside them, or against the instances of a teacher copy
-    (reference: the name its predictions are kept under). conditions: only these."""
+    (reference: the name its predictions are kept under). conditions: only these. masks_only:
+    without the copy's instances that are a filled box (SAM's mask failed its check there)."""
     done = json.loads((VAL_PRED / run / "done.json").read_text())
     out = {}
     for condition, boards in done.items():
@@ -88,6 +89,8 @@ def load(run, reference=None, conditions=None):
             pieces, semantic = read(VAL_PRED / run / condition / f"{name}.npz")
             ref = VAL_PRED / (reference or run) / condition
             refs, _ = read(ref / (f"{name}.npz" if reference else f"{name}_ref.npz"))
+            if masks_only:
+                refs = [r for r in refs if not r.mask.all()]
             out[condition].append(parts(pieces, refs, height, width, semantic, unit))
     return out
 

@@ -123,9 +123,19 @@ either run or the judge existed:
 5. **Adoption** (`scripts/a2_adopt.py`). A run replaces the chosen model if, on the sharp
    validation boards, its agreement with the judge (12 C1 + 16 C2, each at its best
    thresholds) beats the chosen model's with the whole 95% interval of a paired bootstrap
-   over the boards above zero; and if its instance recall against the annotations on the
-   lowres boards is at most 0.05 below the chosen model's, so that a slide toward the copy's
-   weakness on coarse boards is caught. If both runs pass, the one with the larger gain.
+   over the boards above zero, both with every instance of the judge and without those that
+   are a filled box (7.5% of them: our own fallback where SAM's mask fails its check; what
+   the instructor does there is unknown, so a gain must not rest on it). And it must keep
+   its recall on coarse boards: its instance recall against the annotations on the lowres
+   boards, divided by that on the sharp ones, may be at most 0.05 below the chosen model's
+   ratio (0.98 for the planned model; the first copy keeps only 0.66). If both runs pass,
+   the one with the larger gain.
+
+   The second condition first read "lowres recall at most 0.05 below the chosen model's".
+   Changed before the node came back, with no run of the pilot in existence: a model trained
+   on a copy's labels cannot recall more annotated components than that copy finds (0.71 of
+   them on sharp boards), so the first wording would have rejected the run by construction.
+   The ratio cancels that and still catches a slide toward the copy's weakness.
 6. Its score against the annotations is expected to fall toward the copy's own (the labels
    carry the copy's mistakes); that alone does not disqualify it.
 7. A model trained this way is logged with the teacher copy as its `teacher_version` and its
