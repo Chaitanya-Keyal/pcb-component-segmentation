@@ -414,9 +414,44 @@ comparison baseline.
 
 ## 10. Inference
 
-Filled with the launchers: `run_semantic.sh` and `run_instance.sh` take a sample input, a
-checkpoint, an output folder and an optional `-gradcam`, and each runs one standalone Python
-file.
+```bash
+./run_semantic.sh [photos] [checkpoint] [output folder] [-gradcam]   # Question 1
+./run_instance.sh [photos] [checkpoint] [output folder] [-gradcam]   # Question 2
+```
+
+With no arguments they run on the sample photos in `samples/` with
+`checkpoints/best_semantic.ckpt` or `checkpoints/best_instance.ckpt` and write to
+`results/semantic/` or `results/instance/`. `photos` may be photos or folders of photos (the
+whole DSLR set: `data/raw/pcb_dslr`). Each launcher runs one Python file,
+`inference_semantic.py` or `inference_instance.py`, which imports only installed packages: both
+are put together from the project's own code by `scripts/build_inference.py`, and
+`tests/test_standalone.py` checks that they predict exactly what `src/` predicts.
+
+Each photo is predicted as the checkpoint was frozen: enlarged 4x, cut into 1024 px tiles that
+overlap by 256 px, each tile predicted, the pieces stitched and mapped back to the photo's
+pixels. Then, with the thresholds frozen beside the weights:
+- Question 1: a pixel keeps its class where that class's score is at least 0.5, and is
+  background (0) elsewhere, which also stands for "not sure";
+- Question 2: the instances scoring at least 0.8, numbered 1, 2, ... from the highest score.
+
+Per board, where `<board_id>` is the photo's file name, with its folder's name in front when two
+photos share a name (`pcb3/rec1.jpg` gives `pcb3_rec1`):
+
+| File | What it holds |
+|---|---|
+| `<board_id>_rgb.png` | the photo |
+| `<board_id>_overlay.png` | the answer drawn on the photo, with a legend: each class with its share of the photo (Question 1) or its number of instances (Question 2), and its mean score |
+| `<board_id>_black_masks.png` | the answer alone on black, at the photo's own size: class colours (Question 1); every instance in its class colour, outlined, with its id (Question 2) |
+| `<board_id>_gradcam.png` | with `-gradcam`: the Grad-CAM map on the photo (section 8) |
+| `<board_id>_instances.json` | Question 2: each instance's id, class, score, box, area and mask (COCO RLE) |
+
+Per run, `run_manifest.json` lists the boards and their sizes, the checkpoint's SHA-256, the
+threshold, the command, the package versions and the times, and `summary.json` each board's
+classes with their size or count and mean score.
+
+Time: a 4928 x 3280 photo enlarged 4x is 442 tiles, 18 to 34 seconds on the HPC's GPU. A CPU
+takes far longer (about an hour per photo on four ARM cores), so the launchers use the GPU
+when there is one.
 
 ## 11. Reproduction
 
