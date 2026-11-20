@@ -3,6 +3,7 @@
 python -m pytest tests
 """
 
+import json
 import pathlib
 
 import cv2
@@ -253,3 +254,25 @@ def test_model_size_is_under_the_full_efficiency_line():
     assert total == 18_504_278  # every weight runs at inference: P_i
     assert total < 19.5e6
     assert total - trainable == 2 * sum(b.num_features for b in batchnorms(model))
+
+
+def test_tile_annotations_are_cut_from_the_named_label_file(tmp_path, monkeypatch):
+    from scripts import build_tiles
+    from src.common.masks import crop_to_rle
+
+    monkeypatch.setattr(build_tiles, "OUT", tmp_path / "tiles")
+    monkeypatch.setattr(build_tiles, "INTERIM", tmp_path)
+    (tmp_path / "tiles/train").mkdir(parents=True)
+    part = np.ones((10, 15), bool)
+    ann = {"id": 1, "image_id": 7, "category_id": 3, "bbox": [5, 5, 15, 10], "area": 150}
+    ann |= {"iscrowd": 0, "has_true_mask": True, "segmentation": crop_to_rle(part, 5, 5, 40, 40)}
+    boards = [{"id": 7, "board": "b1", "height": 40, "width": 40}, {"id": 8, "board": "b2"}]
+    labels = {"images": boards, "annotations": [ann]}
+    (tmp_path / "combined_train_teacher.json").write_text(json.dumps(labels))
+    tiles = [{"id": k, "board": b, "x0": 0, "y0": 0} for k, b in ((1, "b1"), (2, "b2"))]
+    doc = {"categories": [], "images": tiles, "annotations": []}
+    (tmp_path / "tiles/train/annotations.json").write_text(json.dumps(doc))
+    build_tiles.mask_tiles("teacher", 32, 4, np.zeros((32, 32), np.uint8, order="F"))
+    out = json.loads((tmp_path / "tiles/train/annotations_teacher.json").read_text())
+    assert [(a["image_id"], a["category_id"]) for a in out["annotations"]] == [(1, 3)]
+    assert len(out["images"]) == 2  # a board the teacher found nothing on keeps its tiles

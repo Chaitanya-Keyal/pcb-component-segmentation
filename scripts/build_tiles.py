@@ -70,8 +70,8 @@ def mask_tiles(name, tile, min_area, buffer):
     for t in doc["images"]:
         tiles[t["board"]].append(t)
     out = {"categories": doc["categories"], "images": doc["images"], "annotations": []}
-    for name, board_tiles in tiles.items():
-        masks = [rasterise(a) for a in anns[by_name[name]["id"]]]
+    for board, board_tiles in tiles.items():
+        masks = [rasterise(a) for a in anns[by_name[board]["id"]]]
         boxes = board_boxes(masks)
         for t in board_tiles:
             for a in tile_annotations(masks, boxes, t["x0"], t["y0"], tile, min_area, buffer):
