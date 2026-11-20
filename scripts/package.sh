@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# Build the submission archive CSF425_2026_04_Assignment-I.zip in the repository root:
+# Build the submission archive CSF425_2026_04_Assignment-II.zip in the repository root:
 #   ./scripts/package.sh
-# It holds the committed files only (git archive, so .venv/, data/, keys and tokens cannot slip
-# in), without docs/notes/ (the group's study notes), plus checkpoints/best_segment.ckpt, which is
-# too large for the repository. Everything sits in a top folder named CSF425_2026_04/.
+# It holds the committed files only (git archive, so .venv/, data/, .teacher/, keys and tokens
+# cannot slip in), without docs/notes/ (the group's study notes), plus the checkpoints too large
+# for the repository: the frozen model (best_semantic.ckpt and best_instance.ckpt, one file
+# twice) and Assignment I's Mask R-CNN (best_segment.ckpt, the baseline both questions compare
+# against). Everything sits in a top folder named CSF425_2026_04/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=CSF425_2026_04
-archive="$PWD/${name}_Assignment-I.zip"
-if [ ! -f checkpoints/best_segment.ckpt ]; then
-  echo "checkpoints/best_segment.ckpt is missing" >&2
-  exit 1
-fi
+archive="$PWD/${name}_Assignment-II.zip"
+large=(checkpoints/best_semantic.ckpt checkpoints/best_instance.ckpt checkpoints/best_segment.ckpt)
+for f in "${large[@]}"; do
+  [ -f "$f" ] || { echo "$f is missing" >&2; exit 1; }
+done
+cmp -s checkpoints/best_semantic.ckpt checkpoints/best_instance.ckpt \
+  || { echo "best_semantic.ckpt and best_instance.ckpt differ: freeze again" >&2; exit 1; }
+git diff --quiet HEAD || echo "note: uncommitted changes are not in the archive" >&2
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git archive --format=tar --prefix="$name/" HEAD | tar -x -C "$work"
 rm -rf "$work/$name/docs/notes"
-cp checkpoints/best_segment.ckpt "$work/$name/checkpoints/"
+cp "${large[@]}" "$work/$name/checkpoints/"
 rm -f "$archive"
 (cd "$work" && zip -qr -X "$archive" "$name")
 echo "$archive: $(du -h "$archive" | cut -f1)"
