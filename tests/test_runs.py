@@ -175,19 +175,36 @@ def test_the_whole_list_when_the_planned_model_wins_and_nothing_is_adopted(tmp_p
 
 def test_a_run_adopted_against_the_judge_becomes_the_final_model_and_stands(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    ran = walk("sam", SCORES | {"adopted": "m2f_sam_teacher_s1337"})
-    at = len(ran) - 1 - ran[::-1].index(ADOPT)  # the second time, once that run exists
+    scores = SCORES | {"m2f_sam_teacher_stride2": 13.0, "adopted": "m2f_sam_teacher_s1337"}
+    ran = walk("sam", scores)
+    at = ran.index(ADOPT, ran.index(TRAIN + "m2f_sam_teacher --set masks=teacher"))
     assert ran[at + 1 : at + 5] == [
         FINAL.format("m2f_sam_teacher_final", "dense", "dense", "teacher", 4),
         "-m scripts.a2_freeze",
         "-m scripts.a2_dslr",
         "-m scripts.a2_report",
     ]
-    # stride 2 scores highest on the annotations afterwards, and changes nothing
-    assert TRAIN + "m2f_sam_stride2 --set masks=sam --set mask_stride=2" in ran
+    # stride 2 then grows from the adopted run and is judged as it was: not adopted here
+    grown = TRAIN + "m2f_sam_teacher_stride2 --set masks=teacher --set mask_stride=2"
+    assert grown in ran
+    assert ran[ran.index(grown) + 3] == ADOPT
     assert sum("final=true" in c for c in ran) == 2
     assert a2_runs.choose("sam")["chosen"] == "m2f_sam_teacher_s1337"
-    assert a2_runs.choose("sam", adopted=False)["chosen"] == "m2f_sam_stride2_s1337"
+    assert a2_runs.choose("sam", adopted=False)["chosen"] == "m2f_sam_s1337"
+
+
+def test_a_run_grown_from_an_adopted_one_can_replace_it(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    scores = SCORES | {"m2f_sam_teacher_stride2": 13.0}
+    adopted = {"adopted": "m2f_sam_teacher_s1337"}
+    ran = walk(
+        "sam", scores | adopted, steps=range(1, a2_runs.STEPS.index(("grow", "stride2")) + 4)
+    )
+    assert ran[-1] == "-m scripts.a2_valdump m2f_sam_teacher_stride2_s1337"
+    walk("sam", scores | {"adopted": "m2f_sam_teacher_stride2_s1337"})
+    final = FINAL.format("m2f_sam_teacher_stride2_final", "dense", "dense", "teacher", 2)
+    assert a2_runs.choose("sam")["final_run"] == "m2f_sam_teacher_stride2_final_s1337"
+    assert a2_runs.command(a2_runs.STEPS.index(("final", False)) + 1, "sam") in (None, final)
 
 
 def test_the_pilot_stops_at_a_gate_that_is_not_passed(tmp_path, monkeypatch):

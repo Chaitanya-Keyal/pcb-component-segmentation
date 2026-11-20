@@ -157,6 +157,11 @@ either run or the judge existed:
    carry the copy's mistakes); that alone does not disqualify it.
 7. A model trained this way is logged with the teacher copy as its `teacher_version` and its
    label source in `data_source`, and the report says so.
+8. Later runs that change something other than the labels (stride-2 masks) grow from a run
+   adopted this way when there is one, keep its labels, and are judged by rule 5 against the
+   model chosen on the annotations; of all the runs that pass, the one with the largest gain
+   stands. Added before the teacher-label run existed, once the GPU had become scarce: one
+   run each way would not fit.
 
 ## The resolution gap, and what we do about it
 

@@ -129,6 +129,7 @@ STEPS = (  # in the order that matters if time runs out
     ("grow", "stride2"),
     ("evaluate", "stride2", *DEPLOYED),
     ("valdump", "stride2"),
+    ("adopt",),  # if it grew from an adopted run, it is judged as that run was
     ("train", "annotated"),
     ("evaluate", "annotated", *DEPLOYED),
     ("evaluate", "annotated", "--annotated", "annotated masks, sharp"),
@@ -232,13 +233,15 @@ def train(name, masks):
 
 def grow(name, masks):
     """A run that changes one thing (GROW) in the best validated run so far, the one a choice
-    made now would pick. Nothing to run if that run already has the change."""
+    made now would pick. Nothing to run if that run already has the change. A change of labels
+    (PILOT) is made to the run chosen on the annotations; any other change, to a run adopted
+    against the judge if there is one, and the new run is then judged the same way."""
     grown = json.loads(GROWN.read_text()) if GROWN.exists() else {}
     labels = GROW[name].get("masks")
     if labels in PILOT and not (INTERIM / f"tiles/train/annotations_{labels}.json").exists():
         return None  # its labels are not made (yet, or a gate stopped them)
     if name not in grown:
-        choice = choose(masks, adopted=False)
+        choice = choose(masks, adopted=labels not in PILOT)
         if choice is None:
             return None
         base = choice["chosen"]
