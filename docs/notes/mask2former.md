@@ -70,6 +70,9 @@ heads 9.7M.
   made that way; or the annotations as they are (`masks: source`: Graph-F's human masks,
   Graph-W's boxes), the ablation. SAM's mask is only kept where it can be trusted: on Graph-W
   if it fits its box, on Graph-F if it overlaps the human mask with IoU >= 0.5 (assignment2.md).
+  Two more label sources belong to the pilot of assignment2.md: `masks: samall` (SAM's mask
+  of every box with no check against the human mask, as a teacher's pipeline has none) and
+  `masks: teacher` (the instances a teacher copy predicts on the training boards).
 - Zoom and angle: each tile is scaled by a factor drawn log-uniformly in [0.5, 2] (large-scale
   jitter, part of Mask2Former's recipe; the DSLR photos' scale is only known roughly), half of
   them are also turned by a random angle, and the result is placed at random in the 1024 px
