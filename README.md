@@ -125,6 +125,10 @@ settings `match` and `loss`).
 - **The ablation is exact.** With both settings at "points" the code is Hugging Face's stock
   loss, and a unit test checks every term against `Mask2FormerLoss`. The ablation run changes
   nothing else.
+- **Outcome: no measurable difference** (section 7.1): 13.94 against the stock loss's 13.95
+  of 28, inside the noise of one run. A likely reason is that the stock loss already draws
+  three quarters of its points where the masks are least certain, which is where small parts
+  are. We keep the every-pixel version, as planned, and claim no gain from it.
 
 Smaller changes to the stock model, each a setting in `config.yml`:
 - **Size**: the compact backbone and the shortened decoder above, seeded from COCO.
