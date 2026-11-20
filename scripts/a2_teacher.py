@@ -4,12 +4,22 @@
     python -m scripts.a2_teacher predict        # its instances on the validation boards
     python -m scripts.a2_teacher score <run>    # how far a validated run agrees with it
     python -m scripts.a2_teacher dslr           # its instances on the sample of DSLR photos
-    python -m scripts.a2_teacher copies --seed 2   # two copies against each other
+    python -m scripts.a2_teacher copies --copy s2  # that copy and the first against each other
+    python -m scripts.a2_teacher label --copy f0   # a fold copy labels the boards it never saw
+    python -m scripts.a2_teacher labels            # those labels as one annotation file
 
---seed N trains and predicts another copy (kept under ..._sN): how far two copies agree with
-each other is the most any student could agree with one of them. --conf keeps only the
-teacher's instances at or above a confidence as the reference (score, copies): the
-instructor's threshold is unknown, so a finding should hold at more than one.
+--copy names another copy than the first (kept under ..._<name>): s<N> another seed, r640
+another recipe (640 px and 100 epochs: the judge of docs/notes/assignment2.md), f<K> the copy
+trained without the boards of fold K. How far two copies agree is the most a student could
+agree with one of them. --conf keeps only the teacher's instances at or above a confidence as
+the reference (score, copies): the instructor's threshold is unknown, so a finding should hold
+at more than one.
+
+label, labels: for the run trained on teacher labels. The training boards outside validation
+are dealt into FOLDS groups; copy f<K> is trained without group K and predicts its boards,
+sharp, so every board's labels come from a copy that has not seen it (the validation boards'
+from the first copy). labels writes them as data/interim/combined_train_teacher.json, from
+which scripts/build_tiles.py --masks teacher cuts the training tiles' annotations.
 
 The benchmark marks measure agreement with the instructor's teacher: a YOLO26-L adapted on the
 25-class source data, each of its boxes turned into a mask by SAM (Sec. 3, T1 to T4). That
@@ -50,6 +60,7 @@ import collections
 import json
 import os
 import pathlib
+import random
 import sys
 import time
 
@@ -61,6 +72,7 @@ import yaml
 from scripts import sam_masks
 from scripts.a2_dslr import read, save
 from scripts.a2_runs import SEED, VAL_PRED
+from src.common.masks import crop_to_rle
 from src.common.scoring import Scores
 from src.common.splits import val_boards
 from src.common.taxonomy import ABBREVS
@@ -77,6 +89,9 @@ EPOCHS = 50
 CONF = 0.25  # the library's default confidence for a detection
 TILE, OVERLAP = sam_masks.TILE, sam_masks.OVERLAP
 SAME_BOX = 0.6  # of the smaller box inside the other: two tiles' boxes of one component
+RECIPES = {"": (TILE, EPOCHS), "r640": (640, 100)}  # image size and epochs, by copy name
+FOLDS = 5
+LABELS = pathlib.Path("data/interim/teacher_labels")  # <board>.npz, written by label
 
 
 def yolo():
@@ -86,10 +101,21 @@ def yolo():
     return YOLO
 
 
-def export(folder):
+def folds():
+    """The training boards outside the validation split, dealt into FOLDS groups."""
+    doc = json.loads((TILES / "annotations.json").read_text())
+    boards = sorted({im["board"] for im in doc["images"]} - set(val_boards()))
+    random.Random(SEED).shuffle(boards)
+    return [set(boards[i::FOLDS]) for i in range(FOLDS)]
+
+
+def export(folder, fold=None):
     """The tiles as a YOLO detection dataset in folder: the images linked, a label file each
-    (class, then the box's centre and size as fractions of the tile)."""
-    held_out = set(val_boards())
+    (class, then the box's centre and size as fractions of the tile). The library's own
+    validation tiles are those of the validation boards; for a fold copy, those of its fold,
+    and the validation boards are left out altogether."""
+    left_out = set() if fold is None else set(val_boards())
+    held_out = set(val_boards()) if fold is None else folds()[fold]
     doc = json.loads((TILES / "annotations.json").read_text())
     anns = collections.defaultdict(list)
     for a in doc["annotations"]:
@@ -98,6 +124,8 @@ def export(folder):
         for kind in ("images", "labels"):
             (folder / kind / split).mkdir(parents=True, exist_ok=True)
     for im in doc["images"]:
+        if im["board"] in left_out:
+            continue
         split = "val" if im["board"] in held_out else "train"
         stem = pathlib.Path(im["file_name"]).stem
         link = folder / "images" / split / f"{stem}.jpg"
@@ -118,15 +146,19 @@ def export(folder):
     return folder / "data.yaml"
 
 
-def copy(seed):
-    """A copy's training folder and the name its predictions are kept under."""
-    tag = "" if seed == SEED else f"_s{seed}"
-    return RUN.with_name(RUN.name + tag), NAME + tag
+def copy(tag=""):
+    """A copy's training folder, the name its predictions are kept under and its image size.
+    tag: "" for the first copy, else its name (see the top of the file)."""
+    suffix = f"_{tag}" if tag else ""
+    return RUN.with_name(RUN.name + suffix), NAME + suffix, RECIPES.get(tag, RECIPES[""])[0]
 
 
-def train(epochs, batch, seed):
-    data = export(TILES.parent / "yolo")
-    run, _ = copy(seed)
+def train(tag, epochs, batch):
+    fold = int(tag[1:]) if tag.startswith("f") else None
+    seed = int(tag[1:]) if tag.startswith("s") else SEED
+    data = export(TILES.parent / ("yolo" if fold is None else f"yolo_{tag}"), fold)
+    run, _, size = copy(tag)
+    epochs = epochs or RECIPES.get(tag, RECIPES[""])[1]
     last = run / "weights" / "last.pt"
     small = pathlib.Path("yolo26n.pt")  # the library tests mixed precision with this model
     if not small.exists() and WEIGHTS.with_name(small.name).exists():
@@ -136,7 +168,7 @@ def train(epochs, batch, seed):
         data=str(data),
         resume=last.exists(),
         epochs=epochs,
-        imgsz=TILE,
+        imgsz=size,
         batch=batch,
         workers=3,
         seed=seed,
@@ -152,7 +184,7 @@ def train(epochs, batch, seed):
     print(metrics)
 
 
-def detect(model, image):
+def detect(model, image, size=TILE):
     """The detector's boxes on a whole RGB board: (x1, y1, x2, y2, class 1-25, confidence)
     rows, highest confidence first. Every tile is predicted; where two tiles show one
     component (same class, most of the smaller box inside the other), the better box stays."""
@@ -163,7 +195,7 @@ def detect(model, image):
         batch = starts[i : i + 8]
         tiles = [cv2.cvtColor(cut_tile(image, x0, y0, TILE), cv2.COLOR_RGB2BGR) for x0, y0 in batch]
         for (x0, y0), result in zip(
-            batch, model.predict(tiles, imgsz=TILE, conf=CONF, verbose=False), strict=True
+            batch, model.predict(tiles, imgsz=size, conf=CONF, verbose=False), strict=True
         ):
             b = result.boxes
             found = zip(b.xyxy.tolist(), b.cls.tolist(), b.conf.tolist(), strict=True)
@@ -187,9 +219,9 @@ def detect(model, image):
     return [r[:6] for r in kept]
 
 
-def instances(model, predictor, image):
+def instances(model, predictor, image, size=TILE):
     """The teacher's instances for a board: its boxes as SAM's masks, duplicates removed."""
-    boxes = detect(model, image)
+    boxes = detect(model, image, size)
     anns = [
         {"id": i, "bbox": [int(x1), int(y1), max(round(x2 - x1), 1), max(round(y2 - y1), 1)]}
         for i, (x1, y1, x2, y2, _, _) in enumerate(boxes)
@@ -205,20 +237,22 @@ def instances(model, predictor, image):
     return mask_nms(pieces, 0.5)
 
 
-def loaded(make_predictor, seed=SEED):
-    """The copy's detector and SAM. The last weights: the library's "best" ones are picked on
-    tiles of the very boards it is then scored on."""
+def loaded(make_predictor, tag=""):
+    """The copy's detector, SAM, and the copy's image size. The last weights: the library's
+    "best" ones are picked on tiles of the very boards it is then scored on."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    return yolo()(str(copy(seed)[0] / "weights" / "last.pt")), make_predictor(device)
+    run, _, size = copy(tag)
+    return yolo()(str(run / "weights" / "last.pt")), make_predictor(device), size
 
 
-def on_board(model, predictor, image, enlarge):
+def on_board(model, predictor, image, enlarge, size=TILE):
     """The teacher's instances for a board that is enlarged first, in the board's own pixels."""
     height, width = image.shape[:2]
     if enlarge == 1.0:
-        return instances(model, predictor, image)
-    size = (round(width * enlarge), round(height * enlarge))
-    pieces = instances(model, predictor, cv2.resize(image, size, interpolation=cv2.INTER_LINEAR))
+        return instances(model, predictor, image, size)
+    larger = (round(width * enlarge), round(height * enlarge))
+    larger = cv2.resize(image, larger, interpolation=cv2.INTER_LINEAR)
+    pieces = instances(model, predictor, larger, size)
     pieces = [rescale(p, 1 / enlarge, height, width) for p in pieces]
     return [p for p in pieces if p is not None]
 
@@ -227,22 +261,69 @@ def dslr(make_predictor, boards):
     from scripts import a2_dslr
     from scripts.a2_runs import FROZEN
 
-    model, predictor = loaded(make_predictor)
+    model, predictor, size = loaded(make_predictor)
     for enlarge in (json.loads(FROZEN.read_text())["inference"]["enlarge"], 1.0):
 
         def teacher(image, enlarge=enlarge):
-            return on_board(model, predictor, image, enlarge), None
+            return on_board(model, predictor, image, enlarge, size), None
 
         name = f"{NAME}_x{enlarge:g}"
         a2_dslr.run(name, a2_dslr.sample(boards), teacher, TILE, OVERLAP, enlarge)
 
 
-def predict(make_predictor, seed):
+def label(make_predictor, tag):
+    """A fold copy's instances on the boards of its fold, which it was not trained on."""
+    from src.instance.train import load_boards
+
+    model, predictor, size = loaded(make_predictor, tag)
+    mine = folds()[int(tag[1:])]
+    LABELS.mkdir(parents=True, exist_ok=True)
+    for board, image, _, _ in load_boards("train", lambda b: b in mine):
+        if not (LABELS / f"{board}.npz").exists():
+            pieces = on_board(model, predictor, image, 1.0, size)
+            save(LABELS / f"{board}.npz", pieces, None)
+            print(f"{tag} {board}: {len(pieces)} instances", flush=True)
+    (LABELS / f"{tag}.json").write_text(json.dumps(sorted(mine)) + "\n")
+
+
+def labels():
+    """Every training board with the instances of a copy that was not trained on it, in the
+    layout of combined_train_sam.json."""
+    doc = json.loads((sam_masks.INTERIM / "combined_train.json").read_text())
+    held_out = set(val_boards())
+    out = {**doc, "annotations": []}
+    boards = 0
+    for im in doc["images"]:
+        folder = VAL_PRED / NAME / "sharp" if im["board"] in held_out else LABELS
+        if not (folder / f"{im['board']}.npz").exists():
+            continue  # a board whose image is not on this machine
+        boards += 1
+        for p in read(folder / f"{im['board']}.npz")[0]:
+            if p.score >= CONF:
+                out["annotations"].append(
+                    {
+                        "id": len(out["annotations"]) + 1,
+                        "image_id": im["id"],
+                        "category_id": p.label,
+                        "bbox": [p.x, p.y, p.mask.shape[1], p.mask.shape[0]],
+                        "segmentation": crop_to_rle(p.mask, p.x, p.y, im["height"], im["width"]),
+                        "area": int(p.mask.sum()),
+                        "iscrowd": 0,
+                        "has_true_mask": True,
+                        "score": round(p.score, 4),
+                    }
+                )
+    path = sam_masks.INTERIM / "combined_train_teacher.json"
+    path.write_text(json.dumps(out))
+    print(f"{path}: {len(out['annotations'])} instances on {boards} boards")
+
+
+def predict(make_predictor, tag):
     from src.instance.train import load_boards, lowres, settings
 
     s, _ = settings([])
-    model, predictor = loaded(make_predictor, seed)
-    name = copy(seed)[1]
+    model, predictor, size = loaded(make_predictor, tag)
+    name = copy(tag)[1]
     held_out = set(val_boards())
     sharp = load_boards("train", lambda b: b in held_out)
     conditions = {
@@ -257,7 +338,7 @@ def predict(make_predictor, seed):
             height, width = image.shape[:2]
             if not (out / f"{board}.npz").exists():
                 started = time.time()
-                pieces = on_board(model, predictor, image, enlarge)
+                pieces = on_board(model, predictor, image, enlarge, size)
                 save(out / f"{board}.npz", pieces, None)
                 print(f"{condition} {board}: {len(pieces)} instances, {time.time() - started:.0f}s")
             done.setdefault(condition, {})[board] = [height, width, unit]
@@ -284,9 +365,9 @@ def per_class(scores, t):
     }
 
 
-def copies(seed, conf):
-    """The first copy and the one of this seed, each scored against the other's instances."""
-    names = NAME, copy(seed)[1]
+def copies(tag, conf):
+    """The first copy and another, each scored against the other's instances."""
+    names = NAME, copy(tag)[1]
     done = json.loads((VAL_PRED / NAME / "done.json").read_text())
     out = {"confidence": conf}
     for condition, boards in done.items():
@@ -300,9 +381,13 @@ def copies(seed, conf):
                 scores.add_board(preds, [r for r in refs if r.score >= conf], height, width)
             out[condition][f"{ours}_vs_{reference}"] = scores.summary()
             print(f"{condition}: {ours} against {reference}: {scores.summary()}")
+    # what the gates of docs/notes/assignment2.md read: C2 on the sharp boards, both directions
+    out["sharp_c2_mean"] = round(float(np.mean([v["c2"] for v in out["sharp"].values()])), 4)
+    print(f"sharp C2, mean of both directions: {out['sharp_c2_mean']}")
     path = pathlib.Path("results/plots/teacher")
     path.mkdir(parents=True, exist_ok=True)
-    (path / f"copies_conf{conf:g}.json").write_text(json.dumps(out, indent=2) + "\n")
+    name = f"copies_{tag}" + ("" if conf == CONF else f"_conf{conf:g}")
+    (path / f"{name}.json").write_text(json.dumps(out, indent=2) + "\n")
 
 
 def score(run, conf):
@@ -351,21 +436,26 @@ def score(run, conf):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=("train", "predict", "score", "dslr", "copies"))
+    whats = ("train", "predict", "score", "dslr", "copies", "label", "labels")
+    parser.add_argument("what", choices=whats)
     parser.add_argument("run", nargs="?")
-    parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--epochs", type=int, help="default: the copy's recipe")
     parser.add_argument("--batch", type=int, default=8)
-    parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--copy", default="", help="another copy than the first: s2, r640, f0")
     parser.add_argument("--boards", type=int, default=12, help="of the DSLR sample")
     parser.add_argument("--conf", type=float, default=CONF, help="of the reference's instances")
     args = parser.parse_args()
     if args.what == "train":
-        train(args.epochs, args.batch, args.seed)
+        train(args.copy, args.epochs, args.batch)
     elif args.what == "predict":
-        predict(sam_predictor, args.seed)
+        predict(sam_predictor, args.copy)
     elif args.what == "dslr":
         dslr(sam_predictor, args.boards)
     elif args.what == "copies":
-        copies(args.seed, args.conf)
+        copies(args.copy, args.conf)
+    elif args.what == "label":
+        label(sam_predictor, args.copy)
+    elif args.what == "labels":
+        labels()
     else:
         score(args.run, args.conf)

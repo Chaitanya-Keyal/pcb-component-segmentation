@@ -56,12 +56,12 @@ def preview(doc, alpha):
     )
 
 
-def sam_tiles(tile, min_area, buffer):
-    """train/annotations_sam.json: the tiles of train/annotations.json, each with its instances
-    cut from data/interim/combined_train_sam.json. Reusing the tile list keeps the set of tiles
-    identical (cutting again would redraw which empty tiles are dropped)."""
+def mask_tiles(name, tile, min_area, buffer):
+    """train/annotations_<name>.json: the tiles of train/annotations.json, each with its
+    instances cut from data/interim/combined_train_<name>.json. Reusing the tile list keeps the
+    set of tiles identical (cutting again would redraw which empty tiles are dropped)."""
     doc = json.loads((OUT / "train" / "annotations.json").read_text())
-    boards = json.loads((INTERIM / "combined_train_sam.json").read_text())
+    boards = json.loads((INTERIM / f"combined_train_{name}.json").read_text())
     anns = collections.defaultdict(list)
     for a in boards["annotations"]:
         anns[a["image_id"]].append(a)
@@ -77,21 +77,22 @@ def sam_tiles(tile, min_area, buffer):
             for a in tile_annotations(masks, boxes, t["x0"], t["y0"], tile, min_area, buffer):
                 a.update(id=len(out["annotations"]) + 1, image_id=t["id"])
                 out["annotations"].append(a)
-    (OUT / "train" / "annotations_sam.json").write_text(json.dumps(out))
-    print(f"train: {len(out['images'])} tiles, {len(out['annotations'])} instances (SAM masks)")
+    (OUT / "train" / f"annotations_{name}.json").write_text(json.dumps(out))
+    print(f"train: {len(out['images'])} tiles, {len(out['annotations'])} instances ({name} masks)")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sam", action="store_true", help="only write train/annotations_sam.json")
+    parser.add_argument("--masks", help="only write train/annotations_<this>.json: samall, teacher")
     args = parser.parse_args()
     cfg = yaml.safe_load(pathlib.Path("config.yml").read_text())
     t = cfg["segmentation"]["tiling"]
     tile, overlap, min_area = t["tile"], t["overlap"], t["min_instance_area_px"]
     rng = random.Random(cfg["project"]["seed"])
     buffer = np.zeros((tile, tile), dtype=np.uint8, order="F")
-    if args.sam:
-        sam_tiles(tile, min_area, buffer)
+    if args.sam or args.masks:
+        mask_tiles(args.masks or "sam", tile, min_area, buffer)
         return
 
     for split in ("train", "test"):

@@ -74,15 +74,20 @@ def score(boards):
     return 12 * c1 + 16 * c2, c1, c2
 
 
-def load(run):
-    """{condition: [each validation board's parts]} from the run's kept predictions."""
+def load(run, reference=None, conditions=None):
+    """{condition: [each validation board's parts]} from the run's kept predictions, scored
+    against the annotations kept beside them, or against the instances of a teacher copy
+    (reference: the name its predictions are kept under). conditions: only these."""
     done = json.loads((VAL_PRED / run / "done.json").read_text())
     out = {}
     for condition, boards in done.items():
+        if conditions and condition not in conditions:
+            continue
         out[condition] = []
         for name, (height, width, unit) in sorted(boards.items()):
             pieces, semantic = read(VAL_PRED / run / condition / f"{name}.npz")
-            refs, _ = read(VAL_PRED / run / condition / f"{name}_ref.npz")
+            ref = VAL_PRED / (reference or run) / condition
+            refs, _ = read(ref / (f"{name}.npz" if reference else f"{name}_ref.npz"))
             out[condition].append(parts(pieces, refs, height, width, semantic, unit))
     return out
 

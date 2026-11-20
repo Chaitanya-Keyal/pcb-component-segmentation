@@ -74,7 +74,7 @@ echo "== settings for every run: masks=$masks $(cat $kept)"
 # The steps themselves come from scripts/a2_runs.py, one at a time: it prints the command of
 # step i if that step still has work to do. So steps can be added after the one that is
 # running, and a job submitted again goes on where the last one stopped.
-for i in $(seq 40); do
+for i in $(seq 90); do
     cmd=$("$py" -m scripts.a2_runs $i $masks) || {
         echo "== failed: scripts.a2_runs $i $masks"
         hold
