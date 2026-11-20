@@ -78,13 +78,58 @@ How it is read, fixed before it had produced a score:
   swaps (IC for U, RA for RN), there is nothing to gain: the answer key makes them too.
 - Nothing is trained on the copy's outputs before a second copy (another seed) has been scored
   against the first: if our model agrees with a copy about as well as two copies agree with
-  each other, there is no headroom to train for.
+  each other, there is no headroom to train for. (Done: there is, see below.)
 - On DSLR photos it predicts the fixed sample, for the report (Q1(e) asks for a
   teacher-reference diagnostic), enlarged as the frozen model enlarges a photo and at the
   photo's own size. Like our own DSLR predictions those files stay unopened until the last
   final model is frozen, so it never touches a choice. (First written as "run only after the
   last freeze". Changed before it had run, when the GPU node was about to be taken down for
   maintenance: what is produced is the same, and so is the safeguard.)
+
+What it showed (numbers in [mask2former_trials.md](mask2former_trials.md)): two copies that
+differ only in their seed agree with each other far more than our model agrees with either
+(C2 0.75 against 0.58 on sharp validation boards, their masks at IoU 0.95 against 0.78). A
+teacher of this kind behaves consistently, and our model, trained on the annotations, is
+consistently somewhere else. Part of the gap needs no teacher to explain: where SAM's mask was
+not trusted we train on the human mask, and there our mask fits the copy's only 65% of the
+time, because the teacher pipeline uses SAM's mask whatever a human drew.
+
+## Training toward the teacher (a pilot, with its rules fixed first)
+
+Sec. 3 allows using the teacher on source training data. Two runs change what the model
+learns from, and nothing else:
+- `samall`: SAM's mask of every component's box, kept by the teacher pipeline's own rule (it
+  fits the box, else the box), with no check against a human mask. No teacher is involved.
+- `teacher`: the instances a teacher copy predicts on the sharp training boards, as the
+  labels. Each board is labelled by a copy that was not trained on it (five copies, each
+  trained without a fifth of the boards), so the labels show what a teacher does on boards
+  it has not seen, mistakes included. The student keeps our augmentation, so unlike the copy
+  it stays robust to coarse photos: we do not train it to repeat the copy's failures on
+  degraded images, because how the instructor's teacher sees a DSLR photo is unknown.
+
+These rules replace "it chooses nothing" for these two runs only, and were written before
+either run or the judge existed:
+1. **The judge** is a teacher copy trained with a different recipe (640 px instead of 1024,
+   100 epochs instead of 50), which makes none of the labels. The instructor's recipe is
+   unknown, so a gain only counts if it shows against a teacher we did not copy from.
+2. **Gate 1, before anything else is spent.** The judge and copy 1 are scored against each
+   other on the sharp validation boards. If their C2 (mean of both directions) is below
+   0.662, half-way between our model's 0.578 and the two same-recipe copies' 0.746, the
+   consistency belongs to our recipe and the `teacher` run is dropped.
+3. **Gate 2.** The first of the five copies is scored against copy 1 the same way. Below
+   0.662 its labels are too far from a full teacher's, and the `teacher` run is dropped.
+4. **Thresholds and the checkpoint** are chosen as for every other run, on the annotations.
+   Only the labels change.
+5. **Adoption** (`scripts/a2_adopt.py`). A run replaces the chosen model if, on the sharp
+   validation boards, its agreement with the judge (12 C1 + 16 C2, each at its best
+   thresholds) beats the chosen model's with the whole 95% interval of a paired bootstrap
+   over the boards above zero; and if its instance recall against the annotations on the
+   lowres boards is at most 0.05 below the chosen model's, so that a slide toward the copy's
+   weakness on coarse boards is caught. If both runs pass, the one with the larger gain.
+6. Its score against the annotations is expected to fall toward the copy's own (the labels
+   carry the copy's mistakes); that alone does not disqualify it.
+7. A model trained this way is logged with the teacher copy as its `teacher_version` and its
+   label source in `data_source`, and the report says so.
 
 ## The resolution gap, and what we do about it
 
