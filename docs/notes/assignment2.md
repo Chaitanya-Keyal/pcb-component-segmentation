@@ -108,7 +108,10 @@ learns from, and nothing else:
   that has seen one of them has in effect seen the board. (The first two copies were dealt
   by photo name instead, which left 77 of the 124 training photos with a repeat photo in
   another fifth; that was found from the first copy's own numbers, before any label was
-  made, and those copies were discarded.) The student keeps our augmentation, so unlike the copy
+  made, and those copies were discarded.) These five copies train 30 epochs, not 50: the
+  node came back from maintenance with one GPU for the whole course, the first copy's
+  score on unseen tiles is flat from epoch 12 on, and gate 2 checks that such a copy still
+  behaves like a teacher. The student keeps our augmentation, so unlike the copy
   it stays robust to coarse photos: we do not train it to repeat the copy's failures on
   degraded images, because how the instructor's teacher sees a DSLR photo is unknown.
 

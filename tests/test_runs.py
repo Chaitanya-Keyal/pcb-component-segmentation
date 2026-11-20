@@ -29,6 +29,7 @@ FOLDS += [T + f"label --copy g{k}" for k in range(5)]
 FOLDS += [T + "labels", "-m scripts.build_tiles --masks teacher"]
 DEFAULTS = {"match": "dense", "loss": "dense", "mask_stride": 4, "amp": True, "batch_size": 8}
 DEFAULTS |= {"num_queries": 100, "scale_range": [0.5, 2.0], "nms": None, "final": False}
+ADOPT = "-m scripts.a2_adopt sam"
 INTERIM = a2_runs.INTERIM
 SCORES = {"m2f_sam": 14.2, "m2f_sam_points": 13.9, "m2f_sam_stride2": 14.9}
 SCORES |= {"m2f_sam_teacher": 13.0, "m2f_sam_samall": 14.1, "m2f_sam_annotated": 14.0}
@@ -86,7 +87,8 @@ def fake(command, scores):
         (a2_runs.VAL_PRED / words[2] / "done.json").write_text("{}")
     elif "a2_adopt" in command:
         runs = [r["run_id"] for r in a2_runs.trials() if a2_runs.pilot(r["run_id"])]
-        record = {"runs": {r: {} for r in runs}, "adopted": scores.get("adopted")}
+        won = scores.get("adopted") if scores.get("adopted") in runs else None
+        record = {"runs": {r: {} for r in runs}, "adopted": won}
         a2_runs.ADOPT.write_text(json.dumps(record))
     elif "sam_masks" in command or command == T + "labels":
         name = "samall" if "sam_masks" in command else "teacher"
@@ -148,11 +150,12 @@ def test_the_whole_list_when_the_planned_model_wins_and_nothing_is_adopted(tmp_p
         *MORE,
         *JUDGE,
         *SAMALL,
+        *grown("m2f_sam_samall", "--set masks=samall"),
+        ADOPT,
         *FOLD0,
         *FOLDS,
         *grown("m2f_sam_teacher", "--set masks=teacher"),
-        *grown("m2f_sam_samall", "--set masks=samall"),
-        "-m scripts.a2_adopt sam",
+        ADOPT,  # again, with both runs
         "-m scripts.a2_report",  # nothing adopted: the frozen model's rows
         # densematch: nothing, the planned model already matches on every pixel
         *grown("m2f_sam_stride2", "--set masks=sam --set mask_stride=2"),
@@ -173,7 +176,7 @@ def test_the_whole_list_when_the_planned_model_wins_and_nothing_is_adopted(tmp_p
 def test_a_run_adopted_against_the_judge_becomes_the_final_model_and_stands(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     ran = walk("sam", SCORES | {"adopted": "m2f_sam_teacher_s1337"})
-    at = ran.index("-m scripts.a2_adopt sam")
+    at = len(ran) - 1 - ran[::-1].index(ADOPT)  # the second time, once that run exists
     assert ran[at + 1 : at + 5] == [
         FINAL.format("m2f_sam_teacher_final", "dense", "dense", "teacher", 4),
         "-m scripts.a2_freeze",
@@ -193,9 +196,10 @@ def test_the_pilot_stops_at_a_gate_that_is_not_passed(tmp_path, monkeypatch):
         folder.mkdir()
         monkeypatch.chdir(folder)
         ran = walk("sam", SCORES | {gate: a2_runs.GATE - 0.01})
-        a, b = ran.index(JUDGE[-1]), ran.index("-m scripts.a2_adopt sam")
-        # no (more) fold copies, no labels of theirs, no run on them; the other run goes on
-        assert ran[a + 1 : b] == [*SAMALL, *kept, *grown("m2f_sam_samall", "--set masks=samall")]
+        a, b = ran.index(JUDGE[-1]), ran.index("-m scripts.a2_report")
+        # the other run goes on; no (more) fold copies, no labels of theirs, no run on them
+        samall = grown("m2f_sam_samall", "--set masks=samall")
+        assert ran[a + 1 : b] == [*SAMALL, *samall, ADOPT, *kept]
 
 
 def test_when_the_stock_loss_wins_later_runs_grow_from_it(tmp_path, monkeypatch):
@@ -209,7 +213,7 @@ def test_when_the_stock_loss_wins_later_runs_grow_from_it(tmp_path, monkeypatch)
     assert ran[4] == "-m scripts.a2_eval m2f_sam_points_s1337 --enlarge 1.5 2 3 4"
     stock = "--set match=points --set loss=points"
     assert TRAIN + f"m2f_sam_points_teacher --set masks=teacher {stock}" in ran
-    assert ran[ran.index("-m scripts.a2_adopt sam") + 1 :] == [
+    assert ran[len(ran) - ran[::-1].index(ADOPT) :] == [
         "-m scripts.a2_report",
         *grown(base, "--set masks=sam --set loss=points"),
         # densematch is ahead of the stock loss by less than the band: runs still grow from it
@@ -283,7 +287,7 @@ def test_without_sam_masks_the_planned_run_is_the_one_on_the_masks_as_annotated(
     assert "-m scripts.a2_eval m2f_source_s1337 --annotated" not in ran
     assert not any("m2f_source_annotated" in c for c in ran)  # the planned run is that run
     assert ran[-5:] == [
-        "-m scripts.a2_adopt source",
+        ADOPT.replace("sam", "source"),
         "-m scripts.a2_report",
         *grown("m2f_source_stride2", "--set masks=source --set mask_stride=2"),
     ]

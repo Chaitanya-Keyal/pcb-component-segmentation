@@ -101,6 +101,11 @@ STEPS = (  # in the order that matters if time runs out
     ("teacher", "enlargements", None),  # the first copy on coarse boards, by enlargement
     ("labels", "samall"),  # twice: the masks, then the tiles' annotations cut from them
     ("labels", "samall"),
+    # The run on SAM's mask of every component first: it needs no further copy.
+    ("grow", "samall"),
+    ("evaluate", "samall", *DEPLOYED),
+    ("valdump", "samall"),
+    ("adopt",),
     # The copies that label the training boards; gate 2 after the first of them.
     ("teacher", "train", "g0"),
     ("teacher", "predict", "g0"),
@@ -112,10 +117,7 @@ STEPS = (  # in the order that matters if time runs out
     ("grow", "teacher"),
     ("evaluate", "teacher", *DEPLOYED),
     ("valdump", "teacher"),
-    ("grow", "samall"),
-    ("evaluate", "samall", *DEPLOYED),
-    ("valdump", "samall"),
-    ("adopt",),
+    ("adopt",),  # again, with both runs
     ("final", False),
     ("freeze",),
     ("dslr",),

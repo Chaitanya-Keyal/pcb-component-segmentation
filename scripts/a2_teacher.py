@@ -91,7 +91,8 @@ EPOCHS = 50
 CONF = 0.25  # the library's default confidence for a detection
 TILE, OVERLAP = sam_masks.TILE, sam_masks.OVERLAP
 SAME_BOX = 0.6  # of the smaller box inside the other: two tiles' boxes of one component
-RECIPES = {"": (TILE, EPOCHS), "r640": (640, 100)}  # image size and epochs, by copy name
+RECIPES = {"": (TILE, EPOCHS), "r640": (640, 100), "g": (TILE, 30)}  # image size and epochs:
+# the copies, the judge, and the copies that label (g<K>): shorter, checked by their own gate
 FOLDS = 5
 LABELS = pathlib.Path("data/interim/teacher_labels")  # <board>.npz, written by label
 
@@ -162,7 +163,11 @@ def copy(tag=""):
     """A copy's training folder, the name its predictions are kept under and its image size.
     tag: "" for the first copy, else its name (see the top of the file)."""
     suffix = f"_{tag}" if tag else ""
-    return RUN.with_name(RUN.name + suffix), NAME + suffix, RECIPES.get(tag, RECIPES[""])[0]
+    return RUN.with_name(RUN.name + suffix), NAME + suffix, recipe(tag)[0]
+
+
+def recipe(tag):
+    return RECIPES.get("g" if tag.startswith("g") else tag, RECIPES[""])
 
 
 def train(tag, epochs, batch):
@@ -170,7 +175,7 @@ def train(tag, epochs, batch):
     seed = int(tag[1:]) if tag.startswith("s") else SEED
     data = export(TILES.parent / ("yolo" if fold is None else f"yolo_{tag}"), fold)
     run, _, size = copy(tag)
-    epochs = epochs or RECIPES.get(tag, RECIPES[""])[1]
+    epochs = epochs or recipe(tag)[1]
     last = run / "weights" / "last.pt"
     small = pathlib.Path("yolo26n.pt")  # the library tests mixed precision with this model
     if not small.exists() and WEIGHTS.with_name(small.name).exists():
