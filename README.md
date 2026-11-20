@@ -14,19 +14,29 @@ reported in `docs/assignment1.md`; its files are marked A1 below.
 The files Sec. 7 names sit at the root, with the folders it asks for; they are marked M.
 
 ```
-README.md                M    src/instance/      the model, its loss, data, training and prediction (both questions)
-config.yml               M    src/semantic/      the semantic map from the shared model's output
-data_mapping.json        M    src/common/        taxonomy, palette, label maps, Sec. 6 scoring, stats, plots
-semantic_stats.json      M    scripts/           a2_*.py (step list, SAM masks, re-scoring, freeze, DSLR sample, plots), fetch_*.sh, slurm/
-instance_stats.json      M    checkpoints/       M  best_semantic.ckpt, best_instance.ckpt (one model, the same file twice)
-inference_semantic.py    M    results/           M  semantic/, instance/ (DSLR boards), plots/
-inference_instance.py    M    data/              split files (raw/ and interim/ are built by section 11)
-run_semantic.sh          M    docs/              assignment1.md, experiments.md, evidence/ (label scans, SAM mask counts)
-run_instance.sh          M    tests/             loss, augmentation, scoring, step list, and the standalone code against src/
-pyproject.toml, uv.lock       .python-version    Python 3.12
-A1: inference_classification.py, inference_segmentation.py, run_classification.sh, run_segmentation.sh,
-    classification_stats.json, segmentation_stats.json, src/classification/, src/segmentation/, src/data/,
-    checkpoints/best_classification.ckpt, checkpoints/best_segment.ckpt (the Question 1 and 2 baseline)
+README.md, config.yml          M  this report; every setting
+data_mapping.json              M  the 25 classes, colours, background 0, ignore 255
+semantic_stats.json            M  one row per run, with Sec. 7's keys
+instance_stats.json            M
+inference_semantic.py          M  standalone inference, one file per question
+inference_instance.py          M
+run_semantic.sh                M  one-command launchers
+run_instance.sh                M
+checkpoints/                   M  best_semantic.ckpt, best_instance.ckpt (one model, the file twice)
+results/                       M  semantic/, instance/ (DSLR boards), plots/
+src/instance/                  M  the model, its loss, data, training and prediction (both questions)
+src/semantic/                  M  the semantic map from the shared model's output
+src/common/                       taxonomy, palette, label maps, Sec. 6 scoring, stats, plots
+scripts/                          a2_*.py (step list, SAM masks, teacher copies, re-scoring,
+                                  freeze, DSLR sample, plots), fetch_*.sh, slurm/
+data/                             split files (raw/ and interim/ are built by section 11)
+docs/                             assignment1.md, experiments.md, evidence/
+tests/                            loss, augmentation, scoring, step list, standalone code
+pyproject.toml, uv.lock, .python-version   the Python 3.12 environment
+A1: inference_classification.py, inference_segmentation.py, run_classification.sh,
+    run_segmentation.sh, classification_stats.json, segmentation_stats.json,
+    src/classification/, src/segmentation/, src/data/, checkpoints/best_classification.ckpt,
+    checkpoints/best_segment.ckpt (the Question 1 and 2 baseline)
 ```
 
 ## 2. Environment
@@ -100,7 +110,8 @@ One network answers both questions (Sec. 4 allows a shared backbone and decoder)
   Swin-T's 28M) and the transformer decoder keeps 6 of the 9 layers. The pixel decoder keeps
   all 6 of its layers.
 - **Pretrained start.** The backbone loads ImageNet weights; the pixel decoder and the six
-  decoder layers load the COCO instance Mask2Former (`facebook/mask2former-swin-tiny-coco-instance`).
+  decoder layers load the COCO instance Mask2Former
+  (`facebook/mask2former-swin-tiny-coco-instance`).
   Only 133,658 parameters start fresh: the 1x1 projections of the new backbone's features and
   the 25-class head. Loading fails loudly if any other layer finds no weights.
 - The backbone's BatchNorm layers are frozen (statistics, scale and shift), as Mask2Former's
@@ -108,8 +119,17 @@ One network answers both questions (Sec. 4 allows a shared backbone and decoder)
 
 ### What we re-engineered, and why (Q1(a), Q2)
 
-**Matching and mask losses on every pixel, with area-averaged targets** (`src/instance/loss.py`,
-settings `match` and `loss`).
+**1. A compact backbone and a shorter decoder** (`src/instance/model.py`). The full efficiency
+factor needs at most 19.5M parameters, and a standard Mask2Former decoder alone is about 20M.
+The backbone becomes timm's EfficientNet-B0 (3.6M, against Swin-T's 28M), whose four stages
+feed the pixel decoder through new 1x1 projections; the pixel decoder keeps all 6 of its
+layers and the masked-attention decoder 6 of its 9; everything but the projections and the
+class head is seeded from the COCO model. The result has 18.5M parameters, and on source boards
+made to look like DSLR photos it beats Assignment I's 46M Mask R-CNN by a wide margin (C1 0.22
+against 0.10, C2 0.49 against 0.35; section 7.3).
+
+**2. Matching and mask losses on every pixel, with area-averaged targets**
+(`src/instance/loss.py`, settings `match` and `loss`).
 
 - Mask2Former trains by first matching each labeled component to one query (Hungarian matching
   on a class cost and two mask costs), then training the matched queries on that component.
@@ -130,13 +150,18 @@ settings `match` and `loss`).
   three quarters of its points where the masks are least certain, which is where small parts
   are. We keep the every-pixel version, as planned, and claim no gain from it.
 
-Smaller changes to the stock model, each a setting in `config.yml`:
-- **Size**: the compact backbone and the shortened decoder above, seeded from COCO.
-- **Queries**: 100. The busiest 1% of training tiles hold 66 components or fewer.
-- **Class imbalance**: repeat-factor sampling (Gupta et al., CVPR 2019) draws tiles holding
-  rare classes more often, as in Assignment I.
-- **Finer masks** (a run, not the default): `mask_stride: 2` adds a stride-2 level to the pixel
-  decoder, so masks come at half instead of quarter resolution (19,099,222 parameters).
+**3. Small parts and boundaries** (Question 2):
+- every pixel counts in matching and in the mask loss, with area-averaged targets (2. above);
+- the masks the model learns are SAM's, the shape the reference has (section 5);
+- coarse-detail augmentation in training and a 4x enlargement of each photo at inference, so a
+  resistor in a DSLR photo has about the size it had in training (sections 5 and 7.2);
+- finer masks, as a run: `mask_stride: 2` feeds the backbone's stride-2 stage to the pixel
+  decoder as an extra level, so masks come at half instead of a quarter of the tile's
+  resolution (19,099,222 parameters, still within the full efficiency factor).
+
+**4. Class imbalance and queries.** Repeat-factor sampling (Gupta et al., CVPR 2019) draws tiles
+holding rare classes more often, as in Assignment I. 100 queries: the busiest 1% of training
+tiles hold 66 components or fewer.
 
 ### One output, two answers (`src/instance/infer.py`, `src/semantic/infer.py`)
 
@@ -221,6 +246,26 @@ the scale, the band Assignment I used), since one run's noise is larger than sma
 - *Enlargement of a photo*: 3x, unless 1.5x, 2x or 4x beats it on the lowres boards.
 - *Same-class mask NMS* (IoU 0.5): off, unless it beats the plain output.
 - *Semantic map*: the model's own, unless the map painted from the instances beats it.
+
+**Training toward the teacher (a pilot).** Two copies of our own YOLO26-L + SAM teacher (section
+7.4) agree with each other far more than our model agrees with either: on the sharp validation
+boards C2 0.75 against 0.58. The benchmark rewards agreement with such a teacher, and Sec. 3
+allows the teacher on source training data, so two runs change only what the model learns from:
+- `samall`: SAM's mask of every component's box, kept by the teacher pipeline's own rule (it
+  fits the box, else the box itself), with no check against the human mask;
+- `teacher`: the instances a teacher copy predicts on the sharp training boards. The training
+  boards are dealt into five groups of whole physical boards, and each group is labelled by a
+  copy trained without it, so no board is labelled by a copy that has seen a photo of it.
+
+The annotations cannot judge these runs, since they no longer follow them. A run is adopted
+(`scripts/a2_adopt.py`) only if, on the sharp validation boards, it agrees better than the
+chosen model with a third copy trained with another recipe (640 px, 100 epochs) that made none
+of the labels, by more than the 95% interval of a paired bootstrap over the boards, also when
+that copy's box fallbacks are left out; and if it keeps at least as much of its recall on
+coarse boards, within 0.05. A gate came first: that copy, and the first labelling copy, had to
+agree with the first copy at C2 0.662 or more, half-way between our model and two same-recipe
+copies. Thresholds still come from the annotations. These rules were fixed before any of the
+runs existed.
 
 The final weights, the model's settings, these inference settings and both thresholds are
 frozen into `checkpoints/best_instance.ckpt` and `checkpoints/best_semantic.ckpt`, which are
@@ -350,11 +395,17 @@ run manifest, Grad-CAM, and the failure cases.
 
 | | Parameters |
 |---|---|
-| YOLO26m-seg ceiling (Sec. 3) | about 23,600,000 |
-| Largest count with the full efficiency factor (P_max / 1.21) | about 19,500,000 |
+| YOLO26m-seg fused for inference, Sec. 3's ceiling P_max | 23,569,148 |
+| Largest count with the full efficiency factor (P_max / 1.1^2) | 19,478,634 |
 | Our model, every weight used at inference | 18,504,278 |
 | of which trainable (the rest are the frozen BatchNorm scales and shifts) | 18,464,822 |
 | BatchNorm running statistics (buffers, not parameters) | 39,530 |
+
+The ceiling is counted with `python -m scripts.a2_teacher ceiling` from the Ultralytics library's
+own model file, no weights needed (`docs/evidence/parameter_ceiling.json`): YOLO26m-seg has
+27,112,072 parameters as built and 23,569,148 with every BatchNorm folded into its convolution,
+the published inference count. Ours keeps its BatchNorm scales and shifts, which folding would
+only reduce. The stride-2 variant (19,099,222) is under the bound too.
 
 `best_semantic.ckpt` and `best_instance.ckpt` hold the same weights, so the deployed system is
 one 18.5M model for both questions. No second network runs at inference: SAM is used once, to
@@ -380,14 +431,29 @@ python -m scripts.sam_masks                # 3. SAM's masks of the source boxes 
 python -m scripts.build_tiles --sam        #    the same tiles with those masks
 tar -cf data/interim/tiles_train.tar -C data/interim/tiles train   # packed for Slurm jobs
 ./scripts/fetch_dslr.sh                    # 4. the DSLR photos, MD5-checked
-sbatch scripts/slurm/a2_round1.sh          # 5. every run below, in order, on the HPC; or one by one:
+sbatch scripts/slurm/a2_round1.sh          # 5. every run below, in order, on the HPC; or:
 python -m src.instance.train --name m2f_sam                     #    the planned model
 python -m src.instance.train --name m2f_sam_points --set match=points --set loss=points
 python -m scripts.a1_baseline              #    Assignment I's model under the same protocol
-python -m scripts.a2_runs 4 sam            #    prints the final run's command (the rule of section 6)
+python -m scripts.a2_runs 4 sam            #    the final run's command (section 6's rule)
 python -m scripts.a2_freeze                # 6. the two checkpoint files
 python -m scripts.a2_plots                 # 7. comparison plots from the stats files
 ```
+
+Our copies of the teacher (section 7.4) need Ultralytics, which is kept out of the environment
+(its own dependencies would replace our OpenCV build):
+
+```bash
+uv pip install --no-deps --target .teacher --python .venv/bin/python \
+    ultralytics ultralytics-thop psutil polars polars-runtime-32
+python -m scripts.a2_teacher train         # a copy, on the source training tiles (GPU)
+python -m scripts.a2_teacher predict       # its instances on the validation boards
+python -m scripts.a2_teacher score m2f_sam_s1337   # a validated run against it
+python -m scripts.a2_teacher ceiling       # the parameter ceiling of section 9
+```
+
+The job's step list (`scripts/a2_runs.py`) runs these too, with the other copies and the pilot
+of section 6.
 
 `python -m src.instance.train --probe` runs a few timed steps of every stage on the two smallest
 boards, on a CPU too.
@@ -397,9 +463,15 @@ boards, on a CPU too.
 - **Zero-shot.** Weights, checkpoint, thresholds, enlargement and every other setting come from
   source data. No DSLR label, board mask, IC box or teacher output was used for any of them, and
   no model was changed after its DSLR predictions were seen.
-- **The teacher.** The grading reference is the instructor's frozen YOLO26-L + SAM pipeline. We
-  have none of its outputs, so the stats files carry `teacher_version: none` and no
-  `pseudo_metrics`. Of the teacher's parts we used only SAM, and only on source boxes.
+- **The teacher.** The grading reference is the instructor's frozen YOLO26-L + SAM pipeline, and
+  we have none of its outputs. To learn what a teacher of this kind does, we built our own
+  copies the same way on the source data (`scripts/a2_teacher.py`) and ran them on source
+  boards (section 7.4). A copy also predicted the sample of DSLR photos once a model was
+  frozen, for the teacher-reference diagnostic of Q1(e); like our own DSLR predictions, those
+  files stayed unopened until the last model was frozen. Our copies are not the instructor's
+  teacher, so no score against them is presented as a benchmark score. Runs trained on the
+  annotations carry `teacher_version: none`; a run trained on a copy's labels names that copy.
+  `pseudo_metrics` stay empty, since no teacher masks were released.
 - **Names.** Scores against the teacher's masks are pseudo-reference agreement, not accuracy
   against human labels. Every number in this report is measured on source boards against the
   source annotations (SAM-shaped, section 5). The lowres validation boards imitate the DSLR
