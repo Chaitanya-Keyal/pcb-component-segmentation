@@ -25,7 +25,7 @@ PARTS = (  # what prediction needs: the classes, the model, tiling, stitching, t
     ("src/data/tiles.py", ("grid_starts", "tile_grid", "cut_tile")),
     ("src/segmentation/stitch.py", ("Piece", "piece", "_window", "shared_iou", "union", "stitch")),
     ("src/common/scoring.py", ("intersection", "mask_iou")),
-    ("src/instance/infer.py", ("MIN_SCORE", "MERGE_IOU", "normalize", "predict_tiles")),
+    ("src/instance/infer.py", ("MIN_SCORE", "MERGE_IOU", "normalize_images", "predict_tiles")),
     ("src/instance/infer.py", ("mask_nms", "predict_board", "rescale")),
     ("src/semantic/infer.py", ("semantic_map",)),
 )

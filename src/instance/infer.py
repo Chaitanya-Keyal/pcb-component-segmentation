@@ -33,7 +33,7 @@ MERGE_IOU = 0.5  # pieces of two tiles are one component from this IoU in the ar
 ON_BOARD = 0.5  # with a board region, an instance is kept with at least this share of it on it
 
 
-def normalize(images):
+def normalize_images(images):
     """uint8 or [0, 1] float RGB batch to the network's input."""
     images = images.float() / 255 if images.dtype == torch.uint8 else images
     mean = torch.tensor(MEAN, device=images.device)[:, None, None]
@@ -49,7 +49,7 @@ def predict_tiles(model, tiles, min_score=MIN_SCORE, amp=True):
     size = tiles.shape[-2:]
     amp = amp and tiles.device.type == "cuda"
     with torch.autocast(tiles.device.type, dtype=torch.bfloat16, enabled=amp):
-        out = model(pixel_values=normalize(tiles))
+        out = model(pixel_values=normalize_images(tiles))
     probs = out.class_queries_logits.float().softmax(-1)[..., :-1]
     results = []
     for class_probs, mask_logits in zip(probs, out.masks_queries_logits.float(), strict=True):
