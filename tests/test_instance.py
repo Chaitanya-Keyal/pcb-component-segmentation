@@ -299,3 +299,36 @@ def test_a_labelling_copy_has_seen_no_photo_of_a_board_it_labels(tmp_path, monke
     assert sorted(b for g in groups for b in g) == sorted(set(source) - set(kits[:3]))
     assert max(map(len, groups)) - min(map(len, groups)) <= 8  # at most one large board apart
     assert a2_teacher.folds() == groups  # the same groups every time
+
+
+def test_the_dslr_diagnostic_scores_the_frozen_run_against_the_teacher_copy(tmp_path, monkeypatch):
+    from scripts import a2_runs, a2_teacher
+    from scripts.a2_dslr import save
+
+    monkeypatch.chdir(tmp_path)
+    frozen = {"final_run": "run_s1337", "inference": {"enlarge": 4.0}}
+    frozen["thresholds"] = {"instance": 0.5, "semantic": 0.5}
+    a2_runs.FROZEN.parent.mkdir(parents=True)
+    a2_runs.FROZEN.write_text(json.dumps(frozen))
+    ours = [blob(10, 10, 20, 10, 1, 0.9), blob(50, 50, 30, 30, 2, 0.8), blob(5, 70, 9, 9, 3, 0.3)]
+    copy = [blob(11, 10, 20, 10, 1, 0.7), blob(50, 50, 30, 30, 4, 0.9), blob(80, 5, 9, 9, 3, 0.1)]
+    classes = np.zeros((100, 120), np.uint8)
+    classes[10:20, 10:30] = 1
+    pair = (classes, (classes > 0).astype(np.uint8) * 255)
+    for name, pieces, semantic in (
+        ("run_s1337", ours, pair),
+        ("teacher_yolo26l_x4", copy, None),
+        ("teacher_yolo26l_x1", copy[:1], None),
+    ):
+        (a2_runs.DSLR / name).mkdir(parents=True)
+        save(a2_runs.DSLR / name / "pcb1_rec1.npz", pieces, semantic)
+    photos = {"pcb1_rec1": {"height": 100, "width": 120}}
+    (a2_runs.DSLR / "run_s1337" / "done.json").write_text(json.dumps({"photos": photos}))
+    a2_teacher.diagnostic("run_s1337")
+    out = json.loads((tmp_path / "results/plots/teacher/dslr_run_s1337.json").read_text())
+    at = out["teacher_enlarged_4x"]["at_the_frozen_thresholds"]
+    # at 0.5 we keep two instances, the copy has two (0.1 is under its confidence): one match
+    assert (at["precision_inst"], at["recall_inst"]) == (0.5, 0.5)
+    assert out["teacher_enlarged_1x"]["at_the_frozen_thresholds"]["recall_inst"] == 1.0
+    with pytest.raises(SystemExit):
+        a2_teacher.diagnostic("another_s1337")

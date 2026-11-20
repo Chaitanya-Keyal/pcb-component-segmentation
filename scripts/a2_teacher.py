@@ -9,6 +9,7 @@
     python -m scripts.a2_teacher labels            # those labels as one annotation file
     python -m scripts.a2_teacher enlargements      # the first copy on coarse boards, by enlargement
     python -m scripts.a2_teacher ceiling           # the parameter ceiling of Sec. 3, counted
+    python -m scripts.a2_teacher diagnostic <run>  # Q1(e): the frozen run against it on DSLR
 
 --copy names another copy than the first (kept under ..._<name>): s<N> another seed, r640
 another recipe (640 px and 100 epochs: the judge of docs/notes/assignment2.md), g<K> the copy
@@ -376,6 +377,54 @@ def enlargements(make_predictor, factors=(1.0, 2.0, 4.0)):
     (path / "enlargements.json").write_text(json.dumps(out, indent=2) + "\n")
 
 
+def diagnostic(run):
+    """The teacher-reference diagnostic of Q1(e): the frozen run's predictions on the sample of
+    DSLR photos (scripts/a2_dslr.py) scored against the first copy's instances on the same
+    photos (at confidence CONF), as Sec. 6 scores a student: at the run's frozen thresholds,
+    and at the thresholds that would suit this reference best. Against the copy's predictions
+    with the photo enlarged as ours, and at its own size. Our copy is not the instructor's
+    teacher, so this is a diagnostic, not a benchmark score. Run it only once the last final
+    model is frozen: until then these files stay unopened."""
+    from scripts.a2_runs import DSLR, FROZEN
+
+    frozen = json.loads(FROZEN.read_text())
+    if frozen["final_run"] != run:
+        raise SystemExit(f"{run} is not the frozen model ({frozen['final_run']} is)")
+    ours = json.loads((DSLR / run / "done.json").read_text())["photos"]
+    t = frozen["thresholds"]
+    out = {"run": run, "teacher": f"{NAME} at confidence {CONF}", "thresholds": t}
+    for e in (f"{frozen['inference']['enlarge']:g}", "1"):
+        folder = DSLR / f"{NAME}_x{e}"
+        scores = Scores()
+        for photo, meta in ours.items():
+            pieces, pair = read(DSLR / run / f"{photo}.npz")
+            refs = [r for r in read(folder / f"{photo}.npz")[0] if r.score >= CONF]
+            scores.add_board(pieces, refs, meta["height"], meta["width"], pair)
+        part, sem = scores.instance(), scores.semantic()
+        i = int(np.argmin(np.abs(part["thresholds"] - t["instance"])))
+        j = int(np.argmin(np.abs(sem["thresholds"] - t["semantic"])))
+        f1_sem, miou, f1 = float(sem["f1_macro"][j]), float(sem["miou"][j]), float(part["f1"][i])
+        out[f"teacher_enlarged_{e}x"] = {
+            "at_the_frozen_thresholds": {
+                "c1": round(0.75 * f1_sem + 0.25 * miou, 4),
+                "f1_sem": round(f1_sem, 4),
+                "miou": round(miou, 4),
+                "c2": round(0.75 * f1 + 0.25 * float(part["ap50"]), 4),
+                "f1_inst": round(f1, 4),
+                "precision_inst": round(float(part["precision"][i]), 4),
+                "recall_inst": round(float(part["recall"][i]), 4),
+                "ap50": round(float(part["ap50"]), 4),
+            },
+            "at_the_best_thresholds_for_this_reference": scores.summary(),
+            "per_class_ref_pred_tp": per_class(scores, i),
+            "photos": len(ours),
+        }
+        print(f"teacher enlarged {e}x: {out[f'teacher_enlarged_{e}x']['at_the_frozen_thresholds']}")
+    path = pathlib.Path("results/plots/teacher")
+    path.mkdir(parents=True, exist_ok=True)
+    (path / f"dslr_{run}.json").write_text(json.dumps(out, indent=2) + "\n")
+
+
 def ceiling():
     """The parameter ceiling of Sec. 3 counted: YOLO26-M-seg as the library builds it from its
     own model file (no weights) and fused for inference (each BatchNorm folded into its
@@ -518,7 +567,7 @@ def score(run, conf):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     whats = ("train", "predict", "score", "dslr", "copies", "label", "labels", "enlargements")
-    whats += ("ceiling",)
+    whats += ("ceiling", "diagnostic")
     parser.add_argument("what", choices=whats)
     parser.add_argument("run", nargs="?")
     parser.add_argument("--epochs", type=int, help="default: the copy's recipe")
@@ -543,5 +592,7 @@ if __name__ == "__main__":
         enlargements(sam_predictor)
     elif args.what == "ceiling":
         ceiling()
+    elif args.what == "diagnostic":
+        diagnostic(args.run)
     else:
         score(args.run, args.conf)
