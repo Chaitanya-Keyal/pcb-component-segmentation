@@ -226,10 +226,115 @@ was made from.
 
 ## 7. Results on source data
 
-Filled from `instance_stats.json` and `semantic_stats.json` when the runs finish: the planned
-model, the stock-loss ablation, the masks-as-annotated and stride-2 runs and the Assignment I
-Mask R-CNN under the same protocol, with parameters, training and inference time, memory,
-losses, and the sharp and lowres validation scores; the source test scores for reporting.
+Every number here is measured on source boards. Validation is the 28 held-out training boards,
+scored sharp and lowres (shrunk 3x and predicted enlarged: the stand-in for a DSLR photo). The
+57 official test boards are scored once per run and only reported. The full record is in
+`instance_stats.json` and `semantic_stats.json`, the plots in `results/plots/`.
+
+### 7.1 The runs, and the controlled ablation (Q1(c), Q2(a))
+
+| Run | Parameters (trainable) | Train time | Peak GPU, training | Final train loss | Val loss |
+|---|---|---|---|---|---|
+| planned model (every-pixel loss) | 18,504,278 (18,464,822) | 2.8 h | 20.7 GB | 10.03 | 16.34 |
+| ablation: stock sampled loss | 18,504,278 (18,464,822) | 3.5 h | 20.5 GB | 10.64 | 17.02 |
+
+The two losses are summed over different points, so their values do not compare across the
+rows; the scores below do. Times include other jobs on the same GPU.
+
+Validation, at each run's own thresholds (`results/plots/ablation_*.png`):
+
+| | 12 C1 + 16 C2 | sharp C1 | sharp C2 | lowres C1 | lowres C2 | lowres F1 | lowres AP50 | mAP50:95 |
+|---|---|---|---|---|---|---|---|---|
+| planned model | 13.94 | 0.319 | 0.643 | 0.322 | 0.616 | 0.726 | 0.287 | 0.185 |
+| stock loss | 13.95 | 0.324 | 0.644 | 0.325 | 0.609 | 0.719 | 0.280 | 0.181 |
+
+The change we made to the loss does not help, and does not hurt: the gap is 0.013 of 28.
+Drawing the 28 boards again with replacement 2,000 times, the same boards for both runs
+(`scripts/a2_compare.py`), puts it between -0.33 and +0.23. By the rule of section 6 the
+planned model stays. The same resampling says a single run is only known to about +-0.3 on
+these boards, so no later run is believed on a smaller gain.
+
+### 7.2 Inference settings, chosen on validation
+
+| Photo enlarged by | 1.5x | 2x | 3x (planned) | 4x |
+|---|---|---|---|---|
+| lowres 12 C1 + 16 C2 | 11.26 | 12.60 | 13.73 | 13.90 |
+| lowres instance recall | 0.49 | 0.61 | 0.69 | 0.73 |
+
+4x beats the planned 3x by more than the band, so the frozen model enlarges a photo 4x
+(`results/plots/enlarge.png`). Same-class mask NMS changes nothing (13.90 either way) and stays
+off. The semantic map painted from the kept instances scores 12.90 (C1 0.238 against 0.321), so
+the model's own map is used. Thresholds under these settings: 0.8 for instances, 0.5 for the
+semantic map.
+
+### 7.3 The final model against Assignment I's (source test, reported only)
+
+| | Assignment I Mask R-CNN | Final model |
+|---|---|---|
+| Parameters at inference | 46,009,579 | 18,504,278 |
+| Time per 1024 px tile (GPU shared with another job) | 108 ms | 56 ms (33 ms alone) |
+| Peak GPU memory at inference | 5.4 GB | 4.6 GB |
+| Sharp boards: C1 / C2 | 0.207 / 0.496 | 0.251 / 0.503 |
+| Sharp: instance F1, precision, recall | 0.579, 0.452, 0.804 | 0.601, 0.511, 0.728 |
+| Sharp: AP50 / mAP50:95 | 0.249 / 0.145 | 0.211 / 0.139 |
+| Lowres boards: C1 / C2 | 0.102 / 0.355 | 0.219 / 0.493 |
+| Lowres: instance F1, precision, recall | 0.423, 0.427, 0.420 | 0.587, 0.491, 0.731 |
+| Lowres: AP50 / mAP50:95 | 0.149 / 0.077 | 0.212 / 0.139 |
+| Lowres recall: small / medium / large components | 0.28 / 0.54 / 0.17 | 0.65 / 0.85 / 0.44 |
+| Lowres: IoU / Dice of matched masks | 0.784 / 0.875 | 0.819 / 0.897 |
+
+- **Small components.** On sharp boards the old model finds more of them (recall 0.76 against
+  0.65); once the boards look like DSLR photos it loses most (0.28) and the new one loses none
+  (0.65). The new model was trained on coarse and turned boards; the old one was not.
+- **Boundaries.** Matched masks are about as tight on sharp boards (IoU 0.83 and 0.84) and
+  tighter on lowres ones (0.82 against 0.78).
+- **False positives.** The new model is the more precise on both (0.51 against 0.45, 0.49
+  against 0.43). Precision is low for both on these boards because many real components are
+  not annotated (section 7.5).
+- **Cost.** 2.5 times fewer parameters, half the time per tile.
+- The old model keeps one lead, AP50 on sharp boards.
+
+The final model's rows use the thresholds it was given when trained (0.8 and 0.6) and 3x for
+the lowres boards; the 4x and 0.5 of section 7.2 were frozen afterwards.
+
+### 7.4 Our own copy of the teacher, on source validation
+
+The benchmark's reference is a YOLO26-L + SAM teacher adapted on the source data. We built one
+the same way (`scripts/a2_teacher.py`: YOLO26-L trained on our training boards, SAM ViT-H on
+each of its boxes) and ran it on the 28 validation boards it had not seen. It is not the
+instructor's teacher, and nothing was chosen with it.
+
+| Scored as Sec. 6 scores a student | sharp C1 | sharp C2 | lowres C1 | lowres C2 |
+|---|---|---|---|---|
+| our model against the annotations | 0.320 | 0.644 | 0.322 | 0.616 |
+| the teacher copy against the annotations | 0.272 | 0.630 | 0.197 | 0.449 |
+| our model against the teacher copy | 0.343 | 0.578 | 0.280 | 0.478 |
+
+- On sharp boards the copy and our model are about equally good, but they err differently, so
+  they agree with each other less than either agrees with the annotations.
+- On DSLR-like boards the copy finds far fewer components (recall 0.47 against 0.69): it was
+  trained with its library's default augmentation, which has no step for coarse detail. What
+  our model finds and the copy misses counts as false positives against the copy.
+- Agreement with a teacher is therefore a different quantity from accuracy, and lower. That is
+  the caveat on every pseudo-reference score (section 12).
+
+### 7.5 What limits the scores
+
+From the kept validation predictions of the planned model (`scripts/a2_valdump.py`):
+
+- **Naming, not outlining.** A predicted mask of some class fits (IoU 0.5 or more) 81% of the
+  small annotated components, 93% of the medium and 84% of the large. The class is what fails:
+  IC is taken for U half the time (the two legacy labels for one kind of part), resistor coils
+  for resistor networks, thyristors for transistors, motors for connectors.
+- **Rare classes.** 7 of the 23 classes on the validation boards score under 0.1 (RA, M, F,
+  CR, TP, S, QA), and each counts as much as R or C in a macro average. The teacher copy does
+  no better on them, so no run was spent there.
+- **Sparse annotation.** About a third of the pixels the model labels as a component lie where
+  nothing is annotated, half for connectors, and most of those are real components. Test
+  points show it best: our model and the teacher copy each predict over a hundred that are not
+  annotated, and 60 of them are the same pads.
+- **One threshold is enough.** Per-class thresholds, chosen on half the boards and scored on
+  the other half, do worse than one shared threshold (pooled F1 0.728 against 0.746).
 
 ## 8. DSLR outputs, Grad-CAM and failures
 
