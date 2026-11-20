@@ -161,7 +161,9 @@ either run or the judge existed:
    adopted this way when there is one, keep its labels, and are judged by rule 5 against the
    model chosen on the annotations; of all the runs that pass, the one with the largest gain
    stands. Added before the teacher-label run existed, once the GPU had become scarce: one
-   run each way would not fit.
+   run each way would not fit. The stride-2 step had come up once before the outage (grown
+   from the planned run, 5 epochs trained, never scored); its record was cleared, so it picks
+   its base again when it comes up, and resumes that same run if nothing has been adopted.
 
 ## The resolution gap, and what we do about it
 
