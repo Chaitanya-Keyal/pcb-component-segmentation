@@ -1,0 +1,19 @@
+{
+  "yolo26m-seg, 80 classes": {
+    "as_built": 27112072,
+    "fused": 23569148
+  },
+  "yolo26m-seg, 25 classes": {
+    "as_built": 27013127,
+    "fused": 23526743
+  },
+  "yolo26l-seg, 80 classes": {
+    "as_built": 31515528,
+    "fused": 27965436
+  },
+  "yolo26l-seg, 25 classes": {
+    "as_built": 31416583,
+    "fused": 27923031
+  },
+  "full_efficiency_factor_up_to": 19478634
+}

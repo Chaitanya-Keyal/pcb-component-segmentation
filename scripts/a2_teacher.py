@@ -8,6 +8,7 @@
     python -m scripts.a2_teacher label --copy g0   # a fold copy labels the boards it never saw
     python -m scripts.a2_teacher labels            # those labels as one annotation file
     python -m scripts.a2_teacher enlargements      # the first copy on coarse boards, by enlargement
+    python -m scripts.a2_teacher ceiling           # the parameter ceiling of Sec. 3, counted
 
 --copy names another copy than the first (kept under ..._<name>): s<N> another seed, r640
 another recipe (640 px and 100 epochs: the judge of docs/notes/assignment2.md), g<K> the copy
@@ -375,6 +376,29 @@ def enlargements(make_predictor, factors=(1.0, 2.0, 4.0)):
     (path / "enlargements.json").write_text(json.dumps(out, indent=2) + "\n")
 
 
+def ceiling():
+    """The parameter ceiling of Sec. 3 counted: YOLO26-M-seg as the library builds it from its
+    own model file (no weights) and fused for inference (each BatchNorm folded into its
+    convolution), with COCO's 80 classes and with our 25; YOLO26-L-seg beside it. The largest
+    model with the full efficiency factor is the ceiling over 1.1 squared."""
+    yolo()
+    from ultralytics.nn.tasks import SegmentationModel
+
+    out = {}
+    for scale in ("m", "l"):
+        for classes in (80, 25):
+            model = SegmentationModel(f"yolo26{scale}-seg.yaml", nc=classes, verbose=False)
+            built = sum(p.numel() for p in model.parameters())
+            model.fuse(verbose=False)
+            fused = sum(p.numel() for p in model.parameters())
+            out[f"yolo26{scale}-seg, {classes} classes"] = {"as_built": built, "fused": fused}
+    p_max = out["yolo26m-seg, 80 classes"]["fused"]
+    out["full_efficiency_factor_up_to"] = int(p_max / 1.1**2)
+    path = pathlib.Path("docs/evidence/parameter_ceiling.json")
+    path.write_text(json.dumps(out, indent=2) + "\n")
+    print(json.dumps(out, indent=2))
+
+
 def predict(make_predictor, tag):
     from src.instance.train import load_boards, lowres, settings
 
@@ -494,6 +518,7 @@ def score(run, conf):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     whats = ("train", "predict", "score", "dslr", "copies", "label", "labels", "enlargements")
+    whats += ("ceiling",)
     parser.add_argument("what", choices=whats)
     parser.add_argument("run", nargs="?")
     parser.add_argument("--epochs", type=int, help="default: the copy's recipe")
@@ -516,5 +541,7 @@ if __name__ == "__main__":
         labels()
     elif args.what == "enlargements":
         enlargements(sam_predictor)
+    elif args.what == "ceiling":
+        ceiling()
     else:
         score(args.run, args.conf)
