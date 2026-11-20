@@ -24,7 +24,7 @@ run_semantic.sh                M  one-command launchers
 run_instance.sh                M
 checkpoints/                   M  best_semantic.ckpt, best_instance.ckpt (one model, the file twice)
 results/                       M  semantic/, instance/ (DSLR boards), plots/
-src/instance/                  M  the model, its loss, data, training and prediction (both questions)
+src/instance/                  M  the model, loss, data, training and prediction (both questions)
 src/semantic/                  M  the semantic map from the shared model's output
 src/common/                       taxonomy, palette, label maps, Sec. 6 scoring, stats, plots
 scripts/                          a2_*.py (step list, SAM masks, teacher copies, re-scoring,
