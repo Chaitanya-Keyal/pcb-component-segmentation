@@ -112,6 +112,15 @@ learns from, and nothing else:
   it stays robust to coarse photos: we do not train it to repeat the copy's failures on
   degraded images, because how the instructor's teacher sees a DSLR photo is unknown.
 
+Why not also teach it the copy's behaviour on coarse boards, where the two copies agree at
+C2 0.68 and our model with either at 0.48? Because that behaviour depends on how the teacher
+is shown the photo, which only the instructor knows. `python -m scripts.a2_teacher
+enlargements` measures it: the first copy on the lowres validation boards enlarged 1x, 2x
+and 4x, each against its own output at 3x. Fixed before that ran: the question is reopened
+only if its output at 1x and at 4x each agrees with its output at 3x at C2 0.662 or more
+(the gates' bar); otherwise what a teacher finds on a coarse photo is set by a choice we
+cannot see, and imitating one guess of it would be a bet.
+
 These rules replace "it chooses nothing" for these two runs only, and were written before
 either run or the judge existed:
 1. **The judge** is a teacher copy trained with a different recipe (640 px instead of 1024,

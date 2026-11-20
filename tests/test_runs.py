@@ -21,6 +21,7 @@ TEACHER = [T + "train", T + "predict"]
 TEACHER += [T + f"score m2f_sam{p}_s1337" for p in ("", "_points")]
 MORE = [T + "dslr", T + "train --copy s2", T + "predict --copy s2"]
 JUDGE = [T + f"{what} --copy r640" for what in ("train", "predict", "copies")]
+JUDGE += [T + "enlargements"]  # and the first copy on coarse boards, by enlargement
 SAMALL = ["-m scripts.sam_masks --all", "-m scripts.build_tiles --masks samall"]
 FOLD0 = [T + f"{what} --copy g0" for what in ("train", "predict", "copies")]
 FOLDS = [T + f"train --copy g{k}" for k in range(1, 5)]
@@ -102,6 +103,7 @@ def fake(command, scores):
         files["copies"] = pathlib.Path(f"results/plots/teacher/copies_{tag}.json")
         files["label"] = INTERIM / "teacher_labels" / f"{tag}.json"
         files["score"] = pathlib.Path(f"results/plots/teacher/{words[-1]}.json")
+        files["enlargements"] = pathlib.Path("results/plots/teacher/enlargements.json")
         made = [files[words[2]]] if words[2] in files else []
         if words[2] == "dslr":
             made = [a2_runs.DSLR / f"teacher_yolo26l_x{e}" / "done.json" for e in ("4", "1")]

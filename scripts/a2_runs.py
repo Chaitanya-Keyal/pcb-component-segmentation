@@ -98,6 +98,7 @@ STEPS = (  # in the order that matters if time runs out
     ("teacher", "train", JUDGE),
     ("teacher", "predict", JUDGE),
     ("teacher", "copies", JUDGE),
+    ("teacher", "enlargements", None),  # the first copy on coarse boards, by enlargement
     ("labels", "samall"),  # twice: the masks, then the tiles' annotations cut from them
     ("labels", "samall"),
     # The copies that label the training boards; gate 2 after the first of them.
@@ -290,6 +291,9 @@ def teacher(what, arg, masks):
         return None if trained else "-m scripts.a2_teacher train" + copy
     if what == "predict":
         return "-m scripts.a2_teacher predict" + copy if trained and not predicted else None
+    if what == "enlargements":
+        done = pathlib.Path("results/plots/teacher/enlargements.json").exists()
+        return "-m scripts.a2_teacher enlargements" if predicted and not done else None
     if what == "copies":
         scored = pathlib.Path(f"results/plots/teacher/copies_{arg}.json").exists()
         return "-m scripts.a2_teacher copies" + copy if predicted and not scored else None

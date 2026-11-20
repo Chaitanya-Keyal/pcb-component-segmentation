@@ -7,6 +7,7 @@
     python -m scripts.a2_teacher copies --copy s2  # that copy and the first against each other
     python -m scripts.a2_teacher label --copy g0   # a fold copy labels the boards it never saw
     python -m scripts.a2_teacher labels            # those labels as one annotation file
+    python -m scripts.a2_teacher enlargements      # the first copy on coarse boards, by enlargement
 
 --copy names another copy than the first (kept under ..._<name>): s<N> another seed, r640
 another recipe (640 px and 100 epochs: the judge of docs/notes/assignment2.md), g<K> the copy
@@ -329,6 +330,46 @@ def labels():
     print(f"{path}: {len(out['annotations'])} instances on {boards} boards")
 
 
+def enlargements(make_predictor, factors=(1.0, 2.0, 4.0)):
+    """How far the first copy's output on a coarse board depends on how much the board is
+    enlarged first: the lowres validation boards at each factor, scored against its own output
+    at the planned factor (predict's lowres boards) and the other way round. The instructor's
+    teacher sees the DSLR photos at a size we do not know."""
+    from src.instance.train import load_boards, lowres, settings
+
+    s, _ = settings([])
+    model, predictor, size = loaded(make_predictor)
+    held_out = set(val_boards())
+    boards = lowres(load_boards("train", lambda b: b in held_out), s["lowres_factor"])
+    out = {"planned": s["enlarge"]}
+    for e in factors:
+        folder = VAL_PRED / NAME / f"lowres_x{e:g}"
+        folder.mkdir(parents=True, exist_ok=True)
+        ways = Scores(boards[0][3]), Scores(boards[0][3])
+        for board, image, _, _ in boards:
+            if not (folder / f"{board}.npz").exists():
+                save(folder / f"{board}.npz", on_board(model, predictor, image, e, size), None)
+            mine, _ = read(folder / f"{board}.npz")
+            planned, _ = read(VAL_PRED / NAME / "lowres" / f"{board}.npz")
+            ways[0].add_board(mine, planned, *image.shape[:2])
+            ways[1].add_board(planned, mine, *image.shape[:2])
+        rows = [w.summary() for w in ways]
+        out[f"x{e:g}"] = {
+            "instances": sum(len(read(p)[0]) for p in folder.glob("*.npz")),
+            "against_planned": rows[0],
+            "planned_against_it": rows[1],
+            "c2_mean": round((rows[0]["c2"] + rows[1]["c2"]) / 2, 4),
+        }
+        print(
+            f"x{e:g}: {out[f'x{e:g}']['instances']} instances, C2 with the planned"
+            f" enlargement, mean of both directions: {out[f'x{e:g}']['c2_mean']}",
+            flush=True,
+        )
+    path = pathlib.Path("results/plots/teacher")
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "enlargements.json").write_text(json.dumps(out, indent=2) + "\n")
+
+
 def predict(make_predictor, tag):
     from src.instance.train import load_boards, lowres, settings
 
@@ -447,7 +488,7 @@ def score(run, conf):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    whats = ("train", "predict", "score", "dslr", "copies", "label", "labels")
+    whats = ("train", "predict", "score", "dslr", "copies", "label", "labels", "enlargements")
     parser.add_argument("what", choices=whats)
     parser.add_argument("run", nargs="?")
     parser.add_argument("--epochs", type=int, help="default: the copy's recipe")
@@ -468,5 +509,7 @@ if __name__ == "__main__":
         label(sam_predictor, args.copy)
     elif args.what == "labels":
         labels()
+    elif args.what == "enlargements":
+        enlargements(sam_predictor)
     else:
         score(args.run, args.conf)
