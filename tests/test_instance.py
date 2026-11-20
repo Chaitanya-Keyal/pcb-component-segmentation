@@ -276,3 +276,26 @@ def test_tile_annotations_are_cut_from_the_named_label_file(tmp_path, monkeypatc
     out = json.loads((tmp_path / "tiles/train/annotations_teacher.json").read_text())
     assert [(a["image_id"], a["category_id"]) for a in out["annotations"]] == [(1, 3)]
     assert len(out["images"]) == 2  # a board the teacher found nothing on keeps its tiles
+
+
+def test_a_labelling_copy_has_seen_no_photo_of_a_board_it_labels(tmp_path, monkeypatch):
+    from scripts import a2_teacher
+    from scripts.make_val_split import physical_board
+
+    # Graph-F: several photos of each side of a board; Graph-W: a top and repeat bottoms
+    names = [
+        f"pcb_{n}{side}_cc_{k}" for n in range(1, 9) for side in "fb" for k in range(n % 4 + 1)
+    ]
+    images = [{"board": b, "source": "Graph-F"} for b in names]
+    kits = [f"Kit{n}_{side}" for n in range(7) for side in ("Top", "Bottom1", "Bottom2")]
+    images += [{"board": b, "source": "Graph-W"} for b in kits]
+    (tmp_path / "combined_train.json").write_text(json.dumps({"images": images}))
+    monkeypatch.setattr(a2_teacher.sam_masks, "INTERIM", tmp_path)
+    monkeypatch.setattr(a2_teacher, "val_boards", lambda: kits[:3])
+    groups = a2_teacher.folds()
+    source = {im["board"]: im["source"] for im in images}
+    physical = [{physical_board(source[b], b) for b in g} for g in groups]
+    assert not any(physical[i] & physical[j] for i in range(len(groups)) for j in range(i))
+    assert sorted(b for g in groups for b in g) == sorted(set(source) - set(kits[:3]))
+    assert max(map(len, groups)) - min(map(len, groups)) <= 8  # at most one large board apart
+    assert a2_teacher.folds() == groups  # the same groups every time

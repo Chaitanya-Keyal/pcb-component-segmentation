@@ -22,9 +22,9 @@ TEACHER += [T + f"score m2f_sam{p}_s1337" for p in ("", "_points")]
 MORE = [T + "dslr", T + "train --copy s2", T + "predict --copy s2"]
 JUDGE = [T + f"{what} --copy r640" for what in ("train", "predict", "copies")]
 SAMALL = ["-m scripts.sam_masks --all", "-m scripts.build_tiles --masks samall"]
-FOLD0 = [T + f"{what} --copy f0" for what in ("train", "predict", "copies")]
-FOLDS = [T + f"train --copy f{k}" for k in range(1, 5)]
-FOLDS += [T + f"label --copy f{k}" for k in range(5)]
+FOLD0 = [T + f"{what} --copy g0" for what in ("train", "predict", "copies")]
+FOLDS = [T + f"train --copy g{k}" for k in range(1, 5)]
+FOLDS += [T + f"label --copy g{k}" for k in range(5)]
 FOLDS += [T + "labels", "-m scripts.build_tiles --masks teacher"]
 DEFAULTS = {"match": "dense", "loss": "dense", "mask_stride": 4, "amp": True, "batch_size": 8}
 DEFAULTS |= {"num_queries": 100, "scale_range": [0.5, 2.0], "nms": None, "final": False}
@@ -186,7 +186,7 @@ def test_a_run_adopted_against_the_judge_becomes_the_final_model_and_stands(tmp_
 
 
 def test_the_pilot_stops_at_a_gate_that_is_not_passed(tmp_path, monkeypatch):
-    for gate, kept in (("gate r640", []), ("gate f0", FOLD0)):
+    for gate, kept in (("gate r640", []), ("gate g0", FOLD0)):
         folder = tmp_path / gate
         folder.mkdir()
         monkeypatch.chdir(folder)

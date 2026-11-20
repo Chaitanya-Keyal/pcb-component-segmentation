@@ -5,21 +5,22 @@
     python -m scripts.a2_teacher score <run>    # how far a validated run agrees with it
     python -m scripts.a2_teacher dslr           # its instances on the sample of DSLR photos
     python -m scripts.a2_teacher copies --copy s2  # that copy and the first against each other
-    python -m scripts.a2_teacher label --copy f0   # a fold copy labels the boards it never saw
+    python -m scripts.a2_teacher label --copy g0   # a fold copy labels the boards it never saw
     python -m scripts.a2_teacher labels            # those labels as one annotation file
 
 --copy names another copy than the first (kept under ..._<name>): s<N> another seed, r640
-another recipe (640 px and 100 epochs: the judge of docs/notes/assignment2.md), f<K> the copy
-trained without the boards of fold K. How far two copies agree is the most a student could
+another recipe (640 px and 100 epochs: the judge of docs/notes/assignment2.md), g<K> the copy
+trained without the boards of group K. How far two copies agree is the most a student could
 agree with one of them. --conf keeps only the teacher's instances at or above a confidence as
 the reference (score, copies): the instructor's threshold is unknown, so a finding should hold
 at more than one.
 
-label, labels: for the run trained on teacher labels. The training boards outside validation
-are dealt into FOLDS groups; copy f<K> is trained without group K and predicts its boards,
-sharp, so every board's labels come from a copy that has not seen it (the validation boards'
-from the first copy). labels writes them as data/interim/combined_train_teacher.json, from
-which scripts/build_tiles.py --masks teacher cuts the training tiles' annotations.
+label, labels: for the run trained on teacher labels. The physical boards of the training set
+outside validation are dealt into FOLDS groups; copy g<K> is trained without group K and
+predicts its boards, sharp, so every board's labels come from a copy that has seen no photo of
+that board (the validation boards' from the first copy). labels writes them as
+data/interim/combined_train_teacher.json, from which scripts/build_tiles.py --masks teacher
+cuts the training tiles' annotations.
 
 The benchmark marks measure agreement with the instructor's teacher: a YOLO26-L adapted on the
 25-class source data, each of its boxes turned into a mask by SAM (Sec. 3, T1 to T4). That
@@ -60,7 +61,6 @@ import collections
 import json
 import os
 import pathlib
-import random
 import sys
 import time
 
@@ -72,6 +72,7 @@ import yaml
 from scripts import sam_masks
 from scripts.a2_dslr import read, save
 from scripts.a2_runs import SEED, VAL_PRED
+from scripts.make_val_split import physical_board
 from src.common.masks import crop_to_rle
 from src.common.scoring import Scores
 from src.common.splits import val_boards
@@ -102,11 +103,21 @@ def yolo():
 
 
 def folds():
-    """The training boards outside the validation split, dealt into FOLDS groups."""
-    doc = json.loads((TILES / "annotations.json").read_text())
-    boards = sorted({im["board"] for im in doc["images"]} - set(val_boards()))
-    random.Random(SEED).shuffle(boards)
-    return [set(boards[i::FOLDS]) for i in range(FOLDS)]
+    """The training boards outside the validation split, in FOLDS groups of about as many
+    images. A physical board (both sides and every repeat photo, as the validation split
+    groups them: Graph-F has up to nine photos of one side) is never split, so a copy has seen
+    no photo of a board it labels. The largest boards are placed first, each in the group
+    that is smallest so far."""
+    doc = json.loads((sam_masks.INTERIM / "combined_train.json").read_text())
+    held_out = set(val_boards())
+    physical = collections.defaultdict(list)
+    for im in doc["images"]:
+        if im["board"] not in held_out:
+            physical[physical_board(im["source"], im["board"])].append(im["board"])
+    groups = [set() for _ in range(FOLDS)]
+    for _, boards in sorted(physical.items(), key=lambda item: (-len(item[1]), item[0])):
+        min(groups, key=len).update(boards)
+    return groups
 
 
 def export(folder, fold=None):
@@ -154,7 +165,7 @@ def copy(tag=""):
 
 
 def train(tag, epochs, batch):
-    fold = int(tag[1:]) if tag.startswith("f") else None
+    fold = int(tag[1:]) if tag.startswith("g") else None
     seed = int(tag[1:]) if tag.startswith("s") else SEED
     data = export(TILES.parent / ("yolo" if fold is None else f"yolo_{tag}"), fold)
     run, _, size = copy(tag)
@@ -441,7 +452,7 @@ if __name__ == "__main__":
     parser.add_argument("run", nargs="?")
     parser.add_argument("--epochs", type=int, help="default: the copy's recipe")
     parser.add_argument("--batch", type=int, default=8)
-    parser.add_argument("--copy", default="", help="another copy than the first: s2, r640, f0")
+    parser.add_argument("--copy", default="", help="another copy than the first: s2, r640, g0")
     parser.add_argument("--boards", type=int, default=12, help="of the DSLR sample")
     parser.add_argument("--conf", type=float, default=CONF, help="of the reference's instances")
     args = parser.parse_args()

@@ -101,11 +101,11 @@ STEPS = (  # in the order that matters if time runs out
     ("labels", "samall"),  # twice: the masks, then the tiles' annotations cut from them
     ("labels", "samall"),
     # The copies that label the training boards; gate 2 after the first of them.
-    ("teacher", "train", "f0"),
-    ("teacher", "predict", "f0"),
-    ("teacher", "copies", "f0"),
-    *(("teacher", "train", f"f{k}") for k in range(1, FOLDS)),
-    *(("teacher", "label", f"f{k}") for k in range(FOLDS)),
+    ("teacher", "train", "g0"),
+    ("teacher", "predict", "g0"),
+    ("teacher", "copies", "g0"),
+    *(("teacher", "train", f"g{k}") for k in range(1, FOLDS)),
+    *(("teacher", "label", f"g{k}") for k in range(FOLDS)),
     ("labels", "teacher"),
     ("labels", "teacher"),
     ("grow", "teacher"),
@@ -282,9 +282,9 @@ def teacher(what, arg, masks):
     tag, copy = (f"_{arg}", f" --copy {arg}") if named else ("", "")
     trained = (TEACHER.with_name(TEACHER.name + tag) / "done.json").exists()
     predicted = (VAL_PRED / f"teacher_yolo26l{tag}" / "done.json").exists()
-    if named and arg.startswith("f"):  # a fold copy: only once the pilot's gates are passed
-        first = arg == "f0" and what != "label"  # the copy gate 2 is measured on
-        if not gate(JUDGE) or not (first or gate("f0")):
+    if named and arg.startswith("g"):  # a fold copy: only once the pilot's gates are passed
+        first = arg == "g0" and what != "label"  # the copy gate 2 is measured on
+        if not gate(JUDGE) or not (first or gate("g0")):
             return None
     if what == "train":
         return None if trained else "-m scripts.a2_teacher train" + copy
@@ -322,7 +322,7 @@ def labels(name):
         return f"-m scripts.build_tiles --masks {name}"
     if name == "samall":
         return "-m scripts.sam_masks --all"
-    labelled = all((INTERIM / "teacher_labels" / f"f{k}.json").exists() for k in range(FOLDS))
+    labelled = all((INTERIM / "teacher_labels" / f"g{k}.json").exists() for k in range(FOLDS))
     return "-m scripts.a2_teacher labels" if labelled else None
 
 

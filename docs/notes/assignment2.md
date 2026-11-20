@@ -102,8 +102,13 @@ learns from, and nothing else:
   fits the box, else the box), with no check against a human mask. No teacher is involved.
 - `teacher`: the instances a teacher copy predicts on the sharp training boards, as the
   labels. Each board is labelled by a copy that was not trained on it (five copies, each
-  trained without a fifth of the boards), so the labels show what a teacher does on boards
-  it has not seen, mistakes included. The student keeps our augmentation, so unlike the copy
+  trained without a fifth of the physical boards), so the labels show what a teacher does on
+  boards it has not seen, mistakes included. The fifths hold whole physical boards, as the
+  validation split does: Graph-F has up to nine photos of one side of a board, and a copy
+  that has seen one of them has in effect seen the board. (The first two copies were dealt
+  by photo name instead, which left 77 of the 124 training photos with a repeat photo in
+  another fifth; that was found from the first copy's own numbers, before any label was
+  made, and those copies were discarded.) The student keeps our augmentation, so unlike the copy
   it stays robust to coarse photos: we do not train it to repeat the copy's failures on
   degraded images, because how the instructor's teacher sees a DSLR photo is unknown.
 
