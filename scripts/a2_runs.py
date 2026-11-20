@@ -95,6 +95,7 @@ STEPS = (  # in the order that matters if time runs out
     ("final", False),
     ("freeze",),
     ("dslr",),
+    ("report",),  # the frozen model and the baseline on source test, at the frozen settings
 )
 CHOICE = pathlib.Path("results/plots/final_choice.json")
 GROWN = pathlib.Path("results/plots/steps.json")  # which run each GROW step became
@@ -102,6 +103,7 @@ FROZEN = pathlib.Path("results/plots/freeze.json")  # written by scripts/a2_free
 DSLR = pathlib.Path("data/interim/dslr")  # scripts/a2_dslr.py: <run>/done.json when complete
 VAL_PRED = pathlib.Path("data/interim/val_pred")  # scripts/a2_valdump.py, the same way
 TEACHER = pathlib.Path("checkpoints/teacher/yolo26l")  # scripts/a2_teacher.py
+REPORT = pathlib.Path("results/plots/frozen_source_test.json")  # scripts/a2_report.py
 
 
 def trials():
@@ -324,6 +326,15 @@ def dslr():
     return None if all((DSLR / r / "done.json").exists() for r in runs) else "-m scripts.a2_dslr"
 
 
+def report():
+    """Once a model is frozen, unless that model's rows are already there."""
+    if not FROZEN.exists():
+        return None
+    run = json.loads(FROZEN.read_text())["final_run"]
+    done = REPORT.exists() and json.loads(REPORT.read_text())["final_run"] == run
+    return None if done else "-m scripts.a2_report"
+
+
 def command(i, masks):
     """What step i (from 1) still has to run, as arguments of `python -u`; None if nothing."""
     if i > len(STEPS):
@@ -331,8 +342,8 @@ def command(i, masks):
     kind, *rest = STEPS[i - 1]
     if kind == "baseline":
         return None if logged(BASELINE) else "-m scripts.a1_baseline"
-    if kind in ("freeze", "dslr"):
-        return {"freeze": freeze, "dslr": dslr}[kind]()
+    if kind in ("freeze", "dslr", "report"):
+        return {"freeze": freeze, "dslr": dslr, "report": report}[kind]()
     kinds = {"train": train, "grow": grow, "evaluate": evaluate, "valdump": valdump}
     kinds |= {"final": final, "teacher": teacher}
     return kinds[kind](*rest, masks)

@@ -62,6 +62,9 @@ def fake(command, scores):
     elif "a2_freeze" in command:
         run = json.loads(a2_runs.CHOICE.read_text())["final_run"]
         a2_runs.FROZEN.write_text(json.dumps({"final_run": run, "inference": {"enlarge": 4.0}}))
+    elif "a2_report" in command:
+        run = json.loads(a2_runs.FROZEN.read_text())["final_run"]
+        a2_runs.REPORT.write_text(json.dumps({"final_run": run}))
     elif "a2_valdump" in command:
         (a2_runs.VAL_PRED / words[2]).mkdir(parents=True)
         (a2_runs.VAL_PRED / words[2] / "done.json").write_text("{}")
@@ -121,6 +124,7 @@ def test_when_the_planned_model_wins_later_runs_grow_from_it(tmp_path, monkeypat
         FINAL.format("m2f_sam_stride2_final", "dense", "dense", "sam", 2),  # it won by 0.7
         "-m scripts.a2_freeze",
         "-m scripts.a2_dslr",
+        "-m scripts.a2_report",
     ]
     assert walk("sam", scores) == []
     assert json.loads(a2_runs.CHOICE.read_text())["chosen"] == "m2f_sam_stride2_s1337"
@@ -157,6 +161,7 @@ def test_when_the_stock_loss_wins_later_runs_grow_from_it(tmp_path, monkeypatch)
             FINAL.format("m2f_sam_points_densematch_final", "dense", "points", "sam", 4),
             "-m scripts.a2_freeze",
             "-m scripts.a2_dslr",
+            "-m scripts.a2_report",
         ]
     )
     assert walk("sam", scores) == []
@@ -196,7 +201,8 @@ def test_the_first_choice_stands_until_its_run_is_trained(tmp_path, monkeypatch)
     fake(TRAIN + "m2f_sam_stride2 --set masks=sam --set mask_stride=2", scores)
     assert first == FINAL.format("m2f_sam_final", "dense", "dense", "sam", 4)
     assert a2_runs.command(4, "sam") == first
-    again = a2_runs.command(len(a2_runs.STEPS) - 2, "sam")  # the choice after the last run
+    last = a2_runs.STEPS.index(("final", False)) + 1  # the choice after the last run
+    again = a2_runs.command(last, "sam")
     assert again == FINAL.format("m2f_sam_stride2_final", "dense", "dense", "sam", 2)
     assert a2_runs.command(4, "sam") == again  # and that one is then finished first
 
@@ -236,6 +242,7 @@ def test_without_sam_masks_the_planned_run_is_the_one_on_the_masks_as_annotated(
         TRAIN + "m2f_source_stride2 --set masks=source --set mask_stride=2",
         "-m scripts.a2_eval m2f_source_stride2_s1337 --enlarge 4",
         "-m scripts.a2_valdump m2f_source_stride2_s1337",
+        "-m scripts.a2_report",  # the first frozen model stays: its rows
     ]
 
 
