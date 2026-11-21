@@ -20,6 +20,13 @@
 6. **What limits the score** is naming a component, not outlining it, and annotations that
    leave real components out. Rare classes score near zero for our model and the teacher copy
    alike, so no run was spent on them.
+7. **Training toward the teacher did not help.** Two copies of the teacher agree with each
+   other far more than our model agrees with either, so two runs changed what the model learns
+   from (SAM's mask for every component; a teacher copy's own instances), judged against a
+   third copy that made none of the labels. The first was no different (+0.04 of 28), the
+   second clearly worse (-0.90). Neither was adopted.
+8. **Two more ablations lost too**: finer masks (stride 2, 13.54 against 14.02) and training on
+   the masks as annotated instead of SAM's (13.79). The model frozen first is the final one.
 
 Every number below is on source data. Test rows are reported, never used for a choice.
 
@@ -40,9 +47,16 @@ Every number below is on source data. Test rows are reported, never used for a c
 | `m2f_sam` | the planned model | 12.82, 13.72, 13.82, 13.94 | 2.8 |
 | `m2f_sam_points` | stock loss and matching (12,544 sampled points) | 13.34, 13.66, 13.88, 13.95 | 3.5 |
 | `m2f_sam_final` | the planned model on all 152 boards, 30 epochs | not validated | 2.4 |
+| `m2f_sam_samall` | SAM's mask of every component, no check against the human mask | 12.94, 13.24, 13.57, 13.71 | 3.1 |
+| `m2f_sam_teacher` | the teacher copies' own instances as labels | 12.20, 12.54, 12.55, 12.67 | 3.2 |
+| `m2f_sam_stride2` | masks at half the tile's resolution (19.1M parameters) | 12.63, 13.25, 13.34, 13.47 | 3.9 |
+| `m2f_sam_annotated` | the masks as annotated (Graph-F's human masks, Graph-W's boxes) | 13.11, 13.20, 13.65, 13.73 | 3.0 |
 
-Hours include other jobs sharing the GPU. Both validated runs peak at 20.5 GB while training
-and were still improving slowly at the last epoch.
+Hours include other jobs sharing the GPU. The runs peak at 20.5 GB while training (stride 2:
+28.8 GB) and were still improving slowly at the last epoch. Once the first model was frozen
+with photos enlarged 4x, the runs were compared with the lowres boards enlarged 4x too:
+planned 14.02, stock loss 13.97, masks as annotated 13.79, stride 2 13.54
+(`results/plots/final_choice.json`). The two pilot runs are judged differently (below).
 
 Validation, at each run's own thresholds:
 
@@ -50,6 +64,14 @@ Validation, at each run's own thresholds:
 |---|---|---|---|---|---|---|
 | planned | 0.319 | 0.643 | 0.322 | 0.616 | 0.726 | 0.287 |
 | stock loss | 0.324 | 0.644 | 0.325 | 0.609 | 0.719 | 0.280 |
+| SAM masks for all | 0.313 | 0.634 | 0.325 | 0.597 | 0.704 | 0.278 |
+| teacher labels | 0.265 | 0.593 | 0.279 | 0.579 | 0.698 | 0.224 |
+| stride 2 | 0.313 | 0.619 | 0.307 | 0.596 | 0.704 | 0.273 |
+| masks as annotated | 0.316 | 0.632 | 0.310 | 0.613 | 0.721 | 0.287 |
+
+Scored against the masks as annotated instead (`--annotated`), the run trained on them reaches
+14.27 sharp and 13.79 lowres, against the planned model's 14.01 and 13.62: each model agrees
+best with the mask style it learned, by about 0.15 to 0.25 of 28.
 
 ## The ablation: every pixel against sampled points
 
@@ -145,6 +167,68 @@ On the 28 validation boards, teacher instances at confidence 0.25 or more:
 What follows for the benchmark: agreement with a teacher of this kind will be well below what
 the same model scores against human labels, most of all where the teacher is weak, and a
 student is not rewarded for being right where the teacher is wrong.
+
+## Training toward the teacher (the pilot)
+
+The rules are in [assignment2.md](assignment2.md); they were fixed before any of these runs
+existed. In order:
+
+- **The ceiling.** A second copy (another seed) agrees with the first at C2 0.75 on the sharp
+  validation boards and 0.68 on lowres ones; their matched masks overlap at IoU 0.95. Our model
+  agrees with either at 0.58 and 0.48, its masks at IoU 0.78. So there was room.
+- **Gate 1.** The judge, a copy trained at 640 px for 100 epochs that made none of the labels,
+  agrees with the first copy at C2 0.723 (bar 0.662): the teacher's consistency survives a
+  change of recipe.
+- **The coarse-photo variant stays closed.** The first copy's output on the lowres boards,
+  enlarged 1x, 2x or 4x, agrees with its own output at 3x at C2 0.475, 0.596 and 0.612 only,
+  and it finds 3,151, 3,796 and 4,516 components: what a teacher finds on a coarse photo
+  depends on how the photo is sized, which only the instructor knows.
+- **Gate 2.** The first of the five labelling copies (four fifths of the physical boards, 30
+  epochs) agrees with the first copy at C2 0.732. (The fifths were first dealt by photo name;
+  77 of the 124 photos had a repeat photo of their board in another fifth. Found from that
+  copy's suspiciously good score on its own boards before any label was made; regrouped by
+  physical board, as the validation split is.)
+- **Labels.** 28,459 instances on the 152 boards (the annotations have 27,621), each board
+  labelled by a copy that saw no photo of it.
+
+Adoption, on the sharp validation boards against the judge (`results/plots/adoption.json`):
+
+| Run | Against the judge (12 C1 + 16 C2) | Gain over the planned model, 95% interval | Recall kept on lowres |
+|---|---|---|---|
+| planned | 13.99 | | 0.979 |
+| SAM masks for all | 14.03 | +0.04 (-0.51 to +0.48) | 0.961 |
+| teacher labels | 13.09 | -0.90 (-1.81 to -0.19) | 0.980 |
+
+Without the judge's box fallbacks the gains are +0.03 and -0.95. Neither run passes, so the
+model chosen on the annotations stays.
+
+Every kept run against the annotations and the three copies (`results/plots/teacher/
+agreement_table.json`, 12 C1 + 16 C2 at each pair's best thresholds, sharp / lowres):
+
+| Run | annotations | copy 1 | copy 2 (seed) | judge (640 px) |
+|---|---|---|---|---|
+| planned | 14.15 / 13.73 | 13.37 / 11.01 | 13.48 / 10.77 | 13.99 / 10.50 |
+| stock loss | 14.26 / 13.64 | 13.30 / 10.99 | 13.39 / 10.65 | 13.85 / 10.46 |
+| SAM masks for all | 13.97 / 13.45 | 13.68 / 11.26 | 13.57 / 10.90 | 14.03 / 10.67 |
+| teacher labels | 12.73 / 12.62 | 12.54 / 10.55 | 12.59 / 10.14 | 13.09 / 10.05 |
+| stride 2 | 13.70 / 13.23 | 13.14 / 10.82 | 12.99 / 10.66 | 13.48 / 10.39 |
+
+The SAM-mask run is a little ahead of the planned model against all three copies (+0.04 to
++0.31) and behind against the annotations, every gap inside the noise of one run (about
++-0.5). By the rule fixed beforehand the planned model stays; choosing now would be choosing
+on noise.
+
+Why imitation failed, as far as the numbers say: the copies agree with each other because they
+share YOLO's way of placing boxes, SAM's way of drawing a mask in a box, and their training
+data. Their mistakes on boards they have not seen are mostly particular to the board. A
+student trained on five copies' labels learns about a quarter of label noise (its training
+loss stays near 14.5, the planned model's near 10) without gaining the shared part it lacks.
+
+**Mask size.** On sharp boards our masks are larger than the copies' (median area ratio 1.09
+against the first copy, 1.00 against the annotations), but the excess sits almost all in the
+Graph-F components trained on their human mask (ratio 1.63; 1.03 and 1.06 where the label was
+SAM's). On lowres boards the ratio is 0.97, 0.96, 1.03 and 1.05 for the copy at 1x, 2x, 3x
+and 4x: no stable bias to correct, so nothing was changed.
 
 ## What the kept validation predictions show
 
