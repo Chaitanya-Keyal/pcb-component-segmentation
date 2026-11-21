@@ -1,0 +1,18 @@
+{
+  "lowres enlarged 4x": {
+    "c1": 0.2628,
+    "semantic_threshold": 0.4,
+    "f1_sem": 0.2821,
+    "miou": 0.2047,
+    "c2": 0.5863,
+    "instance_threshold": 0.81,
+    "f1_inst": 0.7053,
+    "precision_inst": 0.7559,
+    "recall_inst": 0.661,
+    "ap50": 0.2291,
+    "map": 0.1381,
+    "mean_iou_matched": 0.7967,
+    "mean_dice_matched": 0.8823,
+    "proxy": 12.5344
+  }
+}

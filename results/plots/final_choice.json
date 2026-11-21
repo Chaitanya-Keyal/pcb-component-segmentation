@@ -1,8 +1,12 @@
 {
   "selection_scores": {
-    "m2f_sam_points_s1337": 13.951,
-    "m2f_sam_s1337": 13.938
+    "m2f_sam_annotated_s1337": 13.7868,
+    "m2f_sam_points_s1337": 13.9719,
+    "m2f_sam_s1337": 14.0208,
+    "m2f_sam_stride2_s1337": 13.5392
   },
+  "lowres_enlarged": "4",
+  "adopted_against_the_judge": null,
   "band": 0.14,
   "chosen": "m2f_sam_s1337",
   "final_run": "m2f_sam_final_s1337",
@@ -16,5 +20,7 @@
     "mask_stride": 4,
     "amp": true,
     "batch_size": 8
-  }
+  },
+  "more": [],
+  "first": "m2f_sam_s1337"
 }

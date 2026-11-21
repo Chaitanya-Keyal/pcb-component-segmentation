@@ -1,0 +1,17 @@
+{
+  "densematch": {
+    "skipped": "m2f_sam_s1337 already has it"
+  },
+  "samall": {
+    "run": "m2f_sam_samall_s1337",
+    "grown_from": "m2f_sam_s1337"
+  },
+  "teacher": {
+    "run": "m2f_sam_teacher_s1337",
+    "grown_from": "m2f_sam_s1337"
+  },
+  "stride2": {
+    "run": "m2f_sam_stride2_s1337",
+    "grown_from": "m2f_sam_s1337"
+  }
+}
