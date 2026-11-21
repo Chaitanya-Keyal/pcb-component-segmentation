@@ -157,7 +157,9 @@ against 0.10, C2 0.49 against 0.35; section 7.3).
   resistor in a DSLR photo has about the size it had in training (sections 5 and 7.2);
 - finer masks, as a run: `mask_stride: 2` feeds the backbone's stride-2 stage to the pixel
   decoder as an extra level, so masks come at half instead of a quarter of the tile's
-  resolution (19,099,222 parameters, still within the full efficiency factor).
+  resolution (19,099,222 parameters, still within the full efficiency factor). It lost to the
+  planned model on sharp and coarse boards alike (section 7.1), so the final model keeps
+  quarter-resolution masks.
 
 **4. Class imbalance and queries.** Repeat-factor sampling (Gupta et al., CVPR 2019) draws tiles
 holding rare classes more often, as in Assignment I. 100 queries: the busiest 1% of training
@@ -265,7 +267,8 @@ that copy's box fallbacks are left out; and if it keeps at least as much of its 
 coarse boards, within 0.05. A gate came first: that copy, and the first labelling copy, had to
 agree with the first copy at C2 0.662 or more, half-way between our model and two same-recipe
 copies. Thresholds still come from the annotations. These rules were fixed before any of the
-runs existed.
+runs existed. Neither run passed (section 7.4), so the final model learns from the annotated
+boxes with SAM's masks, as planned.
 
 The final weights, the model's settings, these inference settings and both thresholds are
 frozen into `checkpoints/best_instance.ckpt` and `checkpoints/best_semantic.ckpt`, which are
@@ -286,9 +289,14 @@ scored sharp and lowres (shrunk 3x and predicted enlarged: the stand-in for a DS
 |---|---|---|---|---|---|
 | planned model (every-pixel loss) | 18,504,278 (18,464,822) | 2.8 h | 20.7 GB | 10.03 | 16.34 |
 | ablation: stock sampled loss | 18,504,278 (18,464,822) | 3.5 h | 20.5 GB | 10.64 | 17.02 |
+| ablation: masks as annotated, not SAM's | 18,504,278 (18,464,822) | 3.0 h | 20.5 GB | 10.01 | 15.96 |
+| finer masks (stride 2) | 19,099,222 (19,059,766) | 3.9 h | 28.8 GB | 9.39 | 16.66 |
+| pilot: SAM's mask for every component | 18,504,278 (18,464,822) | 3.1 h | 20.7 GB | 9.86 | 17.35 |
+| pilot: teacher copies' labels | 18,504,278 (18,464,822) | 3.2 h | 20.5 GB | 14.55 | 20.29 |
 
 The two losses are summed over different points, so their values do not compare across the
-rows; the scores below do. Times include other jobs on the same GPU.
+first two rows, and the runs on other labels have other targets; the scores below compare.
+Times include other jobs on the same GPU.
 
 Validation, at each run's own thresholds (`results/plots/ablation_*.png`):
 
@@ -296,12 +304,27 @@ Validation, at each run's own thresholds (`results/plots/ablation_*.png`):
 |---|---|---|---|---|---|---|---|---|
 | planned model | 13.94 | 0.319 | 0.643 | 0.322 | 0.616 | 0.726 | 0.287 | 0.185 |
 | stock loss | 13.95 | 0.324 | 0.644 | 0.325 | 0.609 | 0.719 | 0.280 | 0.181 |
+| masks as annotated | 13.73 | 0.316 | 0.632 | 0.310 | 0.613 | 0.721 | 0.287 | 0.160 |
+| stride 2 | 13.47 | 0.313 | 0.619 | 0.307 | 0.596 | 0.704 | 0.273 | 0.174 |
+| SAM masks for all | 13.71 | 0.313 | 0.634 | 0.325 | 0.597 | 0.704 | 0.278 | 0.168 |
+| teacher labels | 12.67 | 0.265 | 0.593 | 0.279 | 0.579 | 0.698 | 0.224 | 0.135 |
 
-The change we made to the loss does not help, and does not hurt: the gap is 0.013 of 28.
-Drawing the 28 boards again with replacement 2,000 times, the same boards for both runs
-(`scripts/a2_compare.py`), puts it between -0.33 and +0.23. By the rule of section 6 the
-planned model stays. The same resampling says a single run is only known to about +-0.3 on
-these boards, so no later run is believed on a smaller gain.
+Once the first model was frozen with photos enlarged 4x (section 7.2), runs were compared with
+the lowres boards enlarged 4x as well: planned 14.02, stock loss 13.97, masks as annotated
+13.79, stride 2 13.54. None beat the planned model, so the model frozen first is the final one
+(`results/plots/final_choice.json`). The two pilot runs are judged against a teacher copy
+instead (section 7.4).
+
+- **The loss change** does not help, and does not hurt: the gap is 0.013 of 28.
+  Drawing the 28 boards again with replacement 2,000 times, the same boards for both runs
+  (`scripts/a2_compare.py`), puts it between -0.33 and +0.23. The same resampling says a single
+  run is only known to about +-0.3 on these boards, so no run is believed on a smaller gain.
+- **SAM's masks against the annotated ones.** Training on the annotated masks (Graph-F's human
+  masks, Graph-W's boxes) loses 0.23 against SAM's at 4x. Each model agrees best with the mask
+  style it learned: scored against the annotated masks instead, the run trained on them leads
+  (14.27 against 14.01 sharp). The grading reference is SAM-shaped, hence SAM's masks.
+- **Finer masks** (stride 2, masks at half the tile's resolution) lose 0.48, on sharp and
+  lowres boards alike: mask resolution is not what limits the model.
 
 ### 7.2 Inference settings, chosen on validation
 
@@ -318,33 +341,39 @@ semantic map.
 
 ### 7.3 The final model against Assignment I's (source test, reported only)
 
+Both at the frozen DSLR protocol: lowres boards enlarged 4x, each model at its own source-chosen
+thresholds (`scripts/a2_report.py`, `results/plots/frozen_source_test.json`).
+
 | | Assignment I Mask R-CNN | Final model |
 |---|---|---|
 | Parameters at inference | 46,009,579 | 18,504,278 |
 | Time per 1024 px tile (GPU shared with another job) | 108 ms | 56 ms (33 ms alone) |
 | Peak GPU memory at inference | 5.4 GB | 4.6 GB |
-| Sharp boards: C1 / C2 | 0.207 / 0.496 | 0.251 / 0.503 |
+| Sharp boards: C1 / C2 | 0.207 / 0.496 | 0.240 / 0.503 |
 | Sharp: instance F1, precision, recall | 0.579, 0.452, 0.804 | 0.601, 0.511, 0.728 |
-| Sharp: AP50 / mAP50:95 | 0.249 / 0.145 | 0.211 / 0.139 |
-| Lowres boards: C1 / C2 | 0.102 / 0.355 | 0.219 / 0.493 |
-| Lowres: instance F1, precision, recall | 0.423, 0.427, 0.420 | 0.587, 0.491, 0.731 |
-| Lowres: AP50 / mAP50:95 | 0.149 / 0.077 | 0.212 / 0.139 |
-| Lowres recall: small / medium / large components | 0.28 / 0.54 / 0.17 | 0.65 / 0.85 / 0.44 |
-| Lowres: IoU / Dice of matched masks | 0.784 / 0.875 | 0.819 / 0.897 |
+| Sharp: AP50 / mAP50:95 | 0.249 / 0.145 | 0.210 / 0.139 |
+| Lowres boards: C1 / C2 | 0.068 / 0.254 | 0.216 / 0.510 |
+| Lowres: instance F1, precision, recall | 0.303, 0.277, 0.334 | 0.614, 0.526, 0.737 |
+| Lowres: AP50 / mAP50:95 | 0.108 / 0.052 | 0.199 / 0.131 |
+| Lowres: IoU / Dice of matched masks | 0.781 / 0.873 | 0.828 / 0.902 |
+
+At 3x the baseline does better on lowres boards (C1 0.102, C2 0.355): it was trained at one
+scale and suffers from the larger enlargement our model was chosen for, but it stays far
+behind either way.
+
+Recall by component size, lowres boards at 3x (the runs' own test rows): the baseline 0.28 /
+0.54 / 0.17 for small / medium / large components, the final model 0.65 / 0.85 / 0.44.
 
 - **Small components.** On sharp boards the old model finds more of them (recall 0.76 against
   0.65); once the boards look like DSLR photos it loses most (0.28) and the new one loses none
   (0.65). The new model was trained on coarse and turned boards; the old one was not.
 - **Boundaries.** Matched masks are about as tight on sharp boards (IoU 0.83 and 0.84) and
-  tighter on lowres ones (0.82 against 0.78).
-- **False positives.** The new model is the more precise on both (0.51 against 0.45, 0.49
-  against 0.43). Precision is low for both on these boards because many real components are
+  tighter on lowres ones (0.83 against 0.78).
+- **False positives.** The new model is the more precise on both (0.51 against 0.45, 0.53
+  against 0.28). Precision is low for both on these boards because many real components are
   not annotated (section 7.5).
 - **Cost.** 2.5 times fewer parameters, half the time per tile.
 - The old model keeps one lead, AP50 on sharp boards.
-
-The final model's rows use the thresholds it was given when trained (0.8 and 0.6) and 3x for
-the lowres boards; the 4x and 0.5 of section 7.2 were frozen afterwards.
 
 ### 7.4 Our own copy of the teacher, on source validation
 
@@ -366,6 +395,30 @@ instructor's teacher, and nothing was chosen with it.
   our model finds and the copy misses counts as false positives against the copy.
 - Agreement with a teacher is therefore a different quantity from accuracy, and lower. That is
   the caveat on every pseudo-reference score (section 12).
+- How the teacher is shown a coarse photo matters a lot: enlarged 1x, 2x or 4x instead of 3x,
+  the copy's output on the lowres boards agrees with its own 3x output at C2 0.47, 0.60 and
+  0.61, and it finds 3,151, 3,796 and 4,516 components. The instructor's sizing of the DSLR
+  photos therefore shapes his reference, and every group's score against it.
+
+**The pilot: training toward the teacher** (rules in section 6). A second copy (another seed)
+agrees with the first at C2 0.75 on sharp boards, where our model reaches 0.58: a teacher of
+this kind is consistent, and our model is consistently elsewhere. Both gates passed (the judge,
+a copy trained at 640 px, at 0.723; the first labelling copy at 0.732), and the two runs were
+judged against the judge on the sharp validation boards:
+
+| Run | Against the judge (12 C1 + 16 C2) | Gain, 95% interval | Adopted |
+|---|---|---|---|
+| planned model | 13.99 | | |
+| SAM's mask for every component | 14.03 | +0.04 (-0.51 to +0.48) | no |
+| teacher copies' labels | 13.09 | -0.90 (-1.81 to -0.19) | no |
+
+Against all three copies the SAM-mask run is a little ahead (+0.04 to +0.31) and the
+teacher-label run behind, the first always inside the noise (`results/plots/teacher/
+agreement_table.json`). Why imitation fails, as far as the numbers say: the copies agree
+because they share YOLO's way of placing boxes, SAM's way of drawing a mask in a box, and their
+training data; their mistakes on unseen boards are mostly particular to the board. Trained on
+five copies' labels, our model learns that noise (its training loss stays near 14.5, against
+10) without the part it lacks.
 
 ### 7.5 What limits the scores
 
