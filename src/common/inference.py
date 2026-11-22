@@ -53,11 +53,17 @@ INSTANCES = 5  # explained per board; Q2(c) asks for five instances over three b
 
 
 def find_photos(paths):
-    """The photos named and every photo under the folders named, in order, each once."""
+    """The photos named and every photo under the folders named, in order, each once. In a
+    folder, `<name>-mask.png` is not a photo: the DSLR set keeps each photo's board mask beside
+    it (rec1.jpg, rec1-mask.png)."""
     found, seen = [], set()
     for path in map(pathlib.Path, paths):
         if path.is_dir():
-            here = sorted(p for p in path.rglob("*") if p.suffix.lower() in PHOTOS)
+            here = sorted(
+                p
+                for p in path.rglob("*")
+                if p.suffix.lower() in PHOTOS and not p.stem.endswith("-mask")
+            )
         elif path.is_file() and path.suffix.lower() in PHOTOS:
             here = [path]
         else:

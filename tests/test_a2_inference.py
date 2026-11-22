@@ -44,7 +44,8 @@ def blob(x, y, w, h, label, score, origin=None):
 
 
 def test_photos_are_found_once_and_named_apart(tmp_path):
-    for name in ("a/pcb3/rec1.jpg", "a/pcb4/rec1.jpg", "a/pcb4/notes.txt", "b/x.png"):
+    names = ("a/pcb3/rec1.jpg", "a/pcb3/rec1-mask.png", "a/pcb4/rec1.jpg", "a/pcb4/rec1-annot.txt")
+    for name in (*names, "b/x.png"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_bytes(b"")
     photos = inference.find_photos([tmp_path / "a", tmp_path / "b/x.png", tmp_path / "b/x.png"])
