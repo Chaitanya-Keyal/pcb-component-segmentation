@@ -128,6 +128,10 @@ it repeats:
   better by that margin;
 - the two thresholds are the best ones under those settings.
 
+A run with a longer schedule (45 epochs) was added at the end, once every run above had a
+score: the planned model was still improving at epoch 30. It grows from the chosen run and
+must beat it by the same band.
+
 Once a model is frozen, later runs are compared the way it is used: a run's score is then the
 mean of its sharp score and its lowres score with the boards enlarged by the frozen factor,
 not by the planned 3x its own validation used (`scripts/a2_eval.py` scores it so right after it

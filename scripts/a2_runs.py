@@ -54,6 +54,7 @@ RUNS["annotated"] = ("m2f_{masks}_annotated", {"masks": "source"})  # masks as a
 GROW = {  # name: settings changed in the best run so far; the run is named <that run>_<name>
     "densematch": {"match": "dense"},  # if the stock loss won: its mask loss, our matching
     "stride2": {"mask_stride": 2},
+    "longer": {"epochs": 45},  # the planned model was still improving at epoch 30
     "teacher": {"masks": "teacher"},  # labels: a teacher copy's instances (scripts/a2_teacher.py)
     "samall": {"masks": "samall"},  # labels: SAM's mask of every component, unchecked
 }
@@ -133,6 +134,14 @@ STEPS = (  # in the order that matters if time runs out
     ("train", "annotated"),
     ("evaluate", "annotated", *DEPLOYED),
     ("evaluate", "annotated", "--annotated", "annotated masks, sharp"),
+    ("final", False),
+    ("freeze",),
+    ("dslr",),
+    ("report",),
+    # Added once every run above had a score: a longer schedule, under the same rule.
+    ("grow", "longer"),
+    ("evaluate", "longer", *DEPLOYED),
+    ("valdump", "longer"),
     ("final", False),
     ("freeze",),
     ("dslr",),

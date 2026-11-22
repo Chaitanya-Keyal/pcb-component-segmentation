@@ -33,6 +33,8 @@ ADOPT = "-m scripts.a2_adopt sam"
 INTERIM = a2_runs.INTERIM
 SCORES = {"m2f_sam": 14.2, "m2f_sam_points": 13.9, "m2f_sam_stride2": 14.9}
 SCORES |= {"m2f_sam_teacher": 13.0, "m2f_sam_samall": 14.1, "m2f_sam_annotated": 14.0}
+SCORES |= {"m2f_sam_stride2_longer": 14.5, "m2f_sam_longer": 14.0, "m2f_sam_teacher_longer": 13.0}
+SCORES |= {"m2f_sam_teacher_stride2_longer": 13.0}
 
 
 def grown(run, change):
@@ -166,6 +168,8 @@ def test_the_whole_list_when_the_planned_model_wins_and_nothing_is_adopted(tmp_p
         "-m scripts.a2_freeze",
         "-m scripts.a2_dslr",
         "-m scripts.a2_report",
+        # a longer schedule grows from it; ahead by less than the band, so nothing changes
+        *grown("m2f_sam_stride2_longer", "--set masks=sam --set mask_stride=2 --set epochs=45"),
     ]
     assert walk("sam", SCORES) == []
     choice = json.loads(a2_runs.CHOICE.read_text())
@@ -225,6 +229,7 @@ def test_when_the_stock_loss_wins_later_runs_grow_from_it(tmp_path, monkeypatch)
     base = "m2f_sam_points_densematch"
     scores |= {f"{base}_stride2": 14.4, "m2f_sam_annotated": 14.0}
     scores |= {"m2f_sam_points_teacher": 13.0, "m2f_sam_points_samall": 14.0}
+    scores |= {"m2f_sam_points_densematch_longer": 14.0}
     ran = walk("sam", scores)
     assert ran[3] == FINAL.format("m2f_sam_points_final", "points", "points", "sam", 4)
     assert ran[4] == "-m scripts.a2_eval m2f_sam_points_s1337 --enlarge 1.5 2 3 4"
@@ -242,6 +247,7 @@ def test_when_the_stock_loss_wins_later_runs_grow_from_it(tmp_path, monkeypatch)
         "-m scripts.a2_freeze",
         "-m scripts.a2_dslr",
         "-m scripts.a2_report",
+        *grown(f"{base}_longer", "--set masks=sam --set loss=points --set epochs=45"),
     ]
     assert walk("sam", scores) == []
 
@@ -299,14 +305,15 @@ def test_without_sam_masks_the_planned_run_is_the_one_on_the_masks_as_annotated(
 ):
     monkeypatch.chdir(tmp_path)
     scores = {"m2f_source": 14.0, "m2f_source_points": 13.0, "m2f_source_stride2": 13.5}
-    scores |= {"m2f_source_teacher": 13.0, "m2f_source_samall": 13.0}
+    scores |= {"m2f_source_teacher": 13.0, "m2f_source_samall": 13.0, "m2f_source_longer": 13.0}
     ran = walk("source", scores)
     assert "-m scripts.a2_eval m2f_source_s1337 --annotated" not in ran
     assert not any("m2f_source_annotated" in c for c in ran)  # the planned run is that run
-    assert ran[-5:] == [
+    assert ran[-8:] == [
         ADOPT.replace("sam", "source"),
         "-m scripts.a2_report",
         *grown("m2f_source_stride2", "--set masks=source --set mask_stride=2"),
+        *grown("m2f_source_longer", "--set masks=source --set epochs=45"),
     ]
 
 
@@ -320,3 +327,11 @@ def test_training_runs_take_the_settings_the_probe_found(tmp_path, monkeypatch):
     assert a2_runs.command(1, "sam") == (
         "-m src.instance.train --set amp=false --set batch_size=4 --name m2f_sam --set masks=sam"
     )
+
+
+def test_a_longer_schedule_that_wins_is_trained_again_with_it(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    scores = SCORES | {"m2f_sam_stride2": 14.0, "m2f_sam_longer": 14.5}
+    ran = walk("sam", scores)
+    final = FINAL.format("m2f_sam_longer_final", "dense", "dense", "sam", 4) + " --set epochs=45"
+    assert ran[-4:] == [final, "-m scripts.a2_freeze", "-m scripts.a2_dslr", "-m scripts.a2_report"]
