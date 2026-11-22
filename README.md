@@ -474,8 +474,10 @@ comparison baseline.
 
 With no arguments they run on the sample photos in `samples/` with
 `checkpoints/best_semantic.ckpt` or `checkpoints/best_instance.ckpt` and write to
-`results/semantic/` or `results/instance/`. `photos` may be photos or folders of photos (the
-whole DSLR set: `data/raw/pcb_dslr`). Each launcher runs one Python file,
+`results/semantic/` or `results/instance/`; `""` keeps a default. `photos` is a photo or a
+folder of photos (the whole DSLR set: `data/raw/pcb_dslr`, whose `-mask.png` files are passed
+over). `-gradcam` may also be written `--gradcam`; further options, such as `--device cpu`, go
+to the Python file. Each launcher runs one Python file,
 `inference_semantic.py` or `inference_instance.py`, which imports only installed packages: both
 are put together from the project's own code by `scripts/build_inference.py`, and
 `tests/test_standalone.py` checks that they predict exactly what `src/` predicts.
