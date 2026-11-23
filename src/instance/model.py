@@ -126,7 +126,8 @@ def load(path, device="cuda"):
     """A trained model on device and in eval mode, from a run's best.pt or a frozen checkpoint
     (scripts/a2_freeze.py), with what was saved beside the weights."""
     saved = torch.load(path, map_location=device, weights_only=True)
-    model = build(saved["model"] if "model" in saved else saved["settings"], pretrained=False)
+    settings = saved["model"] if "model" in saved else saved["settings"]
+    model = Mask2FormerForUniversalSegmentation(config(settings))
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval(), saved
 

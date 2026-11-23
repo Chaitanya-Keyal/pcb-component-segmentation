@@ -54,7 +54,7 @@ from src.common.taxonomy import ABBREVS, NUM_CLASSES
 from src.common.viz import load_image
 from src.data.tiles import rasterise, tile_grid
 from src.instance.data import Tiles, collate, colour, move_patch, worker_setup
-from src.instance.infer import normalize, predict_board
+from src.instance.infer import normalize_images, predict_board
 from src.instance.loss import Criterion, decoder_layers
 from src.instance.model import build, count_params, train_mode
 from src.segmentation.stitch import Piece
@@ -295,7 +295,7 @@ def train_epoch(model, ema, criterion, loader, optimizer, scheduler, s, device, 
         images = colour(images.to(device, non_blocking=True).float() / 255)
         targets = [{k: v.to(device, non_blocking=True) for k, v in t.items()} for t in targets]
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=amp):
-            out = model(pixel_values=normalize(images), output_auxiliary_logits=True)
+            out = model(pixel_values=normalize_images(images), output_auxiliary_logits=True)
         loss, terms = criterion(decoder_layers(out), targets)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -323,7 +323,7 @@ def val_loss(model, criterion, loader, device, amp, max_steps=None):
         targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
         images = images.to(device).float() / 255
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=amp):
-            out = model(pixel_values=normalize(images), output_auxiliary_logits=True)
+            out = model(pixel_values=normalize_images(images), output_auxiliary_logits=True)
         total += criterion(decoder_layers(out), targets)[0].item()
         steps += 1
         if max_steps and steps == max_steps:
