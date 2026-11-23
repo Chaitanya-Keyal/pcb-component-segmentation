@@ -116,7 +116,10 @@ instance:
     match: dense               # points | dense: where the matching cost is computed (loss.py)
     loss: dense                # points | dense: where the mask losses are computed
     masks: sam                 # source: as annotated (Graph-F's masks, Graph-W's boxes) |
-                               # sam: SAM's mask of every box (scripts/sam_masks.py)
+                               # sam: SAM's mask of every box, where it can be trusted
+                               #   (scripts/sam_masks.py) |
+                               # samall: SAM's mask of every box, unchecked (--all) |
+                               # teacher: a teacher copy's instances (scripts/a2_teacher.py)
     repeat_threshold: 0.1      # repeat-factor sampling of tiles holding rare classes
     scale_range: [0.5, 2.0]    # zoom per training tile, drawn log-uniformly
     rotate: 0.5                # share of training tiles turned by a random angle (data.py)

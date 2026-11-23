@@ -12,6 +12,10 @@ and the Assignment I baseline, each sharp and lowres (src/instance/train.py).
     final_vs_baseline_<lowres|sharp>.png  the final model against Assignment I's Mask R-CNN on
                                           source test
     by_size.png                           instance recall by component size, for those two
+    final_threshold_<lowres|sharp>.png    the final model on source test: instance P, R, F1 and
+                                          semantic P, R, F1, mIoU over the thresholds
+    precision_recall.png                  instance precision against recall over the threshold,
+                                          the final model and the baseline on source test
     per_class.png                         the final model's per-class instance F1 and semantic
                                           IoU on source test
     enlarge.png                           lowres validation score against the enlargement at
@@ -77,6 +81,27 @@ def parts(run, split):
     return {label: run[task][split][key] for label, (task, key) in PARTS.items()}
 
 
+def over_thresholds(run, split, path, title):
+    """A run's instance and semantic scores over their thresholds, each chosen one marked."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    for ax, task, keys in (
+        (axes[0], "instance", {"Precision": "precision", "Recall": "recall", "F1": "f1"}),
+        (axes[1], "semantic", {"Precision": "p_macro", "Recall": "r_macro", "F1": "f1_macro"}),
+    ):
+        part = run[task][split]
+        curves = part["curves"]
+        for label, key in (keys | ({"mIoU": "miou"} if task == "semantic" else {})).items():
+            ax.plot(curves["thresholds"], curves[key], label=label)
+        chosen = part["threshold"]
+        ax.axvline(chosen, color="gray", linestyle="--", label=f"threshold {chosen:.2f}")
+        ax.set(xlabel=f"{task} threshold", title=f"{task}", xlim=(0, 1), ylim=(0, 1.02))
+        ax.legend(fontsize=8)
+    fig.suptitle(title)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
 def main():
     runs = rows()
     choice = json.loads((OUT / "final_choice.json").read_text())
@@ -106,6 +131,32 @@ def main():
         OUT / "by_size.png",
         "Source test: instance recall by component size",
     )
+    for split, name in (("source_test_lowres", "lowres"), ("source_test", "sharp")):
+        over_thresholds(
+            runs[final],
+            split,
+            OUT / f"final_threshold_{name}.png",
+            f"Final model, source test ({name}): scores over the thresholds",
+        )
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    for ax, (split, name) in zip(
+        axes, (("source_test", "sharp"), ("source_test_lowres", "lowres")), strict=True
+    ):
+        for label, run in pair.items():
+            part = run["instance"][split]
+            c = {k: np.array(v) for k, v in part["curves"].items()}
+            some = c["recall"] > 0  # thresholds that leave no prediction have no precision
+            text = f"{label} (AP50 {part['ap50']:.2f})"
+            ax.plot(c["recall"][some], c["precision"][some], label=text)
+            at = int(np.argmin(np.abs(c["thresholds"] - part["threshold"])))
+            ax.plot(c["recall"][at], c["precision"][at], "o", color="gray")
+        ax.set(xlabel="recall", ylabel="precision", title=f"Source test, {name}")
+        ax.set(xlim=(0, 1), ylim=(0, 1.02))
+        ax.legend(fontsize=8)
+    fig.suptitle("Instances at IoU 0.5 over the threshold (dots: the threshold in use)")
+    fig.tight_layout()
+    fig.savefig(OUT / "precision_recall.png", dpi=150)
+    plt.close(fig)
     test = runs[final]
     plots.per_class(
         {

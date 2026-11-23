@@ -3,6 +3,7 @@
 python -m pytest tests
 """
 
+import json
 import pathlib
 
 import cv2
@@ -253,3 +254,81 @@ def test_model_size_is_under_the_full_efficiency_line():
     assert total == 18_504_278  # every weight runs at inference: P_i
     assert total < 19.5e6
     assert total - trainable == 2 * sum(b.num_features for b in batchnorms(model))
+
+
+def test_tile_annotations_are_cut_from_the_named_label_file(tmp_path, monkeypatch):
+    from scripts import build_tiles
+    from src.common.masks import crop_to_rle
+
+    monkeypatch.setattr(build_tiles, "OUT", tmp_path / "tiles")
+    monkeypatch.setattr(build_tiles, "INTERIM", tmp_path)
+    (tmp_path / "tiles/train").mkdir(parents=True)
+    part = np.ones((10, 15), bool)
+    ann = {"id": 1, "image_id": 7, "category_id": 3, "bbox": [5, 5, 15, 10], "area": 150}
+    ann |= {"iscrowd": 0, "has_true_mask": True, "segmentation": crop_to_rle(part, 5, 5, 40, 40)}
+    boards = [{"id": 7, "board": "b1", "height": 40, "width": 40}, {"id": 8, "board": "b2"}]
+    labels = {"images": boards, "annotations": [ann]}
+    (tmp_path / "combined_train_teacher.json").write_text(json.dumps(labels))
+    tiles = [{"id": k, "board": b, "x0": 0, "y0": 0} for k, b in ((1, "b1"), (2, "b2"))]
+    doc = {"categories": [], "images": tiles, "annotations": []}
+    (tmp_path / "tiles/train/annotations.json").write_text(json.dumps(doc))
+    build_tiles.mask_tiles("teacher", 32, 4, np.zeros((32, 32), np.uint8, order="F"))
+    out = json.loads((tmp_path / "tiles/train/annotations_teacher.json").read_text())
+    assert [(a["image_id"], a["category_id"]) for a in out["annotations"]] == [(1, 3)]
+    assert len(out["images"]) == 2  # a board the teacher found nothing on keeps its tiles
+
+
+def test_a_labelling_copy_has_seen_no_photo_of_a_board_it_labels(tmp_path, monkeypatch):
+    from scripts import a2_teacher
+    from scripts.make_val_split import physical_board
+
+    # Graph-F: several photos of each side of a board; Graph-W: a top and repeat bottoms
+    names = [
+        f"pcb_{n}{side}_cc_{k}" for n in range(1, 9) for side in "fb" for k in range(n % 4 + 1)
+    ]
+    images = [{"board": b, "source": "Graph-F"} for b in names]
+    kits = [f"Kit{n}_{side}" for n in range(7) for side in ("Top", "Bottom1", "Bottom2")]
+    images += [{"board": b, "source": "Graph-W"} for b in kits]
+    (tmp_path / "combined_train.json").write_text(json.dumps({"images": images}))
+    monkeypatch.setattr(a2_teacher.sam_masks, "INTERIM", tmp_path)
+    monkeypatch.setattr(a2_teacher, "val_boards", lambda: kits[:3])
+    groups = a2_teacher.folds()
+    source = {im["board"]: im["source"] for im in images}
+    physical = [{physical_board(source[b], b) for b in g} for g in groups]
+    assert not any(physical[i] & physical[j] for i in range(len(groups)) for j in range(i))
+    assert sorted(b for g in groups for b in g) == sorted(set(source) - set(kits[:3]))
+    assert max(map(len, groups)) - min(map(len, groups)) <= 8  # at most one large board apart
+    assert a2_teacher.folds() == groups  # the same groups every time
+
+
+def test_the_dslr_diagnostic_scores_the_frozen_run_against_the_teacher_copy(tmp_path, monkeypatch):
+    from scripts import a2_runs, a2_teacher
+    from scripts.a2_dslr import save
+
+    monkeypatch.chdir(tmp_path)
+    frozen = {"final_run": "run_s1337", "inference": {"enlarge": 4.0}}
+    frozen["thresholds"] = {"instance": 0.5, "semantic": 0.5}
+    a2_runs.FROZEN.parent.mkdir(parents=True)
+    a2_runs.FROZEN.write_text(json.dumps(frozen))
+    ours = [blob(10, 10, 20, 10, 1, 0.9), blob(50, 50, 30, 30, 2, 0.8), blob(5, 70, 9, 9, 3, 0.3)]
+    copy = [blob(11, 10, 20, 10, 1, 0.7), blob(50, 50, 30, 30, 4, 0.9), blob(80, 5, 9, 9, 3, 0.1)]
+    classes = np.zeros((100, 120), np.uint8)
+    classes[10:20, 10:30] = 1
+    pair = (classes, (classes > 0).astype(np.uint8) * 255)
+    for name, pieces, semantic in (
+        ("run_s1337", ours, pair),
+        ("teacher_yolo26l_x4", copy, None),
+        ("teacher_yolo26l_x1", copy[:1], None),
+    ):
+        (a2_runs.DSLR / name).mkdir(parents=True)
+        save(a2_runs.DSLR / name / "pcb1_rec1.npz", pieces, semantic)
+    photos = {"pcb1_rec1": {"height": 100, "width": 120}}
+    (a2_runs.DSLR / "run_s1337" / "done.json").write_text(json.dumps({"photos": photos}))
+    a2_teacher.diagnostic("run_s1337")
+    out = json.loads((tmp_path / "results/plots/teacher/dslr_run_s1337.json").read_text())
+    at = out["teacher_enlarged_4x"]["at_the_frozen_thresholds"]
+    # at 0.5 we keep two instances, the copy has two (0.1 is under its confidence): one match
+    assert (at["precision_inst"], at["recall_inst"]) == (0.5, 0.5)
+    assert out["teacher_enlarged_1x"]["at_the_frozen_thresholds"]["recall_inst"] == 1.0
+    with pytest.raises(SystemExit):
+        a2_teacher.diagnostic("another_s1337")

@@ -1,6 +1,7 @@
 """Masks from SAM for the source boards: the mask shapes the grading reference has.
 
     python -m scripts.sam_masks
+    python -m scripts.sam_masks --all     # SAM's mask of every training component, unchecked
 
 The instructor's teacher turns each box it detects into a mask with SAM ViT-H (Kirillov et al.,
 ICCV 2023; Sec. 3, T2), and Sec. 3 allows using that teacher on source-domain training data. So
@@ -21,8 +22,14 @@ at a corner) is prompted on its own crop with some context around it.
 Writes data/interim/combined_<split>_sam.json for train and test (has_true_mask true wherever a
 mask was kept, mask_source "sam", "box" or "source"), and docs/evidence/sam_masks.json: how
 many masks of each kind, and how well SAM's masks agree with Graph-F's human ones.
+
+--all writes data/interim/combined_train_samall.json instead: every training component gets
+SAM's mask of its box by the teacher pipeline's own rule (it fits the box, else the box itself:
+scripts/a2_teacher.py), with no check against a human mask. A teacher has no human mask to
+check against, so where SAM and the annotator disagree, this is the shape its reference has.
 """
 
+import argparse
 import collections
 import json
 import os
@@ -127,13 +134,52 @@ def board_masks(predictor, image, anns):
     return out
 
 
+def every_component(predictor):
+    """SAM's mask of every training component's box where it fits the box, else the box."""
+    doc = json.loads((INTERIM / "combined_train.json").read_text())
+    anns = collections.defaultdict(list)
+    for a in doc["annotations"]:
+        anns[a["image_id"]].append(a)
+    counts = collections.Counter()
+    for im in doc["images"]:
+        if not (IMAGES / im["file_name"]).exists():
+            continue
+        found = board_masks(predictor, load_image(IMAGES / im["file_name"]), anns[im["id"]])
+        for a in anns[im["id"]]:
+            got = found[a["id"]]
+            if got is None or not fits_box(*got, a["bbox"]):
+                x, y, w, h = (int(v) for v in a["bbox"])
+                x, y = max(x, 0), max(y, 0)
+                w, h = max(min(w, im["width"] - x), 1), max(min(h, im["height"] - y), 1)
+                got, a["mask_source"] = (np.ones((h, w), bool), x, y), "box"
+            else:
+                a["mask_source"] = "sam"
+            mask, x, y = got
+            a["segmentation"] = crop_to_rle(mask, x, y, im["height"], im["width"])
+            a["bbox"] = [x, y, mask.shape[1], mask.shape[0]]
+            a["area"] = int(mask.sum())
+            a["has_true_mask"] = True
+            counts[f"{im['source']}: {a['mask_source']}"] += 1
+    (INTERIM / "combined_train_samall.json").write_text(json.dumps(doc))
+    print(f"train, every component: {dict(sorted(counts.items()))}", flush=True)
+    evidence = {"train": {"masks": dict(sorted(counts.items()))}}
+    path = pathlib.Path("docs/evidence/sam_masks_all.json")
+    path.write_text(json.dumps(evidence, indent=2) + "\n")
+
+
 def main():
     from segment_anything import SamPredictor, sam_model_registry  # only this script needs it
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--all", action="store_true", help="every component, unchecked")
+    args = parser.parse_args()
     if not SAM.exists():
         raise SystemExit(f"{SAM} is missing; run scripts/fetch_weights.sh")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     predictor = SamPredictor(sam_model_registry["vit_h"](checkpoint=str(SAM)).to(device).eval())
+    if args.all:
+        every_component(predictor)
+        return
     evidence = {}
     for split in ("train", "test"):
         doc = json.loads((INTERIM / f"combined_{split}.json").read_text())

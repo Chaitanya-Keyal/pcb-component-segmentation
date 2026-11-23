@@ -37,6 +37,7 @@ import math
 import os
 import pathlib
 import random
+import shutil
 import tempfile
 import time
 import zlib
@@ -66,6 +67,18 @@ INSTANCE_STATS, SEMANTIC_STATS = (
     pathlib.Path("semantic_stats.json"),
 )
 MASK_FILES = {"source": "annotations.json", "sam": "annotations_sam.json"}
+MASK_FILES |= {"samall": "annotations_samall.json", "teacher": "annotations_teacher.json"}
+LABELS = {  # what a run's labels are (data_source in the stats files)
+    "source": "Graph-F: its own masks; Graph-W: its boxes as masks",
+    "sam": "SAM's mask of every component's box, where it passes the check",
+    "samall": "SAM's mask of every component's box where it fits the box, else the box",
+    "teacher": "the instances of our own YOLO26-L + SAM teacher copies on the sharp training"
+    " boards, each board labelled by a copy not trained on it (scripts/a2_teacher.py)",
+}
+TEACHERS = {  # teacher_version: the teacher whose outputs a run was trained on
+    "teacher": "our copy: Ultralytics YOLO26-L from COCO weights, 50 epochs on the source"
+    " training tiles, + SAM ViT-H on its boxes at confidence 0.25; never the instructor's",
+}
 # The benchmark marks' weights (Sec. 6): B1 = 12 for C1, B2 = 16 for C2.
 WEIGHTS_C1_C2 = (12, 16)
 
@@ -320,6 +333,9 @@ def val_loss(model, criterion, loader, device, amp, max_steps=None):
 
 def make_loaders(s, held_out, device, workers):
     masks = TILES / MASK_FILES[s["masks"]]
+    made = INTERIM / "tiles" / "train" / masks.name  # a label file made after the tiles were staged
+    if not masks.exists() and made.exists():
+        shutil.copyfile(made, masks)
     if not masks.exists():
         raise SystemExit(f"{masks} is missing (masks={s['masks']})")
     train_set = Tiles(
@@ -649,9 +665,7 @@ def main():
     data_source = {
         "train": "official train boards of Graph-W and Graph-F"
         + (", less the validation boards" if validate else ", all of them"),
-        "masks": "SAM's mask of every component's box, where it passes the check"
-        if s["masks"] == "sam"
-        else "Graph-F: its own masks; Graph-W: its boxes as masks",
+        "masks": LABELS[s["masks"]],
         "selection": "source validation boards"
         if validate
         else "stop_epoch and thresholds of a validated run",
@@ -669,7 +683,7 @@ def main():
         "runtime": runtime,
         "data_source": data_source,
         "checkpoint": str(best),
-        "teacher_version": "none",
+        "teacher_version": TEACHERS.get(s["masks"], "none"),
         "pseudo_metrics": None,
     }
     for path, task, part, threshold in (

@@ -22,6 +22,11 @@ it by at least BAND (a smaller gain is inside the noise of one run). It is made 
 - Again after the last run. The runs in between (GROW) each change one thing in the best run so
   far, so a change is always tried on the model it would be added to; which run a step grew
   from is fixed when the step first comes up (results/plots/steps.json).
+Two runs learn from other labels (PILOT: SAM's mask of every component; a teacher copy's own
+instances) and cannot be judged by the annotations they no longer follow. They are judged
+against a teacher copy that made none of their labels (scripts/a2_adopt.py; the rule and its
+gates are in docs/notes/assignment2.md). A run adopted that way stands as the choice.
+
 Once a model is frozen, runs are compared the way it is used: the lowres boards are then
 enlarged by the factor the freeze chose (DEPLOYED rows, scripts/a2_eval.py), not by the planned
 one each run's own validation used. A run not scored that way yet is not a candidate.
@@ -45,11 +50,18 @@ RUNS = {  # name: (run name, settings changed from the planned model's)
     "planned": ("m2f_{masks}", {}),
     "points": ("m2f_{masks}_points", {"match": "points", "loss": "points"}),  # the stock loss
 }
+RUNS["annotated"] = ("m2f_{masks}_annotated", {"masks": "source"})  # masks as annotated, not SAM's
 GROW = {  # name: settings changed in the best run so far; the run is named <that run>_<name>
     "densematch": {"match": "dense"},  # if the stock loss won: its mask loss, our matching
     "stride2": {"mask_stride": 2},
-    "annotated": {"masks": "source"},  # masks as annotated, not SAM's
+    "longer": {"epochs": 45},  # the planned model was still improving at epoch 30
+    "teacher": {"masks": "teacher"},  # labels: a teacher copy's instances (scripts/a2_teacher.py)
+    "samall": {"masks": "samall"},  # labels: SAM's mask of every component, unchecked
 }
+PILOT = ("teacher", "samall")  # label sources judged against the judge, not the annotations
+JUDGE = "r640"  # the teacher copy with another recipe; it makes no labels
+GATE = 0.662  # C2 with the first copy, sharp validation boards, a copy needs for the pilot
+FOLDS = 5  # as in scripts/a2_teacher.py
 SETTINGS = ("match", "loss", "masks", "mask_stride", "amp", "batch_size")  # the final run keeps
 NOT_CARRIED = ("seed", "final", "stop_epoch", "instance_threshold", "semantic_threshold")
 BASELINE = "a1_maskrcnn_baseline"
@@ -81,21 +93,59 @@ STEPS = (  # in the order that matters if time runs out
     # The teacher copy on the DSLR sample, kept closed like our own predictions of it. And a
     # second copy (another seed): two copies' agreement is the most a student could reach.
     ("teacher", "dslr", None),
-    ("teacher", "train", 2),
-    ("teacher", "predict", 2),
+    ("teacher", "train", "s2"),
+    ("teacher", "predict", "s2"),
+    # The pilot (docs/notes/assignment2.md). Its judge, and gate 1: the judge against copy 1.
+    ("teacher", "train", JUDGE),
+    ("teacher", "predict", JUDGE),
+    ("teacher", "copies", JUDGE),
+    ("teacher", "enlargements", None),  # the first copy on coarse boards, by enlargement
+    ("labels", "samall"),  # twice: the masks, then the tiles' annotations cut from them
+    ("labels", "samall"),
+    # The run on SAM's mask of every component first: it needs no further copy.
+    ("grow", "samall"),
+    ("evaluate", "samall", *DEPLOYED),
+    ("valdump", "samall"),
+    ("adopt",),
+    # The copies that label the training boards; gate 2 after the first of them.
+    ("teacher", "train", "g0"),
+    ("teacher", "predict", "g0"),
+    ("teacher", "copies", "g0"),
+    *(("teacher", "train", f"g{k}") for k in range(1, FOLDS)),
+    *(("teacher", "label", f"g{k}") for k in range(FOLDS)),
+    ("labels", "teacher"),
+    ("labels", "teacher"),
+    ("grow", "teacher"),
+    ("evaluate", "teacher", *DEPLOYED),
+    ("valdump", "teacher"),
+    ("adopt",),  # again, with both runs
+    ("final", False),
+    ("freeze",),
+    ("dslr",),
+    ("report",),  # the frozen model and the baseline on source test, at the frozen settings
+    # Runs on the annotations: ablations for the report, and candidates if nothing was adopted.
     ("grow", "densematch"),
     ("evaluate", "densematch", *DEPLOYED),
     ("valdump", "densematch"),
     ("grow", "stride2"),
     ("evaluate", "stride2", *DEPLOYED),
     ("valdump", "stride2"),
-    ("grow", "annotated"),
+    ("adopt",),  # if it grew from an adopted run, it is judged as that run was
+    ("train", "annotated"),
     ("evaluate", "annotated", *DEPLOYED),
     ("evaluate", "annotated", "--annotated", "annotated masks, sharp"),
     ("final", False),
     ("freeze",),
     ("dslr",),
-    ("report",),  # the frozen model and the baseline on source test, at the frozen settings
+    ("report",),
+    # Added once every run above had a score: a longer schedule, under the same rule.
+    ("grow", "longer"),
+    ("evaluate", "longer", *DEPLOYED),
+    ("valdump", "longer"),
+    ("final", False),
+    ("freeze",),
+    ("dslr",),
+    ("report",),
 )
 CHOICE = pathlib.Path("results/plots/final_choice.json")
 GROWN = pathlib.Path("results/plots/steps.json")  # which run each GROW step became
@@ -104,6 +154,8 @@ DSLR = pathlib.Path("data/interim/dslr")  # scripts/a2_dslr.py: <run>/done.json 
 VAL_PRED = pathlib.Path("data/interim/val_pred")  # scripts/a2_valdump.py, the same way
 TEACHER = pathlib.Path("checkpoints/teacher/yolo26l")  # scripts/a2_teacher.py
 REPORT = pathlib.Path("results/plots/frozen_source_test.json")  # scripts/a2_report.py
+ADOPT = pathlib.Path("results/plots/adoption.json")  # scripts/a2_adopt.py
+INTERIM = pathlib.Path("data/interim")
 
 
 def trials():
@@ -181,8 +233,8 @@ def resolve(name, masks):
 
 
 def train(name, masks):
-    if logged(run_id(name, masks)):
-        return None
+    if logged(run_id(name, masks)) or RUNS[name][1].get("masks") == masks:
+        return None  # done, or the planned run already is this one
     settings = {"masks": masks} | RUNS[name][1]
     args = [f"--name {run_id(name, masks).removesuffix(f'_s{SEED}')}"]
     return trainer(args + [f"--set {k}={v}" for k, v in settings.items()])
@@ -190,10 +242,15 @@ def train(name, masks):
 
 def grow(name, masks):
     """A run that changes one thing (GROW) in the best validated run so far, the one a choice
-    made now would pick. Nothing to run if that run already has the change."""
+    made now would pick. Nothing to run if that run already has the change. A change of labels
+    (PILOT) is made to the run chosen on the annotations; any other change, to a run adopted
+    against the judge if there is one, and the new run is then judged the same way."""
     grown = json.loads(GROWN.read_text()) if GROWN.exists() else {}
+    labels = GROW[name].get("masks")
+    if labels in PILOT and not (INTERIM / f"tiles/train/annotations_{labels}.json").exists():
+        return None  # its labels are not made (yet, or a gate stopped them)
     if name not in grown:
-        choice = choose(masks)
+        choice = choose(masks, adopted=labels not in PILOT)
         if choice is None:
             return None
         base = choice["chosen"]
@@ -236,13 +293,27 @@ def teacher(what, arg, masks):
     not the first copy). A run (arg) is scored against the first copy once that run's
     validation predictions are kept. The first copy predicts the DSLR sample once a model is
     frozen, at that model's enlargement and at the photo's own size."""
-    tag, seed = (f"_s{arg}", f" --seed {arg}") if what in ("train", "predict") and arg else ("", "")
+    named = what in ("train", "predict", "copies", "label") and arg
+    tag, copy = (f"_{arg}", f" --copy {arg}") if named else ("", "")
     trained = (TEACHER.with_name(TEACHER.name + tag) / "done.json").exists()
     predicted = (VAL_PRED / f"teacher_yolo26l{tag}" / "done.json").exists()
+    if named and arg.startswith("g"):  # a fold copy: only once the pilot's gates are passed
+        first = arg == "g0" and what != "label"  # the copy gate 2 is measured on
+        if not gate(JUDGE) or not (first or gate("g0")):
+            return None
     if what == "train":
-        return None if trained else "-m scripts.a2_teacher train" + seed
+        return None if trained else "-m scripts.a2_teacher train" + copy
     if what == "predict":
-        return "-m scripts.a2_teacher predict" + seed if trained and not predicted else None
+        return "-m scripts.a2_teacher predict" + copy if trained and not predicted else None
+    if what == "enlargements":
+        done = pathlib.Path("results/plots/teacher/enlargements.json").exists()
+        return "-m scripts.a2_teacher enlargements" if predicted and not done else None
+    if what == "copies":
+        scored = pathlib.Path(f"results/plots/teacher/copies_{arg}.json").exists()
+        return "-m scripts.a2_teacher copies" + copy if predicted and not scored else None
+    if what == "label":
+        done = (INTERIM / "teacher_labels" / f"{arg}.json").exists()
+        return "-m scripts.a2_teacher label" + copy if trained and not done else None
     if what == "dslr":
         sizes = (deployed(), "1")
         done = all((DSLR / f"teacher_yolo26l_x{e}" / "done.json").exists() for e in sizes)
@@ -254,13 +325,55 @@ def teacher(what, arg, masks):
     return None if scored else f"-m scripts.a2_teacher score {run}"
 
 
-def choose(masks):
-    """The final model's choice among the runs validated so far; None if there is none."""
+def gate(tag):
+    """Whether a teacher copy agrees with the first one enough for the pilot to go on."""
+    path = pathlib.Path(f"results/plots/teacher/copies_{tag}.json")
+    return path.exists() and json.loads(path.read_text())["sharp_c2_mean"] >= GATE
+
+
+def labels(name):
+    """The pilot's label files, made on the GPU node: SAM's mask of every component, or the
+    fold copies' instances; then the training tiles' annotations cut from them."""
+    if (INTERIM / f"tiles/train/annotations_{name}.json").exists():
+        return None
+    if (INTERIM / f"combined_train_{name}.json").exists():
+        return f"-m scripts.build_tiles --masks {name}"
+    if name == "samall":
+        return "-m scripts.sam_masks --all"
+    labelled = all((INTERIM / "teacher_labels" / f"g{k}.json").exists() for k in range(FOLDS))
+    return "-m scripts.a2_teacher labels" if labelled else None
+
+
+def pilot(run):
+    return settings_of(run).get("masks") in PILOT
+
+
+def adopt(masks):
+    """Once the judge has predicted: judge the pilot's validated runs that are not judged yet."""
+    if not (VAL_PRED / f"teacher_yolo26l_{JUDGE}" / "done.json").exists():
+        return None
+    ready = [
+        r["run_id"]
+        for r in trials()
+        if pilot(r["run_id"])
+        and "source_val" in r["val_metrics"]
+        and (VAL_PRED / r["run_id"] / "done.json").exists()
+        and score_of(r) is not None
+    ]
+    judged = json.loads(ADOPT.read_text())["runs"] if ADOPT.exists() else {}
+    return f"-m scripts.a2_adopt {masks}" if set(ready) - set(judged) else None
+
+
+def choose(masks, adopted=True):
+    """The final model's choice among the runs validated so far; None if there is none.
+    adopted=False: the choice on the annotations alone, which the pilot's runs are judged
+    against."""
     rows = trials()
     scores = {}
     for r in rows:
         per_epoch = r["val_metrics"].get("selection_score_per_epoch")
-        if per_epoch and "source_val" in r["val_metrics"]:  # a validated run of ours
+        validated = per_epoch and "source_val" in r["val_metrics"]  # a validated run of ours
+        if validated and not pilot(r["run_id"]):
             scores[r["run_id"]] = score_of(r)
     scores = {k: v for k, v in scores.items() if v is not None}
     if not scores:
@@ -269,12 +382,15 @@ def choose(masks):
     planned = run_id("planned", masks)
     if planned in scores and scores[best] - scores[planned] < BAND:
         best = planned
+    won = json.loads(ADOPT.read_text())["adopted"] if adopted and ADOPT.exists() else None
+    best = won or best  # a run adopted against the judge stands
     row = next(r for r in rows if r["run_id"] == best)
     semantic = json.loads(pathlib.Path("semantic_stats.json").read_text())["trials"]
     settings = json.loads(pathlib.Path(f"results/plots/{best}/settings.json").read_text())
     return {
         "selection_scores": {k: round(v, 4) for k, v in sorted(scores.items())},
         "lowres_enlarged": deployed() or "as planned",
+        "adopted_against_the_judge": won,
         "band": BAND,
         "chosen": best,
         "final_run": f"{best.removesuffix(f'_s{SEED}')}_final_s{SEED}",
@@ -344,8 +460,10 @@ def command(i, masks):
         return None if logged(BASELINE) else "-m scripts.a1_baseline"
     if kind in ("freeze", "dslr", "report"):
         return {"freeze": freeze, "dslr": dslr, "report": report}[kind]()
+    if kind == "labels":
+        return labels(*rest)
     kinds = {"train": train, "grow": grow, "evaluate": evaluate, "valdump": valdump}
-    kinds |= {"final": final, "teacher": teacher}
+    kinds |= {"final": final, "teacher": teacher, "adopt": adopt}
     return kinds[kind](*rest, masks)
 
 
