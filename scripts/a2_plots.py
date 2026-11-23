@@ -213,8 +213,9 @@ def main():
             for k, v in json.loads(evals.read_text()).items()
             if k.startswith("lowres enlarged")
         }
+        factors = sorted(sweep)  # eval.json holds them in the order they were scored
         fig, ax = plt.subplots(figsize=(5, 3.5))
-        ax.plot(list(sweep), list(sweep.values()), marker="o")
+        ax.plot(factors, [sweep[e] for e in factors], marker="o")
         ax.set(
             xlabel="enlargement at inference",
             ylabel="12 C1 + 16 C2",

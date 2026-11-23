@@ -1,5 +1,5 @@
 {
-  "final_run": "m2f_sam_final_s1337",
+  "final_run": "m2f_sam_longer_final_s1337",
   "inference": {
     "tile": 1024,
     "overlap": 256,
@@ -11,41 +11,41 @@
     "amp": true
   },
   "thresholds": {
-    "instance": 0.8,
-    "semantic": 0.5
+    "instance": 0.83,
+    "semantic": 0.55
   },
   "boards": 57,
   "rows": {
-    "m2f_sam_final_s1337": {
+    "m2f_sam_longer_final_s1337": {
       "source_test": {
-        "c1": 0.2398,
-        "semantic_threshold": 0.5,
-        "f1_sem": 0.2633,
-        "miou": 0.1691,
-        "c2": 0.5032,
-        "instance_threshold": 0.8,
-        "f1_inst": 0.6008,
-        "precision_inst": 0.5114,
-        "recall_inst": 0.7282,
-        "ap50": 0.2105,
-        "map": 0.139,
+        "c1": 0.2622,
+        "semantic_threshold": 0.55,
+        "f1_sem": 0.2868,
+        "miou": 0.1884,
+        "c2": 0.5302,
+        "instance_threshold": 0.83,
+        "f1_inst": 0.628,
+        "precision_inst": 0.5579,
+        "recall_inst": 0.7182,
+        "ap50": 0.2369,
+        "map": 0.1575,
         "mean_iou_matched": 0.8352,
         "mean_dice_matched": 0.9072
       },
       "source_test_lowres": {
-        "c1": 0.2163,
-        "semantic_threshold": 0.5,
-        "f1_sem": 0.2381,
-        "miou": 0.1509,
-        "c2": 0.51,
-        "instance_threshold": 0.8,
-        "f1_inst": 0.6138,
-        "precision_inst": 0.5258,
-        "recall_inst": 0.7373,
-        "ap50": 0.1987,
-        "map": 0.1307,
-        "mean_iou_matched": 0.8284,
-        "mean_dice_matched": 0.9024
+        "c1": 0.2301,
+        "semantic_threshold": 0.55,
+        "f1_sem": 0.2525,
+        "miou": 0.1629,
+        "c2": 0.5293,
+        "instance_threshold": 0.83,
+        "f1_inst": 0.6316,
+        "precision_inst": 0.5493,
+        "recall_inst": 0.743,
+        "ap50": 0.2223,
+        "map": 0.1515,
+        "mean_iou_matched": 0.8332,
+        "mean_dice_matched": 0.9052
       }
     },
     "a1_maskrcnn_baseline": {

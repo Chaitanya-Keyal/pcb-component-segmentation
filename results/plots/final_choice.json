@@ -1,6 +1,7 @@
 {
   "selection_scores": {
     "m2f_sam_annotated_s1337": 13.7868,
+    "m2f_sam_longer_s1337": 14.2327,
     "m2f_sam_points_s1337": 13.9719,
     "m2f_sam_s1337": 14.0208,
     "m2f_sam_stride2_s1337": 13.5392
@@ -8,11 +9,11 @@
   "lowres_enlarged": "4",
   "adopted_against_the_judge": null,
   "band": 0.14,
-  "chosen": "m2f_sam_s1337",
-  "final_run": "m2f_sam_final_s1337",
-  "stop_epoch": 30,
-  "instance_threshold": 0.8,
-  "semantic_threshold": 0.6,
+  "chosen": "m2f_sam_longer_s1337",
+  "final_run": "m2f_sam_longer_final_s1337",
+  "stop_epoch": 45,
+  "instance_threshold": 0.79,
+  "semantic_threshold": 0.7,
   "settings": {
     "match": "dense",
     "loss": "dense",
@@ -21,6 +22,8 @@
     "amp": true,
     "batch_size": 8
   },
-  "more": [],
+  "more": [
+    "--set epochs=45"
+  ],
   "first": "m2f_sam_s1337"
 }

@@ -13,5 +13,9 @@
   "stride2": {
     "run": "m2f_sam_stride2_s1337",
     "grown_from": "m2f_sam_s1337"
+  },
+  "longer": {
+    "run": "m2f_sam_longer_s1337",
+    "grown_from": "m2f_sam_s1337"
   }
 }
