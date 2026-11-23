@@ -14,7 +14,7 @@ reported in `docs/assignment1.md`; its files are marked A1 below.
 The files Sec. 7 names sit at the root, with the folders it asks for; they are marked M.
 
 ```
-README.md, config.yml          M  this report; every setting
+README.md, config.yml          M  this report; the training settings (inference: the checkpoint)
 data_mapping.json              M  the 25 classes, colours, background 0, ignore 255
 semantic_stats.json            M  one row per run, with Sec. 7's keys
 instance_stats.json            M
@@ -94,8 +94,8 @@ final freeze, for two reported checks, how well the board found in each photo ma
 the teacher's (section 8). The model, its thresholds and every setting are fixed on source data
 before a DSLR photo is predicted (section 6). We did look at DSLR photos themselves, unlabeled:
 a few to learn how they were taken (a board at some angle on a dark cloth, filling a small part
-of the frame; section 5 says what follows), and sixteen of boards outside the fixed sample to
-check by eye where the board step finds the board (section 7.6).
+of the frame; section 5 says what follows), and sixteen photos of boards outside the fixed
+sample, on which the board step's settings were set by eye (section 7.6).
 
 ## 4. The model
 
@@ -224,14 +224,15 @@ dataset's documentation and from looking at a few photos, not from any label:
 
 | Difference | What we do | Where it comes from |
 |---|---|---|
-| About 3x coarser: 220 ppi is 8.7 px/mm, where a median source resistor is 52 px long | photos are enlarged 3x before tiling; half the training tiles are shrunk 1 to 4x and enlarged back | the dataset's stated resolution and source measurements |
+| About 3x coarser: 220 ppi is 8.7 px/mm, where a median source resistor is 52 px long | photos are enlarged before tiling (3x as planned, 4x as frozen: section 7.2); half the training tiles are shrunk 1 to 4x and enlarged back | the dataset's stated resolution and source measurements |
 | Unknown exact scale (2.4x to 4.4x by board) | each training tile is zoomed by a factor drawn log-uniformly from 0.5 to 2 | source measurements |
 | Boards lie at any angle | half the training tiles are turned by a random angle | 3 to 5 orientations per board (Sec. 2) |
 | Most of the frame is surface, not board | where a tile leaves the frame empty, a random backdrop (a colour, dark more often than light, with blotches, noise, specks, sometimes a straight edge); 1 tile in 20 is backdrop alone | photos looked at, unlabeled |
 | Different camera and light | brightness, contrast, saturation, hue, slight blur | - |
 
 The teacher removes detections off the board with the dataset's board mask (Sec. 3, T3). We may
-not use that mask, so the model itself has to learn that components sit on boards.
+not use that mask, so the model has to learn that components sit on boards; after the first
+freeze, a step that finds the board in the photo itself also keeps the answer on it (section 7.6).
 
 **Recipe** (Mask2Former's own, `config.yml`): AdamW, learning rate 1e-4, backbone at 0.1x,
 weight decay 0.05 (none on norms, biases and embeddings), 250 warmup steps then polynomial
@@ -249,8 +250,9 @@ once per run and only reported.
 scored with the Sec. 6 measures (`src/common/scoring.py`), twice:
 - *sharp*: the board as it is;
 - *lowres*, the stand-in for a DSLR photo: the board is turned by an angle fixed by its name on
-  a black frame and shrunk 3x with its reference masks, then predicted exactly as a photo will
-  be (enlarged 3x, tiled, stitched, mapped back) and scored at the small size. A resistor's mask
+  a black frame and shrunk 3x with its reference masks, then predicted the way a photo is
+  (enlarged 3x while runs are chosen, 4x once frozen; tiled, stitched, mapped back) and scored
+  at the small size. A resistor's mask
   is then about 17 x 9 px, so a 2 px error already breaks the IoU 0.5 match.
 
 **One number.** A run's selection score is 12 x C1 + 16 x C2, the weights the benchmark gives
@@ -260,7 +262,11 @@ C2 = 0.75 x instance F1 + 0.25 x AP50, with instances matched one-to-one within 
 IoU 0.5.
 
 **Thresholds.** Both come from the lowres boards: the instance threshold with the best instance
-F1 (searched from 0.10 to 1.00), the semantic threshold with the best C1.
+F1 (searched from 0.10 to 1.00), the semantic threshold with the best C1. Each run's row in the
+stats files keeps the pair chosen at its own settings (the 45-epoch run: 0.79 and 0.7, enlarged
+3x); the pair deployed, chosen again under the frozen settings, is in `results/plots/freeze.json`
+(0.83 and 0.55). The selection score takes each condition at the thresholds that suit it best,
+so that no checkpoint is chosen through its threshold.
 
 **Rules fixed before any run finished** (`scripts/a2_runs.py`, `scripts/a2_freeze.py`). Each
 keeps the planned choice unless an alternative scores better by 0.14 of 28 (half a percent of
@@ -302,28 +308,34 @@ was made from.
 
 ## 7. Results on source data
 
-Every number here is measured on source boards. Validation is the 28 held-out training boards,
+Every number here is measured on source boards against their annotations, except those against
+our teacher copies (section 7.4) and the board region against the DSLR board masks (end of 7.6).
+Validation is the 28 held-out training boards,
 scored sharp and lowres (shrunk 3x and predicted enlarged: the stand-in for a DSLR photo). The
 57 official test boards are scored once per run and only reported. The full record is in
 `instance_stats.json` and `semantic_stats.json`, the plots in `results/plots/`.
 
 ### 7.1 The runs, and the controlled ablation (Q1(c), Q2(a))
 
-| Run | Parameters (trainable) | Train time | Peak GPU, training | Final train loss | Val loss |
-|---|---|---|---|---|---|
-| planned model (every-pixel loss) | 18,504,278 (18,464,822) | 2.8 h | 20.7 GB | 10.03 | 16.34 |
-| ablation: stock sampled loss | 18,504,278 (18,464,822) | 3.5 h | 20.5 GB | 10.64 | 17.02 |
-| ablation: masks as annotated, not SAM's | 18,504,278 (18,464,822) | 3.0 h | 20.5 GB | 10.01 | 15.96 |
-| finer masks (stride 2) | 19,099,222 (19,059,766) | 3.9 h | 28.8 GB | 9.39 | 16.66 |
-| pilot: SAM's mask for every component | 18,504,278 (18,464,822) | 3.1 h | 20.7 GB | 9.86 | 17.35 |
-| pilot: teacher copies' labels | 18,504,278 (18,464,822) | 3.2 h | 20.5 GB | 14.55 | 20.29 |
-| a longer schedule: 45 epochs | 18,504,278 (18,464,822) | 3.6 h | 20.6 GB | 9.15 | 16.66 |
+| Run | Parameters (trainable) | Train time | Peak GPU, training | Time per tile, inference | Peak GPU, inference | Final train loss | Val loss |
+|---|---|---|---|---|---|---|---|
+| planned model (every-pixel loss) | 18,504,278 (18,464,822) | 2.8 h | 20.7 GB | 56 ms | 4.8 GB | 10.03 | 16.34 |
+| ablation: stock sampled loss | 18,504,278 (18,464,822) | 3.5 h | 20.5 GB | 57 ms | 4.6 GB | 10.64 | 17.02 |
+| ablation: masks as annotated, not SAM's | 18,504,278 (18,464,822) | 3.0 h | 20.5 GB | 57 ms | 4.6 GB | 10.01 | 15.96 |
+| finer masks (stride 2) | 19,099,222 (19,059,766) | 3.9 h | 28.8 GB | 71 ms | 6.8 GB | 9.39 | 16.66 |
+| pilot: SAM's mask for every component | 18,504,278 (18,464,822) | 3.1 h | 20.7 GB | 58 ms | 4.8 GB | 9.86 | 17.35 |
+| pilot: teacher copies' labels | 18,504,278 (18,464,822) | 3.2 h | 20.5 GB | 66 ms | 4.6 GB | 14.55 | 20.29 |
+| a longer schedule: 45 epochs | 18,504,278 (18,464,822) | 3.6 h | 20.6 GB | 40 ms | 4.6 GB | 9.15 | 16.66 |
 
 The two losses are summed over different points, so their values do not compare across the
 first two rows, and the runs on other labels have other targets; the scores below compare.
-Times include other jobs on the same GPU.
+Times include other jobs on the same GPU. Each run's losses per epoch and its scores over the
+thresholds are drawn in `results/plots/<run>/loss.png`, `instance_threshold.png` and
+`semantic_threshold.png`.
 
-Validation, at each run's own thresholds (`results/plots/ablation_*.png`):
+Validation (`results/plots/ablation_*.png`). The first column is the selection score, each
+condition at the thresholds that suit it best; the others are at the thresholds chosen on the
+lowres boards, which the run keeps:
 
 | | 12 C1 + 16 C2 | sharp C1 | sharp C2 | lowres C1 | lowres C2 | lowres F1 | lowres AP50 | mAP50:95 |
 |---|---|---|---|---|---|---|---|---|
@@ -342,8 +354,9 @@ planned model by more than the band, so it was trained again on every board and 
 the final model (`results/plots/final_choice.json`). The two pilot runs are judged against a
 teacher copy instead (section 7.4).
 
-- **The longer schedule** gains on the sharp boards only (14.58 against 14.15); on the lowres
-  ones, the DSLR stand-in, it is level (13.89 against 13.90). Its validation loss was lowest
+- **The longer schedule** gains on the sharp boards only (the two halves of the score that chose
+  it: sharp 14.58 against 14.15); on the lowres ones at 4x, the DSLR stand-in, it is level
+  (13.89 against 13.90). Its validation loss was lowest
   near epoch 25 and rose after, while the score kept rising to the last epoch: the loss
   punishes over-confident probabilities, the score counts thresholded decisions, and a
   schedule that decays to zero at its last epoch lifts every run's score at the end. So more
@@ -385,10 +398,16 @@ Both at the frozen DSLR protocol: lowres boards enlarged 4x, each model at its o
 thresholds (`scripts/a2_report.py`, `results/plots/frozen_source_test.json`). The board step
 finds no board on any test photo, so these numbers hold with it on.
 
+Assignment I's model has no semantic output: its semantic map is painted from its instances,
+each pixel taking the class of the highest-scored instance over it (`paint` in
+`src/common/scoring.py`). It was trained in Assignment I on every train board
+(`docs/assignment1.md`), so it has no losses or scores on our validation split and is compared
+on the test boards only.
+
 | | Assignment I Mask R-CNN | Final model |
 |---|---|---|
-| Parameters at inference | 46,009,579 | 18,504,278 |
-| Time per 1024 px tile (GPU shared with another job) | 108 ms | 56 ms (33 ms alone) |
+| Parameters at inference (trainable) | 46,009,579 (46,009,579) | 18,504,278 (18,464,822) |
+| Time per 1024 px tile (half a GPU, at times shared) | 108 ms | 40 ms (32 ms in the final run) |
 | Peak GPU memory at inference | 5.4 GB | 4.6 GB |
 | Sharp boards: C1 / C2 | 0.207 / 0.496 | 0.262 / 0.530 |
 | Sharp: instance F1, precision, recall | 0.579, 0.452, 0.804 | 0.628, 0.558, 0.718 |
@@ -416,7 +435,7 @@ Recall by component size, lowres boards at 3x (the runs' own test rows): the bas
 - **False positives.** The new model is the more precise on both (0.56 against 0.45, 0.55
   against 0.28). Precision is low for both on these boards because many real components are
   not annotated (section 7.5).
-- **Cost.** 2.5 times fewer parameters, half the time per tile.
+- **Cost.** 2.5 times fewer parameters, about a third of the time per tile, less memory.
 - The old model keeps two leads on sharp boards: recall (0.80 against 0.72) and AP50 (0.249
   against 0.237).
 
@@ -425,7 +444,9 @@ Recall by component size, lowres boards at 3x (the runs' own test rows): the bas
 The benchmark's reference is a YOLO26-L + SAM teacher adapted on the source data. We built one
 the same way (`scripts/a2_teacher.py`: YOLO26-L trained on our training boards, SAM ViT-H on
 each of its boxes) and ran it on the 28 validation boards it had not seen. It is not the
-instructor's teacher, and nothing was chosen with it.
+instructor's teacher, and nothing was chosen with it. "Our model" in this section is the planned
+model (`m2f_sam_s1337`, `results/plots/teacher/m2f_sam_s1337.json`), and each score is at the
+thresholds that suit it best.
 
 | Scored as Sec. 6 scores a student | sharp C1 | sharp C2 | lowres C1 | lowres C2 |
 |---|---|---|---|---|
@@ -458,8 +479,9 @@ judged against the judge on the sharp validation boards:
 | teacher copies' labels | 13.09 | -0.90 (-1.81 to -0.19) | no |
 
 Against all three copies the SAM-mask run is a little ahead (+0.04 to +0.31) and the
-teacher-label run behind, the first always inside the noise (`results/plots/teacher/
-agreement_table.json`). Why imitation fails, as far as the numbers say: the copies agree
+teacher-label run behind, the first always inside the noise
+(`results/plots/teacher/agreement_table.json`).
+Why imitation fails, as far as the numbers say: the copies agree
 because they share YOLO's way of placing boxes, SAM's way of drawing a mask in a box, and their
 training data; their mistakes on unseen boards are mostly particular to the board. Trained on
 five copies' labels, our model learns that noise (its training loss stays near 14.5, against
@@ -467,7 +489,8 @@ five copies' labels, our model learns that noise (its training loss stays near 1
 
 ### 7.5 What limits the scores
 
-From the kept validation predictions of the planned model (`scripts/a2_valdump.py`):
+From the kept validation predictions of the planned model (`scripts/a2_valdump.py` keeps them;
+the counts below come from one-off analyses of those files, not kept as scripts):
 
 - **Naming, not outlining.** A predicted mask of some class fits (IoU 0.5 or more) 81% of the
   small annotated components, 93% of the medium and 84% of the large. The class is what fails:
@@ -486,10 +509,16 @@ From the kept validation predictions of the planned model (`scripts/a2_valdump.p
 ### 7.6 Keeping the answer on the board (added after the first freeze)
 
 Our DSLR stand-in shows each board on a plain black frame, while a DSLR photo is 60 to 95%
-cloth, rail and strip. Before anything was built or any DSLR output opened, rules were fixed
-in `docs/notes/assignment2.md`: the step is adopted only if it is harmless on source data, the
+cloth, rail and strip. Before anything was built or any DSLR output opened, rules were written
+down and committed (in the group's notes, `docs/notes/assignment2.md`, which the zip leaves out;
+they are summed up here): the step is adopted only if it is harmless on source data, the
 dataset's board masks are never used to design or tune it, and on and off are never compared
-on DSLR predictions. The evidence (`results/plots/board/`, `scripts/a2_board.py`) was gathered
+on DSLR predictions. The finder's settings (`BOARD` in `src/instance/board.py`: its texture
+density, its margin and the rest) were then set by eye on 16 unlabeled DSLR photos of boards
+outside the fixed sample (the 13th to 28th boards of its order), from the region drawn on each
+photo: no label, board mask or prediction was looked at. The region held 15 of the 16 boards;
+on the 16th, whose board touches the photo's edge, it fails open.
+The evidence (`results/plots/board/`, `scripts/a2_board.py`) was gathered
 with the planned model (`m2f_sam_s1337`, its validation boards held out) at the thresholds then
 frozen (0.8 and 0.5), before the 45-epoch model replaced it; the step has no learned part, so
 the decision carries over:
@@ -544,9 +573,9 @@ with the frozen checkpoint (SHA-256 `76340b7b...`):
 A photo took 11 to 35 s with Grad-CAM for Question 1 and 9 to 28 s for Question 2. The board
 step found the board on 11 of the 12 photos (11 to 47% of the photo); on pcb3_rec1 it filtered
 nothing (section 8.5). Question 2 kept 3,740 instances at 0.83, with mean scores of 0.84 to 0.93
-by class: 1,569 resistors, 1,122 capacitors, 394 LEDs, 232 resistor networks, 203 ICs, 85
+by class: 1,569 resistors, 1,122 capacitors, 394 LEDs, 232 resistor networks, 203 ICs (U), 85
 connectors, and 11 other classes with 37 or fewer. Of the component pixels of Question 1's map,
-61% are connector, 14% IC, 11% plug, 6% capacitor and 3% resistor.
+61% are connector, 14% IC (U), 11% plug, 6% capacitor and 3% resistor.
 
 ### 8.2 Against our teacher copy (Q1(e), Q2(d))
 
@@ -584,7 +613,7 @@ thresholds, as deployed, the board step on for both:
 The diagnostic scores the predictions of the training job's GPU pass, kept where the board step
 keeps them (section 11). The launchers' outputs, a second GPU pass with the step on, agree with
 them up to the GPU's rounding: the same number of instances on 10 of the 12 photos and one more
-on the other two, 95% of the instances identical in class, score and box. One merge differs:
+on the other two (`summary.json` against the record's per-photo counts). One merge differs:
 pcb27's largest connector covers 4% of the photo in one pass and 11% in the other.
 
 ### 8.3 How the Grad-CAM maps are made (Q1(d), Q2(c))
@@ -626,8 +655,8 @@ plug on pcb27 and IC on pcb76 (`results/plots/gradcam_semantic.png`).
    fins of a heatsink (pcb107), a row of transformers (pcb153), transformers and relays (pcb158).
 2. **The cloth along a board's edge drives it too.** On pcb153 the strongest connector evidence
    is a band of cloth just above the board, where the map paints connector (failure 1).
-3. **Other classes stay local.** The IC map of pcb76 stays on its one chip; the plug map of pcb27
-   on the chipset's heatsink and one slot.
+3. **Other classes stay local.** The IC (U) map of pcb76 stays on its one chip; the plug map of
+   pcb27 on the chipset's heatsink and one slot.
 
 Question 2 explains the five highest-scored instances of each photo, 60 over the 12 photos
 (`results/plots/gradcam_instance.png`; each number is listed in `summary.json` with the tile and
@@ -650,7 +679,7 @@ in the diagnostic's record):
    it is 24%, all in the margin the step keeps around the board's parts (3% of the photo's longer
    side), and most on thin boards, where that margin is large against the board (69% on pcb76,
    65% on pcb60). 82% of the off-board pixels are connector: 38% of all connector pixels lie off
-   the board, 23% of IC's and 16% of plug's, while capacitors and resistors stay on it. Grad-CAM
+   the board, 23% of IC's (U) and 16% of plug's, while capacitors and resistors stay on it. Grad-CAM
    finds the evidence in the cloth along the board's edge (section 8.4, point 2). On the canvas
    of section 7.6 only 2.2% of the pixels stayed painted, in the margin; real cloth beside a real
    board paints far more. A reference cleaned with the board mask counts all of it as false
@@ -668,7 +697,7 @@ in the diagnostic's record):
    across the cloth's tiles, covers 68% of the photo at score 0.96. Over the whole DSLR set the
    step fails open on 149 of the 748 photos (section 7.6), where the same can happen.
 4. **Unfamiliar parts.** Heatsinks, transformers and relays, rare on the source boards, take the
-   connector label (section 8.4, point 1), or become one large IC instance, as the heatsink of
+   connector label (section 8.4, point 1), or become one large IC (U) instance, as the heatsink of
    pcb107 does.
 
 ### 8.6 Source against target (Q1(e))
@@ -737,7 +766,7 @@ photos share a name (`pcb3/rec1.jpg` gives `pcb3_rec1`):
 |---|---|
 | `<board_id>_rgb.png` | the photo |
 | `<board_id>_overlay.png` | the answer drawn on the photo, with a legend: each class with its share of the photo (Question 1) or its number of instances (Question 2), and its mean score |
-| `<board_id>_black_masks.png` | the answer alone on black, at the photo's own size: class colours (Question 1); every instance in its class colour, outlined, with its id (Question 2) |
+| `<board_id>_black_masks.png` | the answer alone on black, at the photo's own size: the full-board semantic map, one colour per class id (`data_mapping.json`; Question 1); every instance in its class colour, outlined, with its id, the higher score keeping a pixel where two overlap (Question 2) |
 | `<board_id>_gradcam.png` | with `-gradcam`: the Grad-CAM map on the photo (section 8) |
 | `<board_id>_instances.json` | Question 2: each instance's id, class, score, box, area and mask (COCO RLE) |
 
@@ -746,9 +775,10 @@ threshold, the command, the package versions and the times, and `summary.json` e
 classes with their size or count and mean score and, with `-gradcam`, what its map explains
 (the layer, the score, and the class or each instance with the tile and query that found it).
 
-Time: a 4928 x 3280 photo enlarged 4x is 442 tiles, 18 to 34 seconds on the HPC's GPU. A CPU
-takes far longer (about an hour per photo on four ARM cores), so the launchers use the GPU
-when there is one.
+Time: a 4928 x 3280 photo enlarged 4x is 442 tiles; where the board is found, only the tiles
+near it are predicted. On half of the HPC's GPU a photo took 9 to 35 seconds with Grad-CAM
+(section 8.1). A CPU takes far longer (about an hour per photo on four ARM cores), so the
+launchers use the GPU when there is one.
 
 ## 11. Reproduction
 
@@ -763,11 +793,14 @@ python -m scripts.sam_masks                # 3. SAM's masks of the source boxes 
 python -m scripts.build_tiles --sam        #    the same tiles with those masks
 tar -cf data/interim/tiles_train.tar -C data/interim/tiles train   # packed for Slurm jobs
 ./scripts/fetch_dslr.sh                    # 4. the DSLR photos, MD5-checked
-sbatch scripts/slurm/a2_round1.sh          # 5. every run below, in order, on the HPC; or:
+sbatch scripts/slurm/a2_round1.sh          # 5. every step of scripts/a2_runs.py, in order,
+                                           #    on the HPC; or by hand, for example:
 python -m src.instance.train --name m2f_sam                     #    the planned model
 python -m src.instance.train --name m2f_sam_points --set match=points --set loss=points
 python -m scripts.a1_baseline              #    Assignment I's model under the same protocol
-python -m scripts.a2_runs 4 sam            #    the final run's command (section 6's rule)
+python -m src.instance.train --name m2f_sam_longer --set epochs=45   # the 45-epoch run
+python -m src.instance.train --name m2f_sam_longer_final --set epochs=45 --set final=true \
+    --set stop_epoch=45 --set instance_threshold=0.79 --set semantic_threshold=0.7  # final
 python -m scripts.a2_board source          # 6. the board step's evidence (section 7.6):
 python -m scripts.a2_board padded          #    every source photo, the boards on a canvas,
 python -m scripts.a2_board amended         #    the replacement gate,
@@ -793,13 +826,19 @@ uv pip install --no-deps --target .teacher --python .venv/bin/python \
 python -m scripts.a2_teacher train         # a copy, on the source training tiles (GPU)
 python -m scripts.a2_teacher predict       # its instances on the validation boards
 python -m scripts.a2_teacher score m2f_sam_s1337   # a validated run against it
+python -m scripts.a2_teacher dslr          # its instances on the DSLR sample (for step 9)
 python -m scripts.a2_teacher ceiling       # the parameter ceiling of section 9
 ```
 
 The job's step list (`scripts/a2_runs.py`) runs these too, with the other copies and the pilot
-of section 6. The final model was first frozen and run on the DSLR sample by that job, before
-the board step existed (SHA-256 `c1bed169...`), then frozen again with the step on, which only
-adds its settings to the checkpoint. Its DSLR predictions were not made again:
+of section 6: `python -m scripts.a2_runs <i> sam` prints the command of step i while it has work
+to do (the final model's steps are 59 to 65). The stats files and `results/plots/` already hold
+every run, so all of these skip what is recorded: a run logged in `instance_stats.json` is not
+trained again, and a step that is done prints nothing. To redo one, move its rows and records
+aside first. The final model was first frozen and run on the DSLR sample by that job, whose
+code predates the board step (SHA-256 `c1bed169...`, `results/plots/freeze_without_board.json`),
+then frozen again with the step on, which only adds its settings to the checkpoint.
+Its DSLR predictions were not made again:
 `python -m scripts.a2_dslr --board-from m2f_sam_longer_final_s1337` keeps them where the step
 keeps them, the same as predicting with it up to the GPU's rounding (section 8.2), for both
 models.
@@ -827,8 +866,10 @@ boards, on a CPU too.
   with that copy's instances cleaned by the dataset's board masks as T3 cleans the teacher's.
 - **Names.** Scores against the teacher's masks are pseudo-reference agreement, not accuracy
   against human labels. Every number in this report is measured on source boards against the
-  source annotations (SAM-shaped, section 5). The lowres validation boards imitate the DSLR
-  photos' resolution and angle; they are not DSLR results.
+  source annotations (SAM-shaped, section 5), except the scores against our teacher copies
+  (sections 7.4 and 8.2) and the board region against the DSLR board masks (section 7.6). The
+  lowres validation boards imitate the DSLR photos' resolution and angle; they are not DSLR
+  results.
 
 ## 13. Citations
 
@@ -844,10 +885,12 @@ Data:
 - PCB DSLR dataset: C. Pramerdorfer and M. Kampel, "A Dataset for Computer-Vision-Based PCB
   Analysis", MVA 2015, 378-381, doi:10.1109/MVA.2015.7153209; Zenodo record
   <https://zenodo.org/records/3886553> (doi:10.5281/zenodo.3886553), CC BY 4.0,
-  non-commercial research use; code <https://github.com/cpra/mva15>. The target domain: only
-  its photos are read, for inference; two of them ship in `samples/`.
+  non-commercial research use; code <https://github.com/cpra/mva15>. The target domain: its
+  photos are read for inference, and its board masks after the freeze for the two reported
+  uses of sections 7.6 and 8; two of its photos ship in `samples/`.
 - No external labeled data is used (r_i = 1.0). The candidates checked and why none was used
-  (no download or licence, or built from our own or the target boards) are in the notes.
+  (no download or licence, or built from our own or the target boards) are listed in
+  `docs/assignment1.md` (Candidates).
 
 Pretrained weights, downloaded by `scripts/fetch_weights.sh`:
 

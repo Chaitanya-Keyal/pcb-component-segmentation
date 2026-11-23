@@ -16,8 +16,8 @@
     "data_source": "what the model was trained and selected on (source data only), and r_i",
     "threshold": "confidence threshold, chosen on source validation",
     "checkpoint": "filename of the checkpoint this row describes",
-    "teacher_version": "teacher outputs used: none, the zero-shot track uses no teacher outputs",
-    "pseudo_metrics": "scores against teacher pseudo-masks on public diagnostic data: none were released, so null"
+    "teacher_version": "the teacher labels the run learned from: none for the annotated source labels; a run trained on one of our own teacher copies' labels names that copy (the instructor's teacher outputs were never available)",
+    "pseudo_metrics": "the final run only: agreement with our own first teacher copy on the 12 public DSLR sample photos, the copy cleaned with the dataset's board masks (scripts/a2_teacher.py diagnostic); pseudo-reference agreement, not accuracy; null for every other run"
   },
   "required_keys": [
     "run_id",
