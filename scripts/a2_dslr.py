@@ -32,7 +32,8 @@ import torch
 from scripts import a1_baseline
 from scripts.a2_runs import BASELINE, DSLR, SEED
 from src.data.tiles import tile_grid
-from src.instance.infer import predict_board
+from src.instance.board import board_region
+from src.instance.infer import keep_on_board, predict_board
 from src.instance.model import load
 from src.segmentation import model as baseline_model
 from src.segmentation.stitch import Piece
@@ -129,6 +130,11 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model, frozen = load(FROZEN_MODEL, device)
     f = frozen["inference"]
+    # With the board step on, its own folders: the photos predicted without it are not reused.
+    board, suffix = f.get("board"), "_board" if f.get("board") else ""
+
+    def region(image):
+        return board_region(image, board) if board else None
 
     def ours(image):
         return predict_board(
@@ -141,16 +147,18 @@ def main():
             amp=f["amp"],
             nms=f["nms"],
             min_score=f["min_score"],
+            board=region(image),
         )
 
-    run(frozen["run"], photos, ours, f["tile"], f["overlap"], f["enlarge"])
+    run(frozen["run"] + suffix, photos, ours, f["tile"], f["overlap"], f["enlarge"])
     old, saved = baseline_model.load(a1_baseline.CHECKPOINT, device)
     s = saved["settings"]
 
     def baseline(image):
-        return a1_baseline.predict(old, s, image, f["enlarge"]), None
+        pieces, where = a1_baseline.predict(old, s, image, f["enlarge"]), region(image)
+        return (pieces if where is None else keep_on_board(pieces, (), where)[0]), None
 
-    run(BASELINE, photos, baseline, s["tile"], s["overlap"], f["enlarge"])
+    run(BASELINE + suffix, photos, baseline, s["tile"], s["overlap"], f["enlarge"])
 
 
 if __name__ == "__main__":
