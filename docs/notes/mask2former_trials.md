@@ -8,9 +8,10 @@
 2. **Our loss change makes no measurable difference.** The same model with Mask2Former's stock
    point-sampled loss scores 13.95. Resampling the validation boards puts the gap between
    -0.33 and +0.23, so the two are the same within noise. The rule keeps the planned model.
-3. **The final model** is the planned one trained again on every training board, then frozen
-   with its inference settings: photos enlarged 4x, no NMS, the model's own semantic map,
-   thresholds 0.8 (instances) and 0.5 (semantic map).
+3. **The first frozen model** was the planned one trained again on every training board, with
+   its inference settings: photos enlarged 4x, no NMS, the model's own semantic map, thresholds
+   0.8 (instances) and 0.5 (semantic map). The 45-epoch run later replaced it (point 9), frozen
+   by the same rules.
 4. **Against Assignment I's Mask R-CNN** (46.0M parameters) on the source test boards: about
    equal on sharp boards, far ahead on boards made to look like DSLR photos (C1 0.22 against
    0.10, C2 0.49 against 0.35), with 2.5x fewer parameters and half the time per tile.
@@ -26,7 +27,17 @@
    third copy that made none of the labels. The first was no different (+0.04 of 28), the
    second clearly worse (-0.90). Neither was adopted.
 8. **Two more ablations lost too**: finer masks (stride 2, 13.54 against 14.02) and training on
-   the masks as annotated instead of SAM's (13.79). The model frozen first is the final one.
+   the masks as annotated instead of SAM's (13.79).
+9. **A longer schedule won**: the planned model trained for 45 epochs instead of 30 scores
+   14.23 against 14.02 at the deployed 4x, past the band. The whole gain is on sharp boards
+   (14.58 against 14.15); on the lowres ones, the DSLR stand-in, it is level (13.89 against
+   13.90). It is the new final model. Its validation loss bottomed near epoch 25 while the
+   score kept rising to the end, as a poly schedule that decays to zero at the last epoch makes
+   every run's score do.
+10. **Keeping the answer on the board** (rules and evidence in [assignment2.md](assignment2.md)):
+   a step after stitching that keeps only what lies on the board found in the photo, adopted
+   after a failed first gate and an amended one. On boards pasted onto a DSLR-like cloth, the
+   model's semantic map paints half the cloth without it.
 
 Every number below is on source data. Test rows are reported, never used for a choice.
 
@@ -51,12 +62,15 @@ Every number below is on source data. Test rows are reported, never used for a c
 | `m2f_sam_teacher` | the teacher copies' own instances as labels | 12.20, 12.54, 12.55, 12.67 | 3.2 |
 | `m2f_sam_stride2` | masks at half the tile's resolution (19.1M parameters) | 12.63, 13.25, 13.34, 13.47 | 3.9 |
 | `m2f_sam_annotated` | the masks as annotated (Graph-F's human masks, Graph-W's boxes) | 13.11, 13.20, 13.65, 13.73 | 3.0 |
+| `m2f_sam_longer` | the planned model for 45 epochs (15 to 45: 13.25, 13.58, 13.83, 13.82, 13.88, 14.07, 14.19) | 13.25, 13.58, 13.83, 13.82 | 3.8 |
+| `m2f_sam_longer_final` | the longer model on all 152 boards, 45 epochs | not validated | |
 
 Hours include other jobs sharing the GPU. The runs peak at 20.5 GB while training (stride 2:
 28.8 GB) and were still improving slowly at the last epoch. Once the first model was frozen
 with photos enlarged 4x, the runs were compared with the lowres boards enlarged 4x too:
-planned 14.02, stock loss 13.97, masks as annotated 13.79, stride 2 13.54
-(`results/plots/final_choice.json`). The two pilot runs are judged differently (below).
+planned 14.02, stock loss 13.97, masks as annotated 13.79, stride 2 13.54, and the 45-epoch
+run 14.23, which won (`results/plots/final_choice.json`). The two pilot runs are judged
+differently (below).
 
 Validation, at each run's own thresholds:
 

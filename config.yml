@@ -93,7 +93,11 @@ visualization:
   box_thickness: 2
 
 # Assignment II: one compact Mask2Former serves both questions. src/instance/ trains and scores
-# it; src/semantic/ turns its instances into the semantic map.
+# it; src/semantic/ reads the semantic map from its queries. These are the planned run's
+# settings; a run changes some with --set (scripts/a2_runs.py: the final model has epochs=45).
+# Inference reads nothing from here: the freeze writes its settings into the checkpoint, and
+# results/plots/freeze.json records them (enlarge 4, no NMS, thresholds 0.83 and 0.55, the
+# board step of src/instance/board.py).
 instance:
   model:
     encoder_layers: 6          # pixel-decoder deformable-attention layers, all six of COCO's
@@ -103,7 +107,8 @@ instance:
     mask_stride: 4             # 2: an extra stride-2 pixel-decoder level, for finer masks
 
   train:
-    epochs: 30                 # about 3 h on half an RTX PRO 6000 (0.6 s a step)
+    epochs: 30                 # about 3 h on half an RTX PRO 6000 (0.6 s a step); 45 for the
+                               # final model
     batch_size: 8              # tiles per step
     crop: 768                  # side of the frame a training tile is shown in (data.py)
     lr: 1.0e-4                 # AdamW, Mask2Former's settings: lr, weight decay, backbone at
@@ -127,11 +132,12 @@ instance:
     lowres_factor: 3           # validation also on boards turned and shrunk by this: about the
                                # DSLR photos' resolution against the sources' (220 ppi, 8.7
                                # px/mm, against a median source resistor of 52 px)
-    enlarge: 3.0               # ... and predicted enlarged by this, as the DSLR photos will be
+    enlarge: 3.0               # ... and predicted enlarged by this while runs are chosen (the
+                               # freeze then chose 4 for the DSLR photos, scripts/a2_freeze.py)
     nms: null                  # IoU from which a same-class instance overlapping a higher-scored
                                # one is dropped at inference (null: none dropped)
     val_every: 5               # epochs between whole-board validation passes, from val_from
-    val_from: 15               # (four passes: epochs 15, 20, 25 and 30)
+    val_from: 15               # (epochs 15, 20, 25, 30, and on to 45 for the longer run)
     workers: 3                 # tile loading processes, beside the main one (4 CPUs)
     final: false               # train on every official train board, no validation split
     stop_epoch: null           # final: stop at this epoch (the schedule still spans epochs)
