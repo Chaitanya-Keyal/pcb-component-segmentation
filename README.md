@@ -488,9 +488,35 @@ dataset's board masks were used once, after the freeze, as a reported check of t
 
 ## 8. DSLR outputs, Grad-CAM and failures
 
-Filled when the final model is frozen: the sample of DSLR boards (fixed by rule: the boards in a
-seeded order, the first photo of each), the four images and the instance file per board, the
-run manifest, Grad-CAM, and the failure cases.
+The outputs and observations are filled in once the final model is frozen: the sample of DSLR
+boards (fixed by rule: the boards in a seeded order, the first photo of each), the four images
+and the instance file per board, the run manifest, Grad-CAM, and the failure cases.
+
+### How the Grad-CAM maps are made (Q1(d), Q2(c); `src/common/gradcam.py`, `src/common/inference.py`)
+
+Grad-CAM (Selvaraju et al.) weights each channel of a spatial layer's activation A by the mean
+gradient of a score with respect to it, sums, and keeps the positive part:
+cam = ReLU(sum over c of mean(dy/dA_c) x A_c), upsampled to the input. It uses activations and
+their gradients only, never the transformer decoder's attention weights: a gradient map is not
+an attention matrix.
+
+- **Layer.** `model.pixel_level_module.decoder.mask_projection`, the pixel decoder's output at a
+  quarter of the tile's resolution, which every mask is read from (a dot product with each
+  query's embedding). Its stride keeps 40 to 60 px parts visible; the last backbone stage
+  (`...encoder._backbone.blocks.6`, stride 32) is too coarse for them, and the decoder's first
+  adapter (`adapter_1`) sees only the earliest backbone level. `--layer` takes any of the three.
+- **Question 1: a class-mask score.** The class covering most of the photo is explained. On each
+  tile where it is predicted, the score is that class's semantic evidence (the sum over queries
+  of the class probability times the mask probability, Mask2Former's own semantic map) averaged
+  over the pixels predicted as the class in that tile. An average, so a tile that shows more of
+  the class does not outweigh the others. A photo is predicted tile by tile, so its map is the
+  tiles' maps blended with weights that rise across their 256 px overlap, as sliding-window
+  predictions are, and normalised once per photo, so the tiles stay comparable.
+- **Question 2: a mask-conditioned instance score.** The five highest-scored instances are
+  explained, each on the tile and query that predicted it: the query's logit for the
+  instance's class plus the mean of its mask logits over its own mask. Where two maps overlap
+  the larger value is kept; each box carries its number, and one caption line says which
+  instance each number is.
 
 ## 9. Parameter audit
 
