@@ -85,12 +85,16 @@ MD5 and unpacks them to `data/raw/pcb_dslr/part_<1-8>/pcb<N>/rec<M>.jpg`. A boar
 to 5 photos (23, 31 and 111 boards have 3, 4 and 5). A photo's id in our outputs is
 `pcb<N>_rec<M>`.
 
-**What is never used.** No DSLR component label exists. The dataset's whole-board masks
-(`rec<M>-mask.png`) and IC boxes (`rec<M>-annot.txt`) are never read by any code here, and no
-teacher output was available to us. The model, its thresholds and every setting are fixed on
-source data before a DSLR photo is predicted (section 6). We did look at a few DSLR photos
-themselves, unlabeled, to learn how they were taken (a board at some angle on a dark cloth,
-filling a small part of the frame); section 5 says what follows from that.
+**What is never used.** No DSLR component label exists, and no output of the instructor's
+teacher was available to us. The dataset's IC boxes (`rec<M>-annot.txt`) are never read. Its
+whole-board masks (`rec<M>-mask.png`) are read for no training and no choice: only after the
+final freeze, for two reported checks, how well the board found in each photo matches them
+(section 7.6), and cleaning our own teacher copy's reference the way the instructor's T3 cleans
+the teacher's (section 8). The model, its thresholds and every setting are fixed on source data
+before a DSLR photo is predicted (section 6). We did look at DSLR photos themselves, unlabeled:
+a few to learn how they were taken (a board at some angle on a dark cloth, filling a small part
+of the frame; section 5 says what follows), and sixteen of boards outside the fixed sample to
+check by eye where the board step finds the board (section 7.6).
 
 ## 4. The model
 
