@@ -278,6 +278,18 @@ Rules, fixed before any of it ran:
    existing freeze rules decide unchanged (the best thresholds under these settings; the map
    painted from the instances only if it scores better by the band). Nothing is tuned by hand:
    not the margin, not a threshold, not the map's source.
+
+   **The amended gate passed; the step is adopted** (`results/plots/board/amended.json`,
+   `adoption.json`). At the frozen thresholds on the 28 canvases: no reference pixel outside a
+   region; skipping tiles changed nothing on any board; with the step 13.505 (C1 0.289, C2
+   0.627) against 13.360 without (C1 0.279, C2 0.626); the boards alone 13.896, shifted
+   13.735. Without the step the map paints 49.6% of all canvas pixels off the board; with it
+   2.2% remain, in the margin; a median 0.6% of board pixels change class against the shifted
+   board. The flood comes with the drawn cloth's fine noise and lint: 48 to 60% of the canvas
+   on it, none on the same cloth without them, none on black, at most 1.4% on the training
+   backdrop. So it is treated as a property of that texture, not of every surface, and nothing
+   beyond the step changes. Whether real cloth behaves like the drawn noise cannot be known
+   before the freeze; the step takes away whatever lies off the board either way.
 2. **Reported, not decisive:** how many instances and pixels the model puts off the board on
    the pasted boards without the step.
 3. **Frozen with the checkpoint's inference settings before any DSLR output is opened.** On and
