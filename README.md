@@ -135,8 +135,9 @@ The backbone becomes timm's EfficientNet-B0 (3.6M, against Swin-T's 28M), whose 
 feed the pixel decoder through new 1x1 projections; the pixel decoder keeps all 6 of its
 layers and the masked-attention decoder 6 of its 9; everything but the projections and the
 class head is seeded from the COCO model. The result has 18.5M parameters, and on source boards
-made to look like DSLR photos it beats Assignment I's 46M Mask R-CNN by a wide margin (C1 0.22
-against 0.10, C2 0.49 against 0.35; section 7.3).
+made to look like DSLR photos it beats Assignment I's 46M Mask R-CNN by a wide margin (C1 0.23
+against 0.07 and C2 0.53 against 0.25 at the frozen protocol; with the baseline at the 3x that
+suits it better, 0.10 and 0.35; section 7.3).
 
 **2. Matching and mask losses on every pixel, with area-averaged targets**
 (`src/instance/loss.py`, settings `match` and `loss`).
@@ -380,38 +381,43 @@ changes none of the numbers in this section or the next.
 ### 7.3 The final model against Assignment I's (source test, reported only)
 
 Both at the frozen DSLR protocol: lowres boards enlarged 4x, each model at its own source-chosen
-thresholds (`scripts/a2_report.py`, `results/plots/frozen_source_test.json`).
+thresholds (`scripts/a2_report.py`, `results/plots/frozen_source_test.json`). The board step
+finds no board on any test photo, so these numbers hold with it on.
 
 | | Assignment I Mask R-CNN | Final model |
 |---|---|---|
 | Parameters at inference | 46,009,579 | 18,504,278 |
 | Time per 1024 px tile (GPU shared with another job) | 108 ms | 56 ms (33 ms alone) |
 | Peak GPU memory at inference | 5.4 GB | 4.6 GB |
-| Sharp boards: C1 / C2 | 0.207 / 0.496 | 0.240 / 0.503 |
-| Sharp: instance F1, precision, recall | 0.579, 0.452, 0.804 | 0.601, 0.511, 0.728 |
-| Sharp: AP50 / mAP50:95 | 0.249 / 0.145 | 0.210 / 0.139 |
-| Lowres boards: C1 / C2 | 0.068 / 0.254 | 0.216 / 0.510 |
-| Lowres: instance F1, precision, recall | 0.303, 0.277, 0.334 | 0.614, 0.526, 0.737 |
-| Lowres: AP50 / mAP50:95 | 0.108 / 0.052 | 0.199 / 0.131 |
-| Lowres: IoU / Dice of matched masks | 0.781 / 0.873 | 0.828 / 0.902 |
+| Sharp boards: C1 / C2 | 0.207 / 0.496 | 0.262 / 0.530 |
+| Sharp: instance F1, precision, recall | 0.579, 0.452, 0.804 | 0.628, 0.558, 0.718 |
+| Sharp: AP50 / mAP50:95 | 0.249 / 0.145 | 0.237 / 0.158 |
+| Lowres boards: C1 / C2 | 0.068 / 0.254 | 0.230 / 0.529 |
+| Lowres: instance F1, precision, recall | 0.303, 0.277, 0.334 | 0.632, 0.549, 0.743 |
+| Lowres: AP50 / mAP50:95 | 0.108 / 0.052 | 0.222 / 0.151 |
+| Lowres: IoU / Dice of matched masks | 0.781 / 0.873 | 0.833 / 0.905 |
 
 At 3x the baseline does better on lowres boards (C1 0.102, C2 0.355): it was trained at one
 scale and suffers from the larger enlargement our model was chosen for, but it stays far
-behind either way.
+behind either way. The plots `results/plots/final_vs_baseline_<sharp|lowres>.png`,
+`by_size.png`, `precision_recall.png`, `per_class.png` and `final_threshold_<sharp|lowres>.png`
+draw the runs' own test rows, the lowres boards enlarged 3x as each run was trained.
 
 Recall by component size, lowres boards at 3x (the runs' own test rows): the baseline 0.28 /
-0.54 / 0.17 for small / medium / large components, the final model 0.65 / 0.85 / 0.44.
+0.54 / 0.17 for small / medium / large components, the final model 0.65 / 0.86 / 0.43.
 
 - **Small components.** On sharp boards the old model finds more of them (recall 0.76 against
-  0.65); once the boards look like DSLR photos it loses most (0.28) and the new one loses none
-  (0.65). The new model was trained on coarse and turned boards; the old one was not.
-- **Boundaries.** Matched masks are about as tight on sharp boards (IoU 0.83 and 0.84) and
-  tighter on lowres ones (0.83 against 0.78).
-- **False positives.** The new model is the more precise on both (0.51 against 0.45, 0.53
+  0.69); once the boards look like DSLR photos it loses most (0.28) and the new one keeps
+  nearly all it found (0.65). The new model was trained on coarse and turned boards; the old
+  one was not.
+- **Boundaries.** Matched masks are as tight on sharp boards (IoU 0.84 and 0.83) and tighter
+  on lowres ones (0.83 against 0.78).
+- **False positives.** The new model is the more precise on both (0.56 against 0.45, 0.55
   against 0.28). Precision is low for both on these boards because many real components are
   not annotated (section 7.5).
 - **Cost.** 2.5 times fewer parameters, half the time per tile.
-- The old model keeps one lead, AP50 on sharp boards.
+- The old model keeps two leads on sharp boards: recall (0.80 against 0.72) and AP50 (0.249
+  against 0.237).
 
 ### 7.4 Our own copy of the teacher, on source validation
 
@@ -482,7 +488,10 @@ Our DSLR stand-in shows each board on a plain black frame, while a DSLR photo is
 cloth, rail and strip. Before anything was built or any DSLR output opened, rules were fixed
 in `docs/notes/assignment2.md`: the step is adopted only if it is harmless on source data, the
 dataset's board masks are never used to design or tune it, and on and off are never compared
-on DSLR predictions. The evidence (`results/plots/board/`, `scripts/a2_board.py`):
+on DSLR predictions. The evidence (`results/plots/board/`, `scripts/a2_board.py`) was gathered
+with the planned model (`m2f_sam_s1337`, its validation boards held out) at the thresholds then
+frozen (0.8 and 0.5), before the 45-epoch model replaced it; the step has no learned part, so
+the decision carries over:
 
 | Check | Result |
 |---|---|
