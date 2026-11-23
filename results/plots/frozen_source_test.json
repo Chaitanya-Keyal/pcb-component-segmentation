@@ -1,0 +1,84 @@
+{
+  "final_run": "m2f_sam_final_s1337",
+  "inference": {
+    "tile": 1024,
+    "overlap": 256,
+    "merge_iou": 0.5,
+    "min_score": 0.05,
+    "enlarge": 4.0,
+    "nms": null,
+    "semantic_from": "queries",
+    "amp": true
+  },
+  "thresholds": {
+    "instance": 0.8,
+    "semantic": 0.5
+  },
+  "boards": 57,
+  "rows": {
+    "m2f_sam_final_s1337": {
+      "source_test": {
+        "c1": 0.2398,
+        "semantic_threshold": 0.5,
+        "f1_sem": 0.2633,
+        "miou": 0.1691,
+        "c2": 0.5032,
+        "instance_threshold": 0.8,
+        "f1_inst": 0.6008,
+        "precision_inst": 0.5114,
+        "recall_inst": 0.7282,
+        "ap50": 0.2105,
+        "map": 0.139,
+        "mean_iou_matched": 0.8352,
+        "mean_dice_matched": 0.9072
+      },
+      "source_test_lowres": {
+        "c1": 0.2163,
+        "semantic_threshold": 0.5,
+        "f1_sem": 0.2381,
+        "miou": 0.1509,
+        "c2": 0.51,
+        "instance_threshold": 0.8,
+        "f1_inst": 0.6138,
+        "precision_inst": 0.5258,
+        "recall_inst": 0.7373,
+        "ap50": 0.1987,
+        "map": 0.1307,
+        "mean_iou_matched": 0.8284,
+        "mean_dice_matched": 0.9024
+      }
+    },
+    "a1_maskrcnn_baseline": {
+      "source_test": {
+        "c1": 0.2069,
+        "semantic_threshold": 0.7,
+        "f1_sem": 0.2266,
+        "miou": 0.1478,
+        "c2": 0.4963,
+        "instance_threshold": 0.69,
+        "f1_inst": 0.5788,
+        "precision_inst": 0.4522,
+        "recall_inst": 0.8039,
+        "ap50": 0.2489,
+        "map": 0.1452,
+        "mean_iou_matched": 0.8296,
+        "mean_dice_matched": 0.904
+      },
+      "source_test_lowres": {
+        "c1": 0.0681,
+        "semantic_threshold": 0.7,
+        "f1_sem": 0.0757,
+        "miou": 0.0455,
+        "c2": 0.2539,
+        "instance_threshold": 0.69,
+        "f1_inst": 0.3027,
+        "precision_inst": 0.2769,
+        "recall_inst": 0.3338,
+        "ap50": 0.1076,
+        "map": 0.0522,
+        "mean_iou_matched": 0.7813,
+        "mean_dice_matched": 0.8726
+      }
+    }
+  }
+}

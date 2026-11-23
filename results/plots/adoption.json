@@ -1,0 +1,72 @@
+{
+  "judge": "teacher_yolo26l_r640",
+  "base": "m2f_sam_s1337",
+  "floor": 0.05,
+  "runs": {
+    "m2f_sam_samall_s1337": {
+      "every_instance": {
+        "first": 14.0282,
+        "second": 13.9882,
+        "difference": 0.04,
+        "interval_95": [
+          -0.5104,
+          0.4828
+        ],
+        "first_ahead_in": 0.455,
+        "boards": 28,
+        "resamples": 2000
+      },
+      "without_filled_boxes": {
+        "first": 13.6407,
+        "second": 13.6133,
+        "difference": 0.0274,
+        "interval_95": [
+          -0.5378,
+          0.492
+        ],
+        "first_ahead_in": 0.436,
+        "boards": 28,
+        "resamples": 2000
+      },
+      "recall_kept_on_lowres_run_and_base": [
+        0.9612,
+        0.9789
+      ],
+      "passes": false,
+      "difference": 0.04
+    },
+    "m2f_sam_teacher_s1337": {
+      "every_instance": {
+        "first": 13.0885,
+        "second": 13.9882,
+        "difference": -0.8997,
+        "interval_95": [
+          -1.8143,
+          -0.1949
+        ],
+        "first_ahead_in": 0.011,
+        "boards": 28,
+        "resamples": 2000
+      },
+      "without_filled_boxes": {
+        "first": 12.666,
+        "second": 13.6133,
+        "difference": -0.9473,
+        "interval_95": [
+          -1.9067,
+          -0.2246
+        ],
+        "first_ahead_in": 0.009,
+        "boards": 28,
+        "resamples": 2000
+      },
+      "recall_kept_on_lowres_run_and_base": [
+        0.9802,
+        0.9789
+      ],
+      "passes": false,
+      "difference": -0.8997
+    }
+  },
+  "adopted": null
+}

@@ -1,0 +1,68 @@
+{
+  "confidence": 0.25,
+  "sharp": {
+    "teacher_yolo26l_vs_teacher_yolo26l_r640": {
+      "c1": 0.47652581915656445,
+      "semantic_threshold": 0.3,
+      "f1_sem": 0.5082494053127545,
+      "miou": 0.38135506068799435,
+      "c2": 0.7294927923123293,
+      "instance_threshold": 0.37,
+      "f1_inst": 0.8329160407277583,
+      "precision_inst": 0.8670721112076455,
+      "recall_inst": 0.8013489641882127,
+      "ap50": 0.4192230470660422,
+      "map": 0.35045869675622193,
+      "mean_iou_matched": 0.9340099301457159,
+      "mean_dice_matched": 0.96298434986202
+    },
+    "teacher_yolo26l_r640_vs_teacher_yolo26l": {
+      "c1": 0.41334031535753063,
+      "semantic_threshold": 0.35,
+      "f1_sem": 0.4407031586051923,
+      "miou": 0.33125178561454566,
+      "c2": 0.7164745697125227,
+      "instance_threshold": 0.34,
+      "f1_inst": 0.832258064516129,
+      "precision_inst": 0.8389194597298649,
+      "recall_inst": 0.8257016248153619,
+      "ap50": 0.36912408530170315,
+      "map": 0.30750894632836917,
+      "mean_iou_matched": 0.9334306837804726,
+      "mean_dice_matched": 0.9626332019011056
+    }
+  },
+  "lowres": {
+    "teacher_yolo26l_vs_teacher_yolo26l_r640": {
+      "c1": 0.3771134516670541,
+      "semantic_threshold": 0.6,
+      "f1_sem": 0.4063032566737223,
+      "miou": 0.28954403664704953,
+      "c2": 0.6190452022973301,
+      "instance_threshold": 0.37,
+      "f1_inst": 0.7235220125786164,
+      "precision_inst": 0.7614508869473127,
+      "recall_inst": 0.6891924275101845,
+      "ap50": 0.30561477145347093,
+      "map": 0.241039941436137,
+      "mean_iou_matched": 0.887770879589374,
+      "mean_dice_matched": 0.9358284858537899
+    },
+    "teacher_yolo26l_r640_vs_teacher_yolo26l": {
+      "c1": 0.39264211374923624,
+      "semantic_threshold": 0.4,
+      "f1_sem": 0.4237530027732136,
+      "miou": 0.2993094466773043,
+      "c2": 0.6309023505646494,
+      "instance_threshold": 0.43,
+      "f1_inst": 0.7202441505595117,
+      "precision_inst": 0.7643724696356275,
+      "recall_inst": 0.6809329165664824,
+      "ap50": 0.36287695058006214,
+      "map": 0.29253092773065176,
+      "mean_iou_matched": 0.8902071342900646,
+      "mean_dice_matched": 0.93738441199151
+    }
+  },
+  "sharp_c2_mean": 0.723
+}
