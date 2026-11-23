@@ -91,6 +91,10 @@ RUN = pathlib.Path("checkpoints/teacher/yolo26l")
 NAME = "teacher_yolo26l"
 EPOCHS = 50
 CONF = 0.25  # the library's default confidence for a detection
+CURVES = (
+    ("thresholds", "precision", "recall", "f1"),
+    ("thresholds", "p_macro", "r_macro", "f1_macro", "miou"),
+)
 TILE, OVERLAP = sam_masks.TILE, sam_masks.OVERLAP
 SAME_BOX = 0.6  # of the smaller box inside the other: two tiles' boxes of one component
 RECIPES = {"": (TILE, EPOCHS), "r640": (640, 100), "g": (TILE, 30)}  # image size and epochs:
@@ -378,32 +382,51 @@ def enlargements(make_predictor, factors=(1.0, 2.0, 4.0)):
 
 
 def diagnostic(run):
-    """The teacher-reference diagnostic of Q1(e): the frozen run's predictions on the sample of
-    DSLR photos (scripts/a2_dslr.py) scored against the first copy's instances on the same
-    photos (at confidence CONF), as Sec. 6 scores a student: at the run's frozen thresholds,
-    and at the thresholds that would suit this reference best. Against the copy's predictions
-    with the photo enlarged as ours, and at its own size. Our copy is not the instructor's
-    teacher, so this is a diagnostic, not a benchmark score. Run it only once the last final
-    model is frozen: until then these files stay unopened."""
+    """The teacher-reference diagnostic of Q1(e) and Q2(d): the frozen run's predictions on the
+    sample of DSLR photos (scripts/a2_dslr.py; those the board step kept, when it is frozen on)
+    scored against the first copy's instances on the same photos at confidence CONF, as Sec. 6
+    scores a student: at the run's frozen thresholds, and at the thresholds that would suit this
+    reference best; against the copy's predictions with the photo enlarged as ours, and at its
+    own size. The reference is cleaned the way the instructor's T3 cleans the teacher's: an
+    instance with less than half of its mask on the dataset's whole-board mask is dropped (the
+    masks serve this evaluation only; nothing is chosen with them). Our copy is not the
+    instructor's teacher, so this is a diagnostic, not a benchmark score; its frozen-threshold
+    numbers go into the stats files as pseudo_metrics. Run it only once the last final model is
+    frozen: until then these files stay unopened."""
+    from scripts.a2_board import on_board
+    from scripts.a2_dslr import PHOTOS
     from scripts.a2_runs import DSLR, FROZEN
 
     frozen = json.loads(FROZEN.read_text())
     if frozen["final_run"] != run:
         raise SystemExit(f"{run} is not the frozen model ({frozen['final_run']} is)")
-    ours = json.loads((DSLR / run / "done.json").read_text())["photos"]
+    mine = DSLR / (run + ("_board" if frozen["inference"].get("board") else ""))
+    ours = json.loads((mine / "done.json").read_text())["photos"]
     t = frozen["thresholds"]
-    out = {"run": run, "teacher": f"{NAME} at confidence {CONF}", "thresholds": t}
-    for e in (f"{frozen['inference']['enlarge']:g}", "1"):
+    out = {"run": run, "predictions": mine.name, "teacher": f"{NAME} at confidence {CONF}"}
+    out["thresholds"] = t
+    deployed = f"{frozen['inference']['enlarge']:g}"
+    for e in (deployed, "1"):
         folder = DSLR / f"{NAME}_x{e}"
-        scores = Scores()
+        scores, dropped = Scores(), 0
         for photo, meta in ours.items():
-            pieces, pair = read(DSLR / run / f"{photo}.npz")
+            pieces, pair = read(mine / f"{photo}.npz")
             refs = [r for r in read(folder / f"{photo}.npz")[0] if r.score >= CONF]
+            board = cv2.imread(
+                str(
+                    (PHOTOS / meta["file"]).with_name(f"{pathlib.Path(meta['file']).stem}-mask.png")
+                ),
+                cv2.IMREAD_GRAYSCALE,
+            )
+            if board is not None:
+                kept = [r for r in refs if on_board(r, board > 0) >= 0.5]
+                dropped, refs = dropped + len(refs) - len(kept), kept
             scores.add_board(pieces, refs, meta["height"], meta["width"], pair)
         part, sem = scores.instance(), scores.semantic()
         i = int(np.argmin(np.abs(part["thresholds"] - t["instance"])))
         j = int(np.argmin(np.abs(sem["thresholds"] - t["semantic"])))
         f1_sem, miou, f1 = float(sem["f1_macro"][j]), float(sem["miou"][j]), float(part["f1"][i])
+        counts = per_class(scores, i)
         out[f"teacher_enlarged_{e}x"] = {
             "at_the_frozen_thresholds": {
                 "c1": round(0.75 * f1_sem + 0.25 * miou, 4),
@@ -414,15 +437,46 @@ def diagnostic(run):
                 "precision_inst": round(float(part["precision"][i]), 4),
                 "recall_inst": round(float(part["recall"][i]), 4),
                 "ap50": round(float(part["ap50"]), 4),
+                "map": round(float(part["map"]), 4),
             },
             "at_the_best_thresholds_for_this_reference": scores.summary(),
-            "per_class_ref_pred_tp": per_class(scores, i),
+            "per_class": {
+                c: {
+                    "reference": ref,
+                    "predicted": pred,
+                    "matched": tp,
+                    "precision": round(tp / pred, 4) if pred else None,
+                    "recall": round(tp / ref, 4) if ref else None,
+                }
+                for c, (ref, pred, tp) in counts.items()
+            },
+            "instance_curves": {k: np.round(part[k], 4).tolist() for k in CURVES[0]},
+            "semantic_curves": {k: np.round(sem[k], 4).tolist() for k in CURVES[1]},
             "photos": len(ours),
+            "reference_instances_off_the_board_dropped": dropped,
         }
         print(f"teacher enlarged {e}x: {out[f'teacher_enlarged_{e}x']['at_the_frozen_thresholds']}")
     path = pathlib.Path("results/plots/teacher")
     path.mkdir(parents=True, exist_ok=True)
     (path / f"dslr_{run}.json").write_text(json.dumps(out, indent=2) + "\n")
+    at = out[f"teacher_enlarged_{deployed}x"]["at_the_frozen_thresholds"]
+    reference = (
+        f"our teacher copy ({NAME}, confidence {CONF}, the photo enlarged {deployed}x, cleaned "
+        f"with the board masks) on the {len(ours)} sample DSLR photos: pseudo-reference "
+        "agreement, not accuracy"
+    )
+    for task, keys in (
+        ("instance", ("c2", "f1_inst", "precision_inst", "recall_inst", "ap50", "map")),
+        ("semantic", ("c1", "f1_sem", "miou")),
+    ):
+        stats_path = pathlib.Path(f"{task}_stats.json")
+        if not stats_path.exists():
+            continue
+        doc = json.loads(stats_path.read_text())
+        for row in doc["trials"]:
+            if row.get("run_id") == run:
+                row["pseudo_metrics"] = {"reference": reference} | {k: at[k] for k in keys}
+        stats_path.write_text(json.dumps(doc, indent=2) + "\n")
 
 
 def ceiling():

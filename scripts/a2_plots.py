@@ -20,6 +20,10 @@ and the Assignment I baseline, each sharp and lowres (src/instance/train.py).
                                           IoU on source test
     enlarge.png                           lowres validation score against the enlargement at
                                           inference
+    dslr_pseudo_reference.png             the final model on the DSLR sample against our teacher
+                                          copy (scripts/a2_teacher.py diagnostic): instance P, R,
+                                          F1 and semantic P, R, F1, mIoU over the thresholds;
+                                          pseudo-reference agreement, not accuracy
 """
 
 import json
@@ -172,6 +176,36 @@ def main():
         OUT / "per_class.png",
         "Final model, source test (lowres), per class",
     )
+    dslr = OUT / "teacher" / f"dslr_{final}.json"
+    if dslr.exists():
+        doc = json.loads(dslr.read_text())
+        enlarge = json.loads((OUT / "freeze.json").read_text())["inference"]["enlarge"]
+        part = doc[f"teacher_enlarged_{enlarge:g}x"]
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+        ins, sem = part["instance_curves"], part["semantic_curves"]
+        for label, key in (("Precision", "precision"), ("Recall", "recall"), ("F1", "f1")):
+            axes[0].plot(ins["thresholds"], ins[key], label=label)
+        for label, key in (
+            ("Precision", "p_macro"),
+            ("Recall", "r_macro"),
+            ("F1", "f1_macro"),
+            ("mIoU", "miou"),
+        ):
+            axes[1].plot(sem["thresholds"], sem[key], label=label)
+        for ax, task, t in zip(
+            axes, ("instance", "semantic"), ("instance", "semantic"), strict=True
+        ):
+            chosen = doc["thresholds"][t]
+            ax.axvline(chosen, color="gray", linestyle="--", label=f"frozen threshold {chosen:.2f}")
+            ax.set(xlabel=f"{task} threshold", title=task, xlim=(0, 1), ylim=(0, 1.02))
+            ax.legend(fontsize=8)
+        fig.suptitle(
+            f"DSLR sample ({part['photos']} photos) against our teacher copy: pseudo-reference "
+            "agreement, not accuracy"
+        )
+        fig.tight_layout()
+        fig.savefig(OUT / "dslr_pseudo_reference.png", dpi=150)
+        plt.close(fig)
     evals = OUT / choice["chosen"] / "eval.json"
     if evals.exists():
         sweep = {

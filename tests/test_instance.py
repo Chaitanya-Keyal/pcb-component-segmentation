@@ -302,33 +302,58 @@ def test_a_labelling_copy_has_seen_no_photo_of_a_board_it_labels(tmp_path, monke
 
 
 def test_the_dslr_diagnostic_scores_the_frozen_run_against_the_teacher_copy(tmp_path, monkeypatch):
-    from scripts import a2_runs, a2_teacher
+    from scripts import a2_dslr, a2_runs, a2_teacher
     from scripts.a2_dslr import save
+    from src.instance.board import BOARD
 
     monkeypatch.chdir(tmp_path)
-    frozen = {"final_run": "run_s1337", "inference": {"enlarge": 4.0}}
+    monkeypatch.setattr(a2_dslr, "PHOTOS", tmp_path / "dslr")
+    frozen = {"final_run": "run_s1337", "inference": {"enlarge": 4.0, "board": BOARD}}
     frozen["thresholds"] = {"instance": 0.5, "semantic": 0.5}
     a2_runs.FROZEN.parent.mkdir(parents=True)
     a2_runs.FROZEN.write_text(json.dumps(frozen))
     ours = [blob(10, 10, 20, 10, 1, 0.9), blob(50, 50, 30, 30, 2, 0.8), blob(5, 70, 9, 9, 3, 0.3)]
     copy = [blob(11, 10, 20, 10, 1, 0.7), blob(50, 50, 30, 30, 4, 0.9), blob(80, 5, 9, 9, 3, 0.1)]
+    copy.append(blob(100, 80, 15, 15, 2, 0.8))  # off the board: the board mask drops it
     classes = np.zeros((100, 120), np.uint8)
     classes[10:20, 10:30] = 1
     pair = (classes, (classes > 0).astype(np.uint8) * 255)
     for name, pieces, semantic in (
-        ("run_s1337", ours, pair),
+        ("run_s1337_board", ours, pair),  # the board step is frozen on: its own folder
         ("teacher_yolo26l_x4", copy, None),
         ("teacher_yolo26l_x1", copy[:1], None),
     ):
         (a2_runs.DSLR / name).mkdir(parents=True)
         save(a2_runs.DSLR / name / "pcb1_rec1.npz", pieces, semantic)
-    photos = {"pcb1_rec1": {"height": 100, "width": 120}}
-    (a2_runs.DSLR / "run_s1337" / "done.json").write_text(json.dumps({"photos": photos}))
+    photos = {"pcb1_rec1": {"file": "part_1/pcb1/rec1.jpg", "height": 100, "width": 120}}
+    (a2_runs.DSLR / "run_s1337_board" / "done.json").write_text(json.dumps({"photos": photos}))
+    board = np.zeros((100, 120), np.uint8)
+    board[:, :95] = 255
+    (tmp_path / "dslr/part_1/pcb1").mkdir(parents=True)
+    cv2.imwrite(str(tmp_path / "dslr/part_1/pcb1/rec1-mask.png"), board)
+    trials = [{"run_id": "run_s1337", "pseudo_metrics": None}]
+    (tmp_path / "instance_stats.json").write_text(json.dumps({"trials": trials}))
     a2_teacher.diagnostic("run_s1337")
     out = json.loads((tmp_path / "results/plots/teacher/dslr_run_s1337.json").read_text())
-    at = out["teacher_enlarged_4x"]["at_the_frozen_thresholds"]
-    # at 0.5 we keep two instances, the copy has two (0.1 is under its confidence): one match
+    four = out["teacher_enlarged_4x"]
+    at = four["at_the_frozen_thresholds"]
+    # at 0.5 we keep two instances; the copy has two on the board (0.1 is under its
+    # confidence, the one off the board is dropped): one match
     assert (at["precision_inst"], at["recall_inst"]) == (0.5, 0.5)
+    assert four["reference_instances_off_the_board_dropped"] == 1
+    assert four["per_class"]["R"] == {
+        "reference": 1,
+        "predicted": 1,
+        "matched": 1,
+        "precision": 1.0,
+        "recall": 1.0,
+    }
+    assert len(four["instance_curves"]["f1"]) == len(four["instance_curves"]["thresholds"])
     assert out["teacher_enlarged_1x"]["at_the_frozen_thresholds"]["recall_inst"] == 1.0
+    row = json.loads((tmp_path / "instance_stats.json").read_text())["trials"][0]
+    assert (
+        row["pseudo_metrics"]["c2"] == at["c2"]
+        and "not accuracy" in row["pseudo_metrics"]["reference"]
+    )
     with pytest.raises(SystemExit):
         a2_teacher.diagnostic("another_s1337")
