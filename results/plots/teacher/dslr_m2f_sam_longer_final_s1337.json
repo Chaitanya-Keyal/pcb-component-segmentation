@@ -1316,6 +1316,418 @@
     "run": "a1_maskrcnn_baseline",
     "threshold": 0.69
   },
+  "off_the_board": {
+    "ours": {
+      "instances": 3738,
+      "instances_off": 1,
+      "pixels": 25426155,
+      "pixels_off": 7271455,
+      "by_class": {
+        "BTN": {
+          "instances": 8,
+          "instances_off": 0,
+          "pixels": 94162,
+          "pixels_off": 3457
+        },
+        "C": {
+          "instances": 1122,
+          "instances_off": 0,
+          "pixels": 1495506,
+          "pixels_off": 243
+        },
+        "D": {
+          "instances": 37,
+          "instances_off": 0,
+          "pixels": 74719,
+          "pixels_off": 0
+        },
+        "F": {
+          "instances": 0,
+          "instances_off": 0,
+          "pixels": 2691,
+          "pixels_off": 0
+        },
+        "FB": {
+          "instances": 2,
+          "instances_off": 0,
+          "pixels": 3475,
+          "pixels_off": 0
+        },
+        "IC": {
+          "instances": 1,
+          "instances_off": 0,
+          "pixels": 3084,
+          "pixels_off": 0
+        },
+        "J": {
+          "instances": 83,
+          "instances_off": 1,
+          "pixels": 15496616,
+          "pixels_off": 5955246
+        },
+        "JP": {
+          "instances": 5,
+          "instances_off": 0,
+          "pixels": 43262,
+          "pixels_off": 0
+        },
+        "L": {
+          "instances": 6,
+          "instances_off": 0,
+          "pixels": 86109,
+          "pixels_off": 0
+        },
+        "LED": {
+          "instances": 394,
+          "instances_off": 0,
+          "pixels": 364540,
+          "pixels_off": 0
+        },
+        "P": {
+          "instances": 20,
+          "instances_off": 0,
+          "pixels": 2883273,
+          "pixels_off": 474589
+        },
+        "Q": {
+          "instances": 30,
+          "instances_off": 0,
+          "pixels": 131540,
+          "pixels_off": 0
+        },
+        "R": {
+          "instances": 1569,
+          "instances_off": 0,
+          "pixels": 762037,
+          "pixels_off": 0
+        },
+        "RA": {
+          "instances": 10,
+          "instances_off": 0,
+          "pixels": 20643,
+          "pixels_off": 0
+        },
+        "RN": {
+          "instances": 232,
+          "instances_off": 0,
+          "pixels": 265369,
+          "pixels_off": 0
+        },
+        "SW": {
+          "instances": 1,
+          "instances_off": 0,
+          "pixels": 52193,
+          "pixels_off": 796
+        },
+        "T": {
+          "instances": 0,
+          "instances_off": 0,
+          "pixels": 10,
+          "pixels_off": 0
+        },
+        "TP": {
+          "instances": 15,
+          "instances_off": 0,
+          "pixels": 19582,
+          "pixels_off": 0
+        },
+        "U": {
+          "instances": 203,
+          "instances_off": 0,
+          "pixels": 3627344,
+          "pixels_off": 837124
+        }
+      },
+      "photos": {
+        "pcb3_rec1": {
+          "board_found": false,
+          "instances": 482,
+          "instances_off": 1,
+          "largest_instance_share_of_photo": 0.6773,
+          "pixels": 4182254,
+          "pixels_off": 2260766
+        },
+        "pcb153_rec1": {
+          "board_found": true,
+          "instances": 167,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0272,
+          "pixels": 1227448,
+          "pixels_off": 313961
+        },
+        "pcb62_rec1": {
+          "board_found": true,
+          "instances": 295,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.002,
+          "pixels": 683520,
+          "pixels_off": 325305
+        },
+        "pcb60_rec1": {
+          "board_found": true,
+          "instances": 119,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0057,
+          "pixels": 750229,
+          "pixels_off": 490171
+        },
+        "pcb158_rec1": {
+          "board_found": true,
+          "instances": 229,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0245,
+          "pixels": 3449519,
+          "pixels_off": 833014
+        },
+        "pcb76_rec1": {
+          "board_found": true,
+          "instances": 107,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0014,
+          "pixels": 369685,
+          "pixels_off": 253640
+        },
+        "pcb107_rec1": {
+          "board_found": true,
+          "instances": 488,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0269,
+          "pixels": 2006186,
+          "pixels_off": 304548
+        },
+        "pcb35_rec1": {
+          "board_found": true,
+          "instances": 183,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0047,
+          "pixels": 625949,
+          "pixels_off": 304982
+        },
+        "pcb89_rec1": {
+          "board_found": true,
+          "instances": 564,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0188,
+          "pixels": 2184865,
+          "pixels_off": 132544
+        },
+        "pcb132_rec1": {
+          "board_found": true,
+          "instances": 403,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0137,
+          "pixels": 4277369,
+          "pixels_off": 1382752
+        },
+        "pcb123_rec1": {
+          "board_found": true,
+          "instances": 271,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0055,
+          "pixels": 3642639,
+          "pixels_off": 575074
+        },
+        "pcb27_rec1": {
+          "board_found": true,
+          "instances": 430,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0403,
+          "pixels": 2026492,
+          "pixels_off": 94698
+        }
+      }
+    },
+    "baseline": {
+      "instances": 2478,
+      "instances_off": 3,
+      "pixels": 0,
+      "pixels_off": 0,
+      "by_class": {
+        "BTN": {
+          "instances": 4,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "C": {
+          "instances": 971,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "CR": {
+          "instances": 7,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "D": {
+          "instances": 272,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "IC": {
+          "instances": 1,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "J": {
+          "instances": 211,
+          "instances_off": 2,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "JP": {
+          "instances": 11,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "L": {
+          "instances": 1,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "LED": {
+          "instances": 611,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "M": {
+          "instances": 1,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "P": {
+          "instances": 4,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "Q": {
+          "instances": 16,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "R": {
+          "instances": 185,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "RN": {
+          "instances": 54,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "SW": {
+          "instances": 8,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "T": {
+          "instances": 3,
+          "instances_off": 1,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "TP": {
+          "instances": 2,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        },
+        "U": {
+          "instances": 116,
+          "instances_off": 0,
+          "pixels": 0,
+          "pixels_off": 0
+        }
+      },
+      "photos": {
+        "pcb3_rec1": {
+          "board_found": false,
+          "instances": 415,
+          "instances_off": 2,
+          "largest_instance_share_of_photo": 0.7277
+        },
+        "pcb153_rec1": {
+          "board_found": true,
+          "instances": 209,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.062
+        },
+        "pcb62_rec1": {
+          "board_found": true,
+          "instances": 218,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0037
+        },
+        "pcb60_rec1": {
+          "board_found": true,
+          "instances": 41,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0087
+        },
+        "pcb158_rec1": {
+          "board_found": true,
+          "instances": 134,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0039
+        },
+        "pcb76_rec1": {
+          "board_found": true,
+          "instances": 104,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0055
+        },
+        "pcb107_rec1": {
+          "board_found": true,
+          "instances": 241,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0035
+        },
+        "pcb35_rec1": {
+          "board_found": true,
+          "instances": 129,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0047
+        },
+        "pcb89_rec1": {
+          "board_found": true,
+          "instances": 382,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.027
+        },
+        "pcb132_rec1": {
+          "board_found": true,
+          "instances": 74,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0802
+        },
+        "pcb123_rec1": {
+          "board_found": true,
+          "instances": 160,
+          "instances_off": 1,
+          "largest_instance_share_of_photo": 0.8845
+        },
+        "pcb27_rec1": {
+          "board_found": true,
+          "instances": 371,
+          "instances_off": 0,
+          "largest_instance_share_of_photo": 0.0051
+        }
+      }
+    }
+  },
   "teacher_enlarged_1x": {
     "at_the_frozen_thresholds": {
       "c1": 0.142,
