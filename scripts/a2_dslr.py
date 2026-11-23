@@ -2,6 +2,7 @@
 
     python -m scripts.a2_dslr [--boards 12]
     python -m scripts.a2_dslr --board-from <run>   # the board step's folders, by filtering
+    python -m scripts.a2_dslr --link <folder>      # the sample as links, for the launchers
 
 The sample is fixed by rule, before any prediction exists: the dataset's boards (its pcb<N>
 folders) in a seeded random order, and of each its first photo (the lowest rec number). The
@@ -153,9 +154,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--boards", type=int, default=12)
     parser.add_argument("--board-from", help="derive the board step's folders from this run's")
+    parser.add_argument("--link", help="a folder of links to the sample photos, <board>/<photo>")
     args = parser.parse_args()
     if args.board_from:
         board_from(args.board_from)
+        return
+    if args.link:
+        for photo in sample(args.boards):
+            link = pathlib.Path(args.link) / photo.parent.name / photo.name
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.unlink(missing_ok=True)
+            link.symlink_to(photo.resolve())
         return
     photos = sample(args.boards)
     if not photos:
