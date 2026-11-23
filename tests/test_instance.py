@@ -322,16 +322,19 @@ def test_the_dslr_diagnostic_scores_the_frozen_run_against_the_teacher_copy(tmp_
         ("run_s1337_board", ours, pair),  # the board step is frozen on: its own folder
         ("teacher_yolo26l_x4", copy, None),
         ("teacher_yolo26l_x1", copy[:1], None),
+        ("a1_maskrcnn_baseline_board", ours[:1], None),  # the baseline, scored alongside
     ):
         (a2_runs.DSLR / name).mkdir(parents=True)
         save(a2_runs.DSLR / name / "pcb1_rec1.npz", pieces, semantic)
     photos = {"pcb1_rec1": {"file": "part_1/pcb1/rec1.jpg", "height": 100, "width": 120}}
-    (a2_runs.DSLR / "run_s1337_board" / "done.json").write_text(json.dumps({"photos": photos}))
+    for folder in ("run_s1337_board", "a1_maskrcnn_baseline_board"):
+        (a2_runs.DSLR / folder / "done.json").write_text(json.dumps({"photos": photos}))
     board = np.zeros((100, 120), np.uint8)
     board[:, :95] = 255
     (tmp_path / "dslr/part_1/pcb1").mkdir(parents=True)
     cv2.imwrite(str(tmp_path / "dslr/part_1/pcb1/rec1-mask.png"), board)
     trials = [{"run_id": "run_s1337", "pseudo_metrics": None}]
+    trials.append({"run_id": "a1_maskrcnn_baseline", "threshold": 0.5})
     (tmp_path / "instance_stats.json").write_text(json.dumps({"trials": trials}))
     a2_teacher.diagnostic("run_s1337")
     out = json.loads((tmp_path / "results/plots/teacher/dslr_run_s1337.json").read_text())
@@ -350,6 +353,13 @@ def test_the_dslr_diagnostic_scores_the_frozen_run_against_the_teacher_copy(tmp_
     }
     assert len(four["instance_curves"]["f1"]) == len(four["instance_curves"]["thresholds"])
     assert out["teacher_enlarged_1x"]["at_the_frozen_thresholds"]["recall_inst"] == 1.0
+    base = out["baseline_against_the_same_reference"]
+    # its one instance at 0.9 matches one of the two references on the board
+    assert base["threshold"] == 0.5
+    assert (
+        base["at_the_frozen_thresholds"]["precision_inst"],
+        base["at_the_frozen_thresholds"]["recall_inst"],
+    ) == (1.0, 0.5)
     row = json.loads((tmp_path / "instance_stats.json").read_text())["trials"][0]
     assert (
         row["pseudo_metrics"]["c2"] == at["c2"]

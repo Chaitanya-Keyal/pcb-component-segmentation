@@ -51,7 +51,8 @@ PARTS = (  # the classes, the model, tiling, stitching, the board, the two answe
     ("src/common/gradcam.py", ("semantic_score", "instance_score", "heatmap_overlay")),
     ("src/common/inference.py", ("PHOTOS", "LAYER", "INSTANCES", "find_photos", "board_ids")),
     ("src/common/inference.py", ("instances_of", "semantic_of", "classes_of", "legend")),
-    ("src/common/inference.py", ("class_mean", "explain", "explained", "run", "main")),
+    ("src/common/inference.py", ("gradcam_record", "class_mean", "explain", "explained")),
+    ("src/common/inference.py", ("run", "main")),
 )
 HEADER = '''#!/usr/bin/env python3
 """Question {number}: {what} of PCB photos with the frozen model.
