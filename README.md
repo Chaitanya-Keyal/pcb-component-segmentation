@@ -24,14 +24,20 @@ run_semantic.sh                M  one-command launchers
 run_instance.sh                M
 checkpoints/                   M  best_semantic.ckpt, best_instance.ckpt (one model, the file twice)
 results/                       M  semantic/, instance/ (DSLR boards), plots/
-src/instance/                  M  the model, loss, data, training and prediction (both questions)
+src/instance/                  M  the model, loss, data, training, prediction (both questions)
+                                  and finding the board in a photo (board.py)
 src/semantic/                  M  the semantic map from the shared model's output
-src/common/                       taxonomy, palette, label maps, Sec. 6 scoring, stats, plots
+src/common/                       taxonomy, palette, label maps, Sec. 6 scoring, stats, plots,
+                                  the renderer, Grad-CAM, and the inference scripts' core
+samples/                          two DSLR photos, the launchers' sample input (source, licence)
 scripts/                          a2_*.py (step list, SAM masks, teacher copies, re-scoring,
-                                  freeze, DSLR sample, plots), fetch_*.sh, slurm/
+                                  freeze, board evidence, DSLR sample, plots),
+                                  build_inference.py (writes the two standalone scripts),
+                                  fetch_*.sh, slurm/
 data/                             split files (raw/ and interim/ are built by section 11)
 docs/                             assignment1.md, experiments.md, evidence/
-tests/                            loss, augmentation, scoring, step list, standalone code
+tests/                            loss, augmentation, scoring, step list, board step, renderer,
+                                  Grad-CAM, launchers, standalone scripts
 pyproject.toml, uv.lock, .python-version   the Python 3.12 environment
 A1: inference_classification.py, inference_segmentation.py, run_classification.sh,
     run_segmentation.sh, classification_stats.json, segmentation_stats.json,
@@ -615,4 +621,65 @@ boards, on a CPU too.
 
 ## 13. Citations
 
-Completed from the related-work and data survey (issue #42).
+Data:
+
+- GraphPCB: <https://github.com/BlueSkyLT/GraphPCB>, images and masks via
+  <https://www.kaggle.com/datasets/irislan/graphpcb> (MIT). Official partitions; the source
+  training, validation and test boards.
+- WACV 2019 PCB: <https://sites.google.com/view/chiawen-kuo/home/pcb-component-detection>.
+  Source behind Graph-W.
+- FPIC-component: <https://datasetninja.com/fpic-component>, palette via
+  <https://github.com/dataset-ninja/fpic-component>. Canonical taxonomy, source behind Graph-F.
+- PCB DSLR dataset: C. Pramerdorfer and M. Kampel, "A Dataset for Computer-Vision-Based PCB
+  Analysis", MVA 2015, 378-381, doi:10.1109/MVA.2015.7153209; Zenodo record
+  <https://zenodo.org/records/3886553> (doi:10.5281/zenodo.3886553), CC BY 4.0,
+  non-commercial research use; code <https://github.com/cpra/mva15>. The target domain: only
+  its photos are read, for inference; two of them ship in `samples/`.
+- No external labeled data is used (r_i = 1.0). The candidates checked and why none was used
+  (no download or licence, or built from our own or the target boards) are in the notes.
+
+Pretrained weights, downloaded by `scripts/fetch_weights.sh`:
+
+- EfficientNet-B0 ImageNet-1k weights from timm (`efficientnet_b0.ra_in1k`, Apache 2.0): the
+  backbone. ImageNet: Deng et al., "ImageNet: A Large-Scale Hierarchical Image Database", CVPR
+  2009.
+- Mask2Former COCO instance weights (`facebook/mask2former-swin-tiny-coco-instance`), for every
+  pixel-decoder and transformer-decoder weight that keeps its shape. COCO: Lin et al.,
+  "Microsoft COCO: Common Objects in Context", ECCV 2014.
+- SAM ViT-H (`sam_vit_h_4b8939.pth`, Apache 2.0): offline, to make source training masks; not
+  part of the model.
+- YOLO26-L and YOLO26-N (Ultralytics, AGPL-3.0): offline, for our own teacher copies and the
+  parameter ceiling; not part of the model.
+- COCO Mask R-CNN v2 from torchvision (BSD-3-Clause): the Assignment I baseline.
+
+Models and methods:
+
+- Cheng et al., "Masked-Attention Mask Transformer for Universal Image Segmentation", CVPR 2022,
+  doi:10.1109/CVPR52688.2022.00135; reference implementation
+  <https://github.com/facebookresearch/Mask2Former>. We build on the Hugging Face Transformers
+  implementation (`Mask2FormerForUniversalSegmentation`) and change it as section 4 lists.
+- Zhu et al., "Deformable DETR: Deformable Transformers for End-to-End Object Detection", ICLR
+  2021: the multi-scale deformable attention of the pixel decoder.
+- Carion et al., "End-to-End Object Detection with Transformers", ECCV 2020: set prediction with
+  one-to-one (Hungarian) matching.
+- Tan and Le, "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks", ICML
+  2019; R. Wightman, PyTorch Image Models (timm), <https://github.com/huggingface/pytorch-image-models>.
+- Kirillov et al., "Segment Anything", ICCV 2023, <https://github.com/facebookresearch/segment-anything>.
+- Ultralytics YOLO26, <https://docs.ultralytics.com/tasks/segment/>: the teacher's detector and
+  the published parameter counts.
+- Selvaraju et al., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based
+  Localization", ICCV 2017.
+- He et al., "Mask R-CNN", ICCV 2017: the Assignment I baseline.
+- Gupta, Dollar and Girshick, "LVIS: A Dataset for Large Vocabulary Instance Segmentation", CVPR
+  2019: repeat-factor sampling of tiles with rare classes.
+
+Considered, not used (from the related-work survey): RobustNet (Choi et al., CVPR 2021) and
+Rein (Wei et al., CVPR 2024) for domain generalization, the second built for backbones far over
+our budget; SAHI (Akyon et al., ICIP 2022), whose sliced inference our tiling already does;
+PointRend (Kirillov et al., CVPR 2020), whose point sampling Mask2Former's stock loss uses and
+our ablation tests (section 7.1); EoMT (Kerssies et al., CVPR 2025) and PEM (Cavagnero et al.,
+CVPR 2024), lighter Mask2Former-style designs whose gains are shown at larger scales.
+
+Software: PyTorch, Hugging Face Transformers, timm, SciPy (`linear_sum_assignment` for the
+matching), pycocotools (RLE, AP), OpenCV, Pillow, NumPy, Matplotlib, PyYAML; Ultralytics and
+segment-anything offline only.
