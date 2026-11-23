@@ -43,6 +43,7 @@ from src.common.render import instance_canvas, run_manifest, save_board, semanti
 from src.common.scoring import paint
 from src.common.taxonomy import ABBREVS, NAMES, NUM_CLASSES
 from src.data.tiles import cut_tile, tile_grid
+from src.instance.board import board_region
 from src.instance.infer import normalize_images, predict_board
 from src.instance.model import load
 from src.semantic.infer import semantic_map
@@ -214,6 +215,7 @@ def run(task, photos, checkpoint, out, gradcam=False, layer=LAYER, device="cpu",
         image = cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
         began = time.time()
         when = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        board = board_region(image, f["board"]) if f.get("board") else None
         pieces, pair = predict_board(
             model,
             image,
@@ -224,6 +226,7 @@ def run(task, photos, checkpoint, out, gradcam=False, layer=LAYER, device="cpu",
             amp=f["amp"],
             nms=f["nms"],
             min_score=f["min_score"],
+            board=board,
         )
         kept, instances = instances_of(pieces, thresholds["instance"])
         labels, scores = semantic_of(pieces, pair, frozen)
@@ -246,6 +249,7 @@ def run(task, photos, checkpoint, out, gradcam=False, layer=LAYER, device="cpu",
                 "file": str(path),
                 "height": height,
                 "width": width,
+                "board_share": None if board is None else round(float(board.mean()), 4),
                 "started": when,
             }
         )

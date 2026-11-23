@@ -174,3 +174,27 @@ def test_grad_cam_maps_come_back_to_the_photo_in_0_to_1(frozen, stand_ins):
     assert len(stand_ins["grad_cam"]) == 1
     cam, targets = inference.explain(net, image, np.zeros_like(labels), [], saved, "x", "semantic")
     assert targets == [] and not cam.any()
+
+
+def test_a_checkpoint_with_the_board_step_keeps_only_what_is_on_the_board(tmp_path, stand_ins):
+    from src.instance.board import BOARD, board_region
+    from tests.test_board import dslr_like
+
+    torch.manual_seed(0)
+    net = model.build(SETTINGS, pretrained=False)
+    saved = {"state_dict": net.state_dict(), "model": SETTINGS}
+    saved |= {
+        "inference": INFERENCE | {"board": BOARD},
+        "thresholds": {"instance": 0.0, "semantic": 0.0},
+    }
+    torch.save(saved, tmp_path / "frozen.ckpt")
+    photo = tmp_path / "photo.jpg"
+    cv2.imwrite(str(photo), dslr_like(board=(160, 120, 220, 150), size=(640, 427)))
+    inference.run("instance", [photo], tmp_path / "frozen.ckpt", tmp_path / "out")
+    [(boards, _, _)] = stand_ins["manifest"]
+    assert 0 < boards[0]["board_share"] < 0.5
+    [(_, _, _, _, _, instances)] = stand_ins["save_board"]
+    region = board_region(cv2.cvtColor(cv2.imread(str(photo)), cv2.COLOR_BGR2RGB))
+    for i in instances:
+        x, y, w, h = i["box"]
+        assert region[y : y + h, x : x + w][i["mask"]].mean() >= 0.5
