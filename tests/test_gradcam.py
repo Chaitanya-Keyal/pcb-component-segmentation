@@ -157,3 +157,34 @@ def test_overlay_is_a_uint8_rgb_image():
 
 def _hooks(module):
     return list(module._forward_hooks)
+
+
+def _from_the_input(model, layer, pixel_values, score_fn):
+    """Grad-CAM the textbook way: the input needs a gradient, so the graph runs from it."""
+    held = []
+    handle = model.get_submodule(f"model.{layer}").register_forward_hook(
+        lambda _m, _i, out: held.append(out[0] if isinstance(out, tuple) else out)
+    )
+    try:
+        with torch.enable_grad():
+            outputs = model(pixel_values=pixel_values.detach().clone().requires_grad_(True))
+            (grad,) = torch.autograd.grad(score_fn(outputs), held[0])
+            cam = torch.relu((grad.mean(dim=(2, 3), keepdim=True) * held[0]).sum(dim=1))
+    finally:
+        handle.remove()
+        model.zero_grad(set_to_none=True)
+    cam = torch.nn.functional.interpolate(
+        cam[None].detach(), size=pixel_values.shape[-2:], mode="bilinear", align_corners=False
+    )
+    return cam[0, 0].numpy()
+
+
+@pytest.mark.parametrize("layer", LAYERS)
+@pytest.mark.parametrize("score", ["semantic", "instance"])
+def test_the_graph_from_the_layer_gives_the_maps_of_a_graph_from_the_input(
+    model, pixels, layer, score
+):
+    score_fn = semantic_score(3) if score == "semantic" else instance_score(0, 1)
+    ours = grad_cam(model, layer, pixels, score_fn)
+    assert np.allclose(ours, _from_the_input(model, layer, pixels, score_fn), rtol=1e-5, atol=1e-7)
+    assert all(p.requires_grad for p in model.parameters())  # the flags are given back
