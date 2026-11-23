@@ -651,7 +651,9 @@ boards, on a CPU too.
   files stayed unopened until the last model was frozen. Our copies are not the instructor's
   teacher, so no score against them is presented as a benchmark score. Runs trained on the
   annotations carry `teacher_version: none`; a run trained on a copy's labels names that copy.
-  `pseudo_metrics` stay empty, since no teacher masks were released.
+  No teacher masks were released, so `pseudo_metrics` hold only the final model's agreement
+  with our own first copy on the public sample of DSLR photos (the diagnostic Sec. 7 allows),
+  with that copy's instances cleaned by the dataset's board masks as T3 cleans the teacher's.
 - **Names.** Scores against the teacher's masks are pseudo-reference agreement, not accuracy
   against human labels. Every number in this report is measured on source boards against the
   source annotations (SAM-shaped, section 5). The lowres validation boards imitate the DSLR
