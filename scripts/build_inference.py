@@ -41,7 +41,9 @@ def take(path, names):
     for node in ast.parse(text).body:
         if isinstance(node, ast.Assign):
             target = node.targets[0]
-            mine = {t.id for t in (target.elts if isinstance(target, ast.Tuple) else [target])}
+            targets = target.elts if isinstance(target, ast.Tuple) else [target]
+            # an assignment to an attribute or an item (a library setting) names nothing
+            mine = {t.id for t in targets if isinstance(t, ast.Name)}
         else:
             mine = {getattr(node, "name", None)}
         if not mine & set(names):

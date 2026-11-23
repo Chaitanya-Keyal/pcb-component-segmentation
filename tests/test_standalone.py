@@ -46,3 +46,13 @@ def test_it_predicts_what_src_predicts(tmp_path):
         alone["semantic_map"](a_class, a_score, 0.3), semantic_map(b_class, b_score, 0.3)
     )
     assert alone["ABBREVS"][:3] == ["R", "C", "U"] and alone["NUM_CLASSES"] == 25
+
+
+def test_a_module_setting_a_library_attribute_is_still_copied_from(tmp_path):
+    from scripts.build_inference import take
+
+    module = tmp_path / "m.py"
+    module.write_text(
+        "import PIL.Image\n\nPIL.Image.MAX_IMAGE_PIXELS = None\nA = 1\n\n\ndef f():\n    return A\n"
+    )
+    assert take(module, ("A", "f")) == ["A = 1", "def f():\n    return A"]
