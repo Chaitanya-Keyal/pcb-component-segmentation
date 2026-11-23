@@ -1,0 +1,308 @@
+{
+ "run": "m2f_sam_s1337",
+ "enlarge": 4.0,
+ "boards": {
+  "ML450_Bottom1": {
+   "canvas": [
+    3473,
+    4586
+   ],
+   "region_share": 0.1368,
+   "annotated_off_region": 0
+  },
+  "ML450_Bottom2": {
+   "canvas": [
+    2436,
+    3630
+   ],
+   "region_share": 0.177,
+   "annotated_off_region": 0
+  },
+  "ML450_Top2": {
+   "canvas": [
+    3250,
+    3538
+   ],
+   "region_share": 0.1736,
+   "annotated_off_region": 0
+  },
+  "RPI3B_Bottom": {
+   "canvas": [
+    979,
+    1498
+   ],
+   "region_share": 0.1979,
+   "annotated_off_region": 0
+  },
+  "STK644": {
+   "canvas": [
+    3507,
+    4485
+   ],
+   "region_share": 0.2269,
+   "annotated_off_region": 0
+  },
+  "Spartan6Redux_Bottom": {
+   "canvas": [
+    481,
+    767
+   ],
+   "region_share": 0.1961,
+   "annotated_off_region": 0
+  },
+  "Spartan6_Bottom": {
+   "canvas": [
+    589,
+    691
+   ],
+   "region_share": 0.1524,
+   "annotated_off_region": 0
+  },
+  "Spartan6_Top": {
+   "canvas": [
+    384,
+    516
+   ],
+   "region_share": 0.2851,
+   "annotated_off_region": 0
+  },
+  "XLVDSproSupply_Bottom1": {
+   "canvas": [
+    3317,
+    3162
+   ],
+   "region_share": 0.184,
+   "annotated_off_region": 0
+  },
+  "XLVDSproSupply_Bottom2": {
+   "canvas": [
+    1996,
+    3670
+   ],
+   "region_share": 0.2716,
+   "annotated_off_region": 0
+  },
+  "Zedboard": {
+   "canvas": [
+    5002,
+    4818
+   ],
+   "region_share": 0.1573,
+   "annotated_off_region": 0
+  },
+  "pcb_100f_cc_34": {
+   "canvas": [
+    5910,
+    7584
+   ],
+   "region_share": 0.1338,
+   "annotated_off_region": 0
+  },
+  "pcb_105f_cc_33": {
+   "canvas": [
+    5868,
+    5545
+   ],
+   "region_share": 0.2012,
+   "annotated_off_region": 0
+  },
+  "pcb_107b_cc_34": {
+   "canvas": [
+    4650,
+    4065
+   ],
+   "region_share": 0.2859,
+   "annotated_off_region": 0
+  },
+  "pcb_11f_cc_11": {
+   "canvas": [
+    2709,
+    2649
+   ],
+   "region_share": 0.2807,
+   "annotated_off_region": 0
+  },
+  "pcb_14b_cc_11": {
+   "canvas": [
+    1945,
+    5528
+   ],
+   "region_share": 0.2626,
+   "annotated_off_region": 0
+  },
+  "pcb_14f_cc_11": {
+   "canvas": [
+    4343,
+    3451
+   ],
+   "region_share": 0.1741,
+   "annotated_off_region": 0
+  },
+  "pcb_21f_cc_12": {
+   "canvas": [
+    4868,
+    8325
+   ],
+   "region_share": 0.1816,
+   "annotated_off_region": 0
+  },
+  "pcb_32b_cc_12": {
+   "canvas": [
+    3977,
+    4109
+   ],
+   "region_share": 0.3228,
+   "annotated_off_region": 0
+  },
+  "pcb_37f_cc_11": {
+   "canvas": [
+    2581,
+    3967
+   ],
+   "region_share": 0.3227,
+   "annotated_off_region": 0
+  },
+  "pcb_44f_cc_16": {
+   "canvas": [
+    3337,
+    5064
+   ],
+   "region_share": 0.3036,
+   "annotated_off_region": 0
+  },
+  "pcb_70f_cc_32": {
+   "canvas": [
+    2689,
+    3350
+   ],
+   "region_share": 0.166,
+   "annotated_off_region": 0
+  },
+  "pcb_83f_cc_34": {
+   "canvas": [
+    4041,
+    7349
+   ],
+   "region_share": 0.1921,
+   "annotated_off_region": 0
+  },
+  "pcb_88b_cc_34": {
+   "canvas": [
+    3504,
+    4183
+   ],
+   "region_share": 0.2407,
+   "annotated_off_region": 0
+  },
+  "pcb_90f_cc_34": {
+   "canvas": [
+    5566,
+    3509
+   ],
+   "region_share": 0.2352,
+   "annotated_off_region": 0
+  },
+  "pcb_92b_cc_33": {
+   "canvas": [
+    5502,
+    4969
+   ],
+   "region_share": 0.2504,
+   "annotated_off_region": 0
+  },
+  "pcb_92f_cc_33": {
+   "canvas": [
+    5391,
+    7806
+   ],
+   "region_share": 0.1834,
+   "annotated_off_region": 0
+  },
+  "pcb_99f_cc_35": {
+   "canvas": [
+    2946,
+    3393
+   ],
+   "region_share": 0.2577,
+   "annotated_off_region": 0
+  }
+ },
+ "without_step": {
+  "ML450_Bottom1": {
+   "candidates": 428,
+   "candidates_off_board": 13,
+   "off_board_at_0.8": 1,
+   "map_pixels_off_board_at_0.5": 8058249,
+   "skipping_changes_nothing": true
+  },
+  "ML450_Bottom2": {
+   "candidates": 235,
+   "candidates_off_board": 7,
+   "off_board_at_0.8": 1,
+   "map_pixels_off_board_at_0.5": 4411714,
+   "skipping_changes_nothing": true
+  },
+  "ML450_Top2": {
+   "candidates": 921,
+   "candidates_off_board": 18,
+   "off_board_at_0.8": 1,
+   "map_pixels_off_board_at_0.5": 5597406,
+   "skipping_changes_nothing": true
+  },
+  "RPI3B_Bottom": {
+   "candidates": 220,
+   "candidates_off_board": 3,
+   "off_board_at_0.8": 1,
+   "map_pixels_off_board_at_0.5": 706061,
+   "skipping_changes_nothing": true
+  }
+ },
+ "shifted": {
+  "c1": 0.3153,
+  "semantic_threshold": 0.6,
+  "f1_sem": 0.3388,
+  "miou": 0.2448,
+  "c2": 0.6302,
+  "instance_threshold": 0.82,
+  "f1_inst": 0.7403,
+  "precision_inst": 0.7649,
+  "recall_inst": 0.7173,
+  "ap50": 0.2997,
+  "map": 0.1931,
+  "mean_iou_matched": 0.8021,
+  "mean_dice_matched": 0.8859,
+  "proxy": 13.8668
+ },
+ "canvas": {
+  "c1": 0.2944,
+  "semantic_threshold": 0.75,
+  "f1_sem": 0.3164,
+  "miou": 0.2284,
+  "c2": 0.6309,
+  "instance_threshold": 0.8,
+  "f1_inst": 0.74,
+  "precision_inst": 0.7585,
+  "recall_inst": 0.7223,
+  "ap50": 0.3036,
+  "map": 0.195,
+  "mean_iou_matched": 0.8024,
+  "mean_dice_matched": 0.8862,
+  "proxy": 13.6272
+ },
+ "alone": {
+  "c1": 0.3208,
+  "semantic_threshold": 0.5,
+  "f1_sem": 0.3451,
+  "miou": 0.2479,
+  "c2": 0.6279,
+  "instance_threshold": 0.8,
+  "f1_inst": 0.7425,
+  "precision_inst": 0.7596,
+  "recall_inst": 0.7261,
+  "ap50": 0.2841,
+  "map": 0.1769,
+  "mean_iou_matched": 0.8011,
+  "mean_dice_matched": 0.8851,
+  "proxy": 13.896
+ }
+}

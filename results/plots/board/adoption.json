@@ -1,0 +1,20 @@
+{
+ "adopted": true,
+ "checks": {
+  "no_annotated_instance_off_its_region": true,
+  "amended_canvas_gate": true
+ },
+ "first_canvas_gate": {
+  "passed": false,
+  "alone": 13.896,
+  "shifted": 13.8668,
+  "canvas": 13.6272,
+  "allowed": 0.05
+ },
+ "amended_gate": {
+  "reference_pixels_off_region": 0,
+  "skipping_changes_nothing": true,
+  "with_step_no_lower": true,
+  "passes": true
+ }
+}

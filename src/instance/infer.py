@@ -30,6 +30,7 @@ from src.segmentation.stitch import Piece, piece, stitch
 
 MIN_SCORE = 0.05  # a query scoring less is not a candidate
 MERGE_IOU = 0.5  # pieces of two tiles are one component from this IoU in the area they share
+ON_BOARD = 0.5  # with a board region, an instance is kept with at least this share of it on it
 
 
 def normalize(images):
@@ -104,13 +105,21 @@ def predict_board(
     amp=True,
     nms=None,
     min_score=MIN_SCORE,
+    board=None,
 ):
     """For an H x W x 3 uint8 RGB board: its stitched instances (Pieces) and its semantic pair
     (class, score x 255; both H x W uint8), all in the board's own pixels. A piece's origin is
-    the tile (its corner in the enlarged board) and the query that predicted it."""
+    the tile (its corner in the enlarged board) and the query that predicted it.
+
+    board: None, or H x W bool, True where the photo shows the board (src/instance/board.py).
+    Tiles that stay more than a tile's width from it are not predicted, and of the rest only
+    what lies on it is kept: instances with at least ON_BOARD of their mask on it, and the
+    semantic map on it."""
     model.eval()
     device = next(model.parameters()).device
     height, width = image.shape[:2]
+    if board is not None and not board.any():
+        board = None
     if scale != 1.0:
         size = (round(width * scale), round(height * scale))
         image = cv2.resize(
@@ -118,6 +127,8 @@ def predict_board(
         )
     h, w = image.shape[:2]
     starts = tile_grid(w, h, tile, overlap)
+    if board is not None:
+        starts = near_board(starts, board, tile, w / width, h / height)
     pieces = []
     sem_class, sem_score = np.zeros((h, w), np.uint8), np.zeros((h, w), np.uint8)
     for i in range(0, len(starts), batch_size):
@@ -147,14 +158,37 @@ def predict_board(
     pieces = stitch(pieces, merge_iou)
     if nms:
         pieces = mask_nms(pieces, nms)
-    if scale == 1.0:
-        return pieces, (sem_class, sem_score)
-    pieces = [q for q in (rescale(p, 1 / scale, height, width) for p in pieces) if q is not None]
-    back = [
-        cv2.resize(m, (width, height), interpolation=cv2.INTER_NEAREST)
-        for m in (sem_class, sem_score)
-    ]
-    return pieces, (back[0], back[1])
+    if scale != 1.0:
+        pieces = [
+            q for q in (rescale(p, 1 / scale, height, width) for p in pieces) if q is not None
+        ]
+        sem_class, sem_score = (
+            cv2.resize(m, (width, height), interpolation=cv2.INTER_NEAREST)
+            for m in (sem_class, sem_score)
+        )
+    if board is not None:
+        return keep_on_board(pieces, (sem_class, sem_score), board)
+    return pieces, (sem_class, sem_score)
+
+
+def near_board(starts, board, tile, sx, sy):
+    """The tile corners (in the resized board's pixels; sx, sy its scale) whose tile comes within
+    a tile's width of the board's bounding box: the others hold background only."""
+    rows, cols = np.flatnonzero(board.any(axis=1)), np.flatnonzero(board.any(axis=0))
+    x0, x1 = cols[0] * sx - tile, (cols[-1] + 1) * sx + tile
+    y0, y1 = rows[0] * sy - tile, (rows[-1] + 1) * sy + tile
+    return [(x, y) for x, y in starts if x < x1 and x + tile > x0 and y < y1 and y + tile > y0]
+
+
+def keep_on_board(pieces, semantic, board):
+    """The pieces with at least ON_BOARD of their mask on the board, and the semantic pair set to
+    background (0, 0) off it."""
+    kept = []
+    for p in pieces:
+        h, w = p.mask.shape
+        if board[p.y : p.y + h, p.x : p.x + w][p.mask].mean() >= ON_BOARD:
+            kept.append(p)
+    return kept, tuple(np.where(board, m, 0).astype(np.uint8) for m in semantic)
 
 
 def rescale(p, factor, height, width):
