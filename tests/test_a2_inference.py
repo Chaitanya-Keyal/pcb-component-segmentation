@@ -122,7 +122,7 @@ def stand_ins(monkeypatch):
     stand = {
         "grad_cam": grad_cam,
         "normalize": lambda cam: cam / cam.max() if cam.max() > 0 else cam,
-        "semantic_score": lambda c: ("semantic", c),
+        "semantic_score": lambda c, region=None: ("semantic", c),
         "instance_score": lambda q, c: ("instance", q, c),
         "heatmap_overlay": lambda image, cam: image.copy(),
         "semantic_canvas": lambda labels: np.zeros((*labels.shape, 3), np.uint8),
@@ -154,7 +154,8 @@ def test_a_run_writes_every_board_through_the_renderer(tmp_path, frozen, stand_i
         assert len(explained) == inference.INSTANCES
         assert all(f[0] == "instance" for f in explained)
     else:
-        assert len({f for _, _, f in stand_ins["grad_cam"]}) == 1  # one class, several tiles
+        # one class, several tiles
+        assert len({f.class_id for _, _, f in stand_ins["grad_cam"]}) == 1
     assert all(shape == (1, 3, 128, 128) for _, shape, _ in stand_ins["grad_cam"])
     [(boards, threshold, command)] = stand_ins["manifest"]
     assert (boards[0]["board_id"], boards[0]["height"], boards[0]["width"]) == ("rec1", 150, 220)

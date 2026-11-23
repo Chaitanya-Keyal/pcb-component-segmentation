@@ -1120,6 +1120,20 @@ def legend(classes, area, instances):
 # From src/common/inference.py
 
 
+def class_mean(c, region):
+    """A Grad-CAM score for class c on one tile: its semantic score averaged over where c is
+    predicted in the tile (region, tile-sized). An average, not a sum, so a tile that shows more
+    of the class does not outweigh the rest and the stitched map has no seams."""
+
+    def score_fn(outputs):
+        h, w = outputs.masks_queries_logits.shape[-2:]
+        small = cv2.resize(region.astype(np.uint8), (w, h), interpolation=cv2.INTER_AREA) > 0
+        return semantic_score(c, small)(outputs) / max(1, int(small.sum()))
+
+    score_fn.class_id = c
+    return score_fn
+
+
 def explain(model, image, labels, kept, frozen, layer, task):
     """The board's Grad-CAM map in [0, 1] at the photo's size, and what it explains: [the
     class] for Question 1, the pieces of the instances for Question 2."""
@@ -1131,29 +1145,45 @@ def explain(model, image, labels, kept, frozen, layer, task):
         size = (round(width * e), round(height * e))
         big = cv2.resize(image, size, interpolation=cv2.INTER_AREA if e < 1 else cv2.INTER_LINEAR)
     cam = np.zeros(big.shape[:2], np.float32)
+    weight = np.zeros(big.shape[:2], np.float32)
+    # Question 1's map is one map cut into tiles: blended with weights that rise across the
+    # overlap, so neighbouring tiles meet without a seam. Question 2's maps are separate
+    # instances: the largest value is kept where they overlap.
+    ramp = np.minimum(np.arange(1, tile + 1), np.arange(tile, 0, -1)).clip(max=f["overlap"])
+    window = np.outer(ramp, ramp).astype(np.float32) / f["overlap"] ** 2
     device = next(model.parameters()).device
 
     def add(x0, y0, score_fn):
         pixels = torch.from_numpy(cut_tile(big, x0, y0, tile).copy()).permute(2, 0, 1)[None]
         part = cam[y0 : y0 + tile, x0 : x0 + tile]
         here = grad_cam(model, layer, normalize_images(pixels.to(device)), score_fn)
-        np.maximum(part, here[: part.shape[0], : part.shape[1]], out=part)
+        here = here[: part.shape[0], : part.shape[1]]
+        if task == "semantic":
+            w = window[: part.shape[0], : part.shape[1]]
+            part += w * here
+            weight[y0 : y0 + tile, x0 : x0 + tile] += w
+        else:
+            np.maximum(part, here, out=part)
 
     if task == "semantic":
         pixels = np.bincount(labels.ravel(), minlength=NUM_CLASSES + 1)
         pixels[0] = 0
         targets = [int(pixels.argmax())] if pixels.any() else []
         for c in targets:
+            where = (labels == c).astype(np.uint8)
+            if e != 1.0:
+                where = cv2.resize(where, big.shape[1::-1], interpolation=cv2.INTER_NEAREST)
             for x0, y0 in tile_grid(big.shape[1], big.shape[0], tile, f["overlap"]):
-                rows = slice(int(y0 / e), int(np.ceil((y0 + tile) / e)))
-                cols = slice(int(x0 / e), int(np.ceil((x0 + tile) / e)))
-                if (labels[rows, cols] == c).any():
-                    add(x0, y0, semantic_score(c))
+                region = cut_tile(where, x0, y0, tile) > 0
+                if region.any():
+                    add(x0, y0, class_mean(c, region))
     else:
         targets = kept[:INSTANCES]
         for p in targets:
             x0, y0, query = p.origin
             add(x0, y0, instance_score(query, p.label))
+    if task == "semantic":
+        cam = np.divide(cam, weight, out=np.zeros_like(cam), where=weight > 0)
     if e != 1.0:
         cam = cv2.resize(cam, (width, height), interpolation=cv2.INTER_AREA)
     return normalize(cam), targets
@@ -1172,10 +1202,16 @@ def explained(image, cam, targets, task, layer):
         for c in targets:
             text(f"Grad-CAM: {NAMES[c - 1]} ({ABBREVS[c - 1]}) at {layer}", 20, round(50 * size))
     else:
+        # A number at each box, and what the numbers are in one line: labels of neighbouring
+        # small parts would cover each other.
         for k, p in enumerate(targets, 1):
             corner = (p.x + p.mask.shape[1], p.y + p.mask.shape[0])
             cv2.rectangle(out, (p.x, p.y), corner, (255, 255, 255), thick)
-            text(f"{k} {ABBREVS[p.label - 1]} {p.score:.2f}", p.x, max(p.y - 10, round(40 * size)))
+            text(str(k), p.x, max(p.y - round(8 * size), round(40 * size)))
+        what = "  ".join(
+            f"{k} {ABBREVS[p.label - 1]} {p.score:.2f}" for k, p in enumerate(targets, 1)
+        )
+        text(f"Grad-CAM at {layer}: {what}", 20, round(50 * size))
     return out
 
 
