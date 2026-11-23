@@ -233,7 +233,8 @@ not use that mask, so the model itself has to learn that components sit on board
 
 **Recipe** (Mask2Former's own, `config.yml`): AdamW, learning rate 1e-4, backbone at 0.1x,
 weight decay 0.05 (none on norms, biases and embeddings), 250 warmup steps then polynomial
-decay, gradient norm clipped at 0.01, bfloat16 mixed precision, 8 tiles per step, 30 epochs. An
+decay, gradient norm clipped at 0.01, bfloat16 mixed precision, 8 tiles per step, 30 epochs
+(45 for the final model: section 7.1). An
 exponential moving average of the weights (decay 0.999) is what is validated and kept. Deep
 supervision: the loss is applied to the prediction of every decoder layer. Seed 1337.
 
@@ -313,6 +314,7 @@ scored sharp and lowres (shrunk 3x and predicted enlarged: the stand-in for a DS
 | finer masks (stride 2) | 19,099,222 (19,059,766) | 3.9 h | 28.8 GB | 9.39 | 16.66 |
 | pilot: SAM's mask for every component | 18,504,278 (18,464,822) | 3.1 h | 20.7 GB | 9.86 | 17.35 |
 | pilot: teacher copies' labels | 18,504,278 (18,464,822) | 3.2 h | 20.5 GB | 14.55 | 20.29 |
+| a longer schedule: 45 epochs | 18,504,278 (18,464,822) | 3.6 h | 20.6 GB | 9.15 | 16.66 |
 
 The two losses are summed over different points, so their values do not compare across the
 first two rows, and the runs on other labels have other targets; the scores below compare.
@@ -328,12 +330,22 @@ Validation, at each run's own thresholds (`results/plots/ablation_*.png`):
 | stride 2 | 13.47 | 0.313 | 0.619 | 0.307 | 0.596 | 0.704 | 0.273 | 0.174 |
 | SAM masks for all | 13.71 | 0.313 | 0.634 | 0.325 | 0.597 | 0.704 | 0.278 | 0.168 |
 | teacher labels | 12.67 | 0.265 | 0.593 | 0.279 | 0.579 | 0.698 | 0.224 | 0.135 |
+| 45 epochs | 14.19 | 0.337 | 0.652 | 0.323 | 0.621 | 0.732 | 0.288 | 0.185 |
 
 Once the first model was frozen with photos enlarged 4x (section 7.2), runs were compared with
 the lowres boards enlarged 4x as well: planned 14.02, stock loss 13.97, masks as annotated
-13.79, stride 2 13.54. None beat the planned model, so the model frozen first is the final one
-(`results/plots/final_choice.json`). The two pilot runs are judged against a teacher copy
-instead (section 7.4).
+13.79, stride 2 13.54, and the planned model trained for 45 epochs 14.23. That one beat the
+planned model by more than the band, so it was trained again on every board and frozen: it is
+the final model (`results/plots/final_choice.json`). The two pilot runs are judged against a
+teacher copy instead (section 7.4).
+
+- **The longer schedule** gains on the sharp boards only (14.58 against 14.15); on the lowres
+  ones, the DSLR stand-in, it is level (13.89 against 13.90). Its validation loss was lowest
+  near epoch 25 and rose after, while the score kept rising to the last epoch: the loss
+  punishes over-confident probabilities, the score counts thresholded decisions, and a
+  schedule that decays to zero at its last epoch lifts every run's score at the end. So more
+  epochs fit the source boards better without transferring better, and no longer schedule was
+  tried.
 
 - **The loss change** does not help, and does not hurt: the gap is 0.013 of 28.
   Drawing the 28 boards again with replacement 2,000 times, the same boards for both runs
