@@ -16,6 +16,9 @@ for f in "${large[@]}"; do
 done
 cmp -s checkpoints/best_semantic.ckpt checkpoints/best_instance.ckpt \
   || { echo "best_semantic.ckpt and best_instance.ckpt differ: freeze again" >&2; exit 1; }
+frozen=$(sed -n 's/.*"sha256": "\([0-9a-f]*\)".*/\1/p' results/plots/freeze.json)
+[ "$(sha256sum checkpoints/best_instance.ckpt | cut -d' ' -f1)" = "$frozen" ] \
+  || { echo "best_instance.ckpt is not the model results/plots/freeze.json records" >&2; exit 1; }
 git diff --quiet HEAD || echo "note: uncommitted changes are not in the archive" >&2
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
