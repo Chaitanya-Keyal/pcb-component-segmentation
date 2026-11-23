@@ -313,10 +313,12 @@ def test_the_dslr_diagnostic_scores_the_frozen_run_against_the_teacher_copy(tmp_
     a2_runs.FROZEN.parent.mkdir(parents=True)
     a2_runs.FROZEN.write_text(json.dumps(frozen))
     ours = [blob(10, 10, 20, 10, 1, 0.9), blob(50, 50, 30, 30, 2, 0.8), blob(5, 70, 9, 9, 3, 0.3)]
+    ours.append(blob(100, 60, 12, 12, 1, 0.95))  # off the board: matches nothing
     copy = [blob(11, 10, 20, 10, 1, 0.7), blob(50, 50, 30, 30, 4, 0.9), blob(80, 5, 9, 9, 3, 0.1)]
     copy.append(blob(100, 80, 15, 15, 2, 0.8))  # off the board: the board mask drops it
     classes = np.zeros((100, 120), np.uint8)
     classes[10:20, 10:30] = 1
+    classes[90:100, 100:110] = 2  # painted off the board
     pair = (classes, (classes > 0).astype(np.uint8) * 255)
     for name, pieces, semantic in (
         ("run_s1337_board", ours, pair),  # the board step is frozen on: its own folder
@@ -340,19 +342,31 @@ def test_the_dslr_diagnostic_scores_the_frozen_run_against_the_teacher_copy(tmp_
     out = json.loads((tmp_path / "results/plots/teacher/dslr_run_s1337.json").read_text())
     four = out["teacher_enlarged_4x"]
     at = four["at_the_frozen_thresholds"]
-    # at 0.5 we keep two instances; the copy has two on the board (0.1 is under its
+    # at 0.5 we keep three instances; the copy has two on the board (0.1 is under its
     # confidence, the one off the board is dropped): one match
-    assert (at["precision_inst"], at["recall_inst"]) == (0.5, 0.5)
+    assert (round(at["precision_inst"], 4), at["recall_inst"]) == (0.3333, 0.5)
     assert four["reference_instances_off_the_board_dropped"] == 1
     assert four["per_class"]["R"] == {
         "reference": 1,
-        "predicted": 1,
+        "predicted": 2,
         "matched": 1,
-        "precision": 1.0,
+        "precision": 0.5,
         "recall": 1.0,
     }
     assert len(four["instance_curves"]["f1"]) == len(four["instance_curves"]["thresholds"])
     assert out["teacher_enlarged_1x"]["at_the_frozen_thresholds"]["recall_inst"] == 1.0
+    off = out["off_the_board"]["ours"]  # against the board mask, at the frozen thresholds
+    assert (off["instances"], off["instances_off"]) == (3, 1)
+    assert (off["pixels"], off["pixels_off"]) == (300, 100)
+    assert off["by_class"]["R"] == {
+        "instances": 2,
+        "instances_off": 1,
+        "pixels": 200,
+        "pixels_off": 0,
+    }
+    assert off["photos"]["pcb1_rec1"]["largest_instance_share_of_photo"] == round(900 / 12000, 4)
+    assert out["off_the_board"]["baseline"]["instances"] == 1
+    assert "pixels" not in out["off_the_board"]["baseline"]["photos"]["pcb1_rec1"]
     base = out["baseline_against_the_same_reference"]
     # its one instance at 0.9 matches one of the two references on the board
     assert base["threshold"] == 0.5

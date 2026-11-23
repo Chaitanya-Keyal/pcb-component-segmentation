@@ -408,18 +408,62 @@ def diagnostic(run):
     out = {"run": run, "predictions": mine.name, "teacher": f"{NAME} at confidence {CONF}"}
     out["thresholds"] = t
 
+    def board_mask(meta):
+        """The dataset's whole-board mask of a photo (True on the board), or None."""
+        mask = (PHOTOS / meta["file"]).with_name(f"{pathlib.Path(meta['file']).stem}-mask.png")
+        board = cv2.imread(str(mask), cv2.IMREAD_GRAYSCALE)
+        return None if board is None else board > 0
+
     def reference(e):
         """Each photo's copy instances at confidence CONF on the board, and how many were off."""
         refs, dropped = {}, 0
         for photo, meta in ours.items():
             found = [r for r in read(DSLR / f"{NAME}_x{e}" / f"{photo}.npz")[0] if r.score >= CONF]
-            mask = (PHOTOS / meta["file"]).with_name(f"{pathlib.Path(meta['file']).stem}-mask.png")
-            board = cv2.imread(str(mask), cv2.IMREAD_GRAYSCALE)
+            board = board_mask(meta)
             if board is not None:
-                kept = [r for r in found if on_board(r, board > 0) >= 0.5]
+                kept = [r for r in found if on_board(r, board) >= 0.5]
                 dropped, found = dropped + len(found) - len(kept), kept
             refs[photo] = found
         return refs, dropped
+
+    def off_board(folder, ti, ts):
+        """What a model keeps off the dataset's board masks at its thresholds: instances with
+        less than half of their mask on the board, and semantic pixels, per class and per photo
+        (reported only, like everything read from the masks)."""
+        found = json.loads((folder / "done.json").read_text())["photos"]
+        by_class = collections.defaultdict(lambda: [0, 0, 0, 0])  # instances, off; pixels, off
+        photos = {}
+        for photo, meta in ours.items():
+            board = board_mask(meta)
+            if board is None:
+                continue
+            pieces, pair = read(folder / f"{photo}.npz")
+            kept = [p for p in pieces if p.score >= ti]
+            for p in kept:
+                row = by_class[ABBREVS[p.label - 1]]
+                row[0] += 1
+                row[1] += on_board(p, board) < 0.5
+            largest = max((int(p.mask.sum()) for p in kept), default=0)
+            photos[photo] = {
+                "board_found": found[photo].get("board_share") is not None,
+                "instances": len(kept),
+                "instances_off": sum(on_board(p, board) < 0.5 for p in kept),
+                "largest_instance_share_of_photo": round(largest / board.size, 4),
+            }
+            if pair is not None:
+                painted = np.where(pair[1] >= ts * 255, pair[0], 0)
+                every = np.bincount(painted.ravel(), minlength=len(ABBREVS) + 1)
+                off = np.bincount(painted[~board], minlength=len(ABBREVS) + 1)
+                for c in np.flatnonzero(every[1:]):
+                    by_class[ABBREVS[c]][2] += int(every[c + 1])
+                    by_class[ABBREVS[c]][3] += int(off[c + 1])
+                photos[photo] |= {"pixels": int(every[1:].sum()), "pixels_off": int(off[1:].sum())}
+        keys = ("instances", "instances_off", "pixels", "pixels_off")
+        totals = {k: sum(r[i] for r in by_class.values()) for i, k in enumerate(keys)}
+        return totals | {
+            "by_class": {c: dict(zip(keys, r, strict=True)) for c, r in sorted(by_class.items())},
+            "photos": photos,
+        }
 
     def scored(folder, refs, ti, ts):
         scores = Scores()
@@ -470,6 +514,13 @@ def diagnostic(run):
             base = scored(DSLR / (BASELINE + suffix), refs, own, own)
             out["baseline_against_the_same_reference"] = base | {"run": BASELINE, "threshold": own}
             print(f"baseline at {own}: {base['at_the_frozen_thresholds']}")
+            out["off_the_board"] = {
+                "ours": off_board(mine, t["instance"], t["semantic"]),
+                "baseline": off_board(DSLR / (BASELINE + suffix), own, own),
+            }
+            for who, o in out["off_the_board"].items():
+                totals = {k: v for k, v in o.items() if k not in ("by_class", "photos")}
+                print(f"off the board, {who}: {totals}")
     path = pathlib.Path("results/plots/teacher")
     path.mkdir(parents=True, exist_ok=True)
     (path / f"dslr_{run}.json").write_text(json.dumps(out, indent=2) + "\n")
