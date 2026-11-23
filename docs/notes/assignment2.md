@@ -244,6 +244,10 @@ Rules, fixed before any of it ran:
      the changed tiling makes (checked on the boards alone with the grid shifted);
    - with tiles off the board skipped, the kept instances and the semantic map are exactly the
      ones without skipping.
+
+   In numbers (fixed before the canvas run had a result): on the lowres validation boards at
+   4x with the planned run, the canvas with the step may score at most max(|shifted - alone|,
+   0.05) of 28 below the shifted boards (`scripts/a2_board.py decide`).
 2. **Reported, not decisive:** how many instances and pixels the model puts off the board on
    the pasted boards without the step.
 3. **Frozen with the checkpoint's inference settings before any DSLR output is opened.** On and

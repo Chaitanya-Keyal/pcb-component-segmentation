@@ -3,6 +3,7 @@ docs/notes/assignment2.md, "Keeping the answer on the board").
 
     python -m scripts.a2_board source     # every source photo: no annotated instance falls off
     python -m scripts.a2_board padded     # validation boards on a DSLR-like canvas
+    python -m scripts.a2_board decide     # the rule applied to the two: adopted or not
     python -m scripts.a2_board masks      # after the freeze only: the region against board masks
 
 source: over every source board (training, validation and test), sharp and lowres, the board
@@ -15,6 +16,11 @@ does), and the board on a DSLR-like canvas predicted with the step. Both are com
 boards alone (the run's eval.json). On the first --without boards the canvas is predicted
 without the step as well: what the model puts off the board, and whether the step's skipped
 tiles change anything it keeps.
+
+decide: adopted when no annotated instance of any source photo falls off its region, the
+canvas with the step scores no lower than the shifted boards by more than the tiling's own
+difference (|shifted - alone|, at least TILING), and skipping tiles changed nothing kept.
+Written to results/plots/board/adoption.json, which scripts/a2_freeze.py reads.
 
 masks: run once, after the step is frozen: over every DSLR photo, how much of the dataset's
 board mask the region covers, and their IoU. A reported check, never a choice.
@@ -48,6 +54,8 @@ LOWRES = 3
 RUN = "m2f_sam_s1337"  # the planned run, validated on boards it never saw
 ENLARGE = 4.0  # as frozen
 DSLR = pathlib.Path("data/raw/pcb_dslr")
+TILING = 0.05  # of 28: the least difference a changed tiling is allowed
+ADOPTION = OUT / "adoption.json"
 
 
 def boards(split):
@@ -209,6 +217,28 @@ def padded(without):
         print(what, {k: record[what][k] for k in ("proxy", "c1", "c2")})
 
 
+def decide():
+    source = json.loads((OUT / "source.json").read_text())
+    pad = json.loads((OUT / "padded.json").read_text())
+    alone, shifted, canvas_ = (pad[k]["proxy"] for k in ("alone", "shifted", "canvas"))
+    allowed = max(abs(shifted - alone), TILING)
+    checks = {
+        "no_annotated_instance_off_its_region": sum(r["lost"] for r in source["rows"].values())
+        == 0,
+        "canvas_within_the_tiling_difference": canvas_ >= shifted - allowed,
+        "skipping_tiles_changes_nothing": all(
+            r["skipping_changes_nothing"] for r in pad["without_step"].values()
+        ),
+    }
+    record = {
+        "adopted": all(checks.values()),
+        "checks": checks,
+        "scores": {"alone": alone, "shifted": shifted, "canvas": canvas_, "allowed": allowed},
+    }
+    ADOPTION.write_text(json.dumps(record, indent=1) + "\n")
+    print(record)
+
+
 def masks():
     """The region against the dataset's board masks, over every DSLR photo (after the freeze)."""
     rows = {}
@@ -246,10 +276,10 @@ def masks():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=["source", "padded", "masks"])
+    parser.add_argument("what", choices=["source", "padded", "decide", "masks"])
     parser.add_argument("--without", type=int, default=4, help="boards also run without the step")
     args = parser.parse_args()
     if args.what == "padded":
         padded(args.without)
     else:
-        {"source": source, "masks": masks}[args.what]()
+        {"source": source, "decide": decide, "masks": masks}[args.what]()

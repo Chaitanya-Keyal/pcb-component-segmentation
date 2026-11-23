@@ -12,7 +12,9 @@ boards held out), by rules fixed before any run had finished:
 - same-class mask NMS: off unless it scores better by BAND or more at that enlargement;
 - the semantic map: the model's own (src/instance/infer.py) unless the map painted from the
   instances scores better by BAND or more under these settings;
-- the two thresholds: the best ones under these settings.
+- the two thresholds: the best ones under these settings;
+- keeping the answer on the board (src/instance/board.py): on once scripts/a2_board.py has
+  adopted it, by the rules in docs/notes/assignment2.md; its settings go into the checkpoint.
 
 The score is the one every choice is made by (12 C1 + 16 C2, scripts/a2_runs.py), on the lowres
 validation boards, the stand-in for a DSLR photo. Rows the run's eval.json lacks are scored
@@ -31,9 +33,10 @@ import shutil
 
 import torch
 
-from scripts import a2_eval
+from scripts import a2_board, a2_eval
 from scripts.a2_runs import BAND, CHOICE, FROZEN
 from src.common.taxonomy import ABBREVS
+from src.instance.board import BOARD
 from src.instance.infer import MERGE_IOU, MIN_SCORE
 from src.instance.model import count_params, load
 from src.instance.train import save
@@ -69,6 +72,8 @@ def main():
     painted = rows[a2_eval.label(enlarge, painted=True, nms=nms)]
     paint = painted["proxy"] - row["proxy"] >= BAND
 
+    adoption = a2_board.ADOPTION
+    on_board = adoption.exists() and json.loads(adoption.read_text())["adopted"]
     best_pt = f"checkpoints/a2/{choice['final_run']}/best.pt"
     saved = torch.load(best_pt, map_location="cpu", weights_only=True)
     s = saved["settings"]
@@ -84,6 +89,7 @@ def main():
             "nms": nms,
             "semantic_from": "instances" if paint else "queries",
             "amp": s["amp"],
+            "board": BOARD if on_board else None,
         },
         "thresholds": {
             "instance": row["instance_threshold"],
