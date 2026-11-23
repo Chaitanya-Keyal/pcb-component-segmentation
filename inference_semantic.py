@@ -914,9 +914,13 @@ def grad_cam(model, layer, pixel_values, score_fn):
     score_fn: outputs -> scalar tensor (semantic_score or instance_score).
     Returns an H x W float32 array at the input size, finite and >= 0, not normalized.
 
-    One forward pass with a hook on the layer, one backward pass from the score. The hook is
-    removed also when an error occurs; the model's mode and weights are left as they were and no
-    parameter keeps a gradient.
+    One forward pass with a hook on the layer, one backward pass from the score. The graph to
+    differentiate starts at the layer: the weights are frozen for the pass and the hook hands
+    on a copy of the layer's output that needs a gradient, so nothing computed before the layer
+    is kept for the backward pass (on a CPU, a 1024 px tile otherwise holds gigabytes of
+    activations). The gradient at the layer is the same as with a graph from the input. The
+    hook is removed also when an error occurs; the model's mode, weights and requires_grad
+    flags are left as they were and no parameter keeps a gradient.
     """
     if pixel_values.ndim != 4 or pixel_values.shape[0] != 1:
         raise ValueError(f"expected one image (1 x 3 x H x W), got {tuple(pixel_values.shape)}")
@@ -924,15 +928,18 @@ def grad_cam(model, layer, pixel_values, score_fn):
     held = []
 
     def keep(_module, _inputs, output):
-        held.append(output[0] if isinstance(output, tuple) else output)
+        first = output[0] if isinstance(output, tuple) else output
+        start = first.detach().requires_grad_(True)  # where the graph begins
+        held.append(start)
+        passed = start.clone()  # not a leaf, so later in-place operations stay allowed
+        return (passed, *output[1:]) if isinstance(output, tuple) else passed
 
+    flags = [p.requires_grad for p in model.parameters()]
     handle = module.register_forward_hook(keep)
     try:
+        model.requires_grad_(False)
         with torch.enable_grad():
-            # An input that needs a gradient makes sure there is a graph to differentiate,
-            # whether or not the weights are frozen.
-            pixels = pixel_values.detach().clone().requires_grad_(True)
-            outputs = model(pixel_values=pixels)
+            outputs = model(pixel_values=pixel_values.detach())
             activation = held[0]
             (grad,) = torch.autograd.grad(score_fn(outputs), activation)
             weight = grad.mean(dim=(2, 3), keepdim=True)
@@ -942,6 +949,8 @@ def grad_cam(model, layer, pixel_values, score_fn):
             )
     finally:
         handle.remove()
+        for p, flag in zip(model.parameters(), flags, strict=True):
+            p.requires_grad_(flag)
         model.zero_grad(set_to_none=True)
     return cam[0, 0].cpu().numpy().astype(np.float32)
 
