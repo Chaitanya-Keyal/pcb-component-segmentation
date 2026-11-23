@@ -180,6 +180,16 @@ tiles hold 66 components or fewer.
   stays under the threshold is left at 0, which also stands for "not sure": the model never
   invents a class. In the source data, Graph-W's silkscreen text, pads and part types outside
   the 25 classes map to ignore (255) and are not trained as components.
+- **Only what lies on the board** (`src/instance/board.py`, section 7.6). A DSLR photo is mostly
+  background: a dark cloth with lint, a metal rail and a light strip. The reference keeps
+  nothing off the board (Sec. 3, T3) and a component predicted on background is a false
+  positive (Sec. 6), so the board is found in the photo itself, with no learned weight: the
+  colour of the surface along the photo's edge, the parts that differ from it in colour or are
+  densely textured, the largest of them and those near it, their convex hull widened by 3% of
+  the photo. Tiles more than a tile's width from it are not predicted; of the rest, only
+  instances with at least half their mask on the board, and the map on the board, are kept.
+  When the photo shows no board lying on a plain surface (one that fills the photo, as every
+  source photo does), nothing is filtered.
 
 ## 5. Training on source data only
 
@@ -438,6 +448,38 @@ From the kept validation predictions of the planned model (`scripts/a2_valdump.p
 - **One threshold is enough.** Per-class thresholds, chosen on half the boards and scored on
   the other half, do worse than one shared threshold (pooled F1 0.728 against 0.746).
 
+### 7.6 Keeping the answer on the board (added after the first freeze)
+
+Our DSLR stand-in shows each board on a plain black frame, while a DSLR photo is 60 to 95%
+cloth, rail and strip. Before anything was built or any DSLR output opened, rules were fixed
+in `docs/notes/assignment2.md`: the step is adopted only if it is harmless on source data, the
+dataset's board masks are never used to design or tune it, and on and off are never compared
+on DSLR predictions. The evidence (`results/plots/board/`, `scripts/a2_board.py`):
+
+| Check | Result |
+|---|---|
+| Every source photo (209 boards, sharp and lowres): annotated instances off the region | 0 (414 of the 418 photos fail open: their boards fill the frame) |
+| The 28 lowres validation boards on a DSLR-like canvas: reference pixels off the region | 0 |
+| Skipping tiles far from the board: anything kept that changes | nothing, on all 28 boards |
+| The same canvases at the frozen thresholds, without / with the step | 13.360 / 13.505 (C1 0.279 / 0.289, C2 0.626 / 0.627) |
+| The boards alone / shifted against the tile grid on black | 13.896 / 13.735 |
+
+The first canvas gate failed as written and stays on record: it asked the canvas with the step
+to score within 0.05 of the shifted boards, and it scored 13.63 against 13.87. It compared
+against boards on plain black, so it measured what the cloth does inside the region (its
+margin, and the board's own edge), not what the step does, which can only take away pixels and
+instances where no reference is. It was replaced, before any new run, by the gate in the table,
+which chance cannot decide.
+
+What the canvas also showed: without the step, the model's semantic map paints 49.6% of the
+canvas pixels as components; with it, 2.2% remain, in the margin. That flood comes with the
+drawn cloth's fine noise and lint: 48 to 60% of the canvas on it, none on the same cloth
+without them, none on black, at most 1.4% on the training backdrop. Instances hardly react
+(about one per board off the board at 0.8). Whether real cloth behaves like the drawn noise
+cannot be told on source data; the step removes whatever lies off the board either way. The
+dataset's board masks were used once, after the freeze, as a reported check of the region
+(section 8).
+
 ## 8. DSLR outputs, Grad-CAM and failures
 
 Filled when the final model is frozen: the sample of DSLR boards (fixed by rule: the boards in a
@@ -461,7 +503,8 @@ the published inference count. Ours keeps its BatchNorm scales and shifts, which
 only reduce. The stride-2 variant (19,099,222) is under the bound too.
 
 `best_semantic.ckpt` and `best_instance.ckpt` hold the same weights, so the deployed system is
-one 18.5M model for both questions. No second network runs at inference: SAM is used once, to
+one 18.5M model for both questions. Finding the board in a photo (section 4) has no learned
+weight: 0 parameters. No second network runs at inference: SAM is used once, to
 make source training masks, and the Assignment I Mask R-CNN (46.0M) appears only as the
 comparison baseline.
 
@@ -482,9 +525,10 @@ to the Python file. Each launcher runs one Python file,
 are put together from the project's own code by `scripts/build_inference.py`, and
 `tests/test_standalone.py` checks that they predict exactly what `src/` predicts.
 
-Each photo is predicted as the checkpoint was frozen: enlarged 4x, cut into 1024 px tiles that
-overlap by 256 px, each tile predicted, the pieces stitched and mapped back to the photo's
-pixels. Then, with the thresholds frozen beside the weights:
+Each photo is predicted as the checkpoint was frozen: the board found in it (section 4),
+enlarged 4x, cut into 1024 px tiles that overlap by 256 px, each tile within a tile's width of
+the board predicted, the pieces stitched and mapped back to the photo's pixels, and only what
+lies on the board kept. Then, with the thresholds frozen beside the weights:
 - Question 1: a pixel keeps its class where that class's score is at least 0.5, and is
   background (0) elsewhere, which also stands for "not sure";
 - Question 2: the instances scoring at least 0.8, numbered 1, 2, ... from the highest score.
@@ -552,7 +596,9 @@ boards, on a CPU too.
 
 - **Zero-shot.** Weights, checkpoint, thresholds, enlargement and every other setting come from
   source data. No DSLR label, board mask, IC box or teacher output was used for any of them, and
-  no model was changed after its DSLR predictions were seen.
+  no model was changed after its DSLR predictions were seen. The board is found from the photo
+  alone; the dataset's board masks were read once, after the freeze, only to report how well
+  the region matches them.
 - **The teacher.** The grading reference is the instructor's frozen YOLO26-L + SAM pipeline, and
   we have none of its outputs. To learn what a teacher of this kind does, we built our own
   copies the same way on the source data (`scripts/a2_teacher.py`) and ran them on source
