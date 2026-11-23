@@ -1,0 +1,34 @@
+{
+ "lost_below": 0.5,
+ "rows": {
+  "train sharp": {
+   "photos": 152,
+   "fail_open": 149,
+   "instances": 27621,
+   "filtered_photos": 3,
+   "lost": 0
+  },
+  "train lowres": {
+   "photos": 152,
+   "fail_open": 151,
+   "instances": 27621,
+   "filtered_photos": 1,
+   "lost": 0
+  },
+  "test sharp": {
+   "photos": 57,
+   "fail_open": 57,
+   "instances": 5824,
+   "filtered_photos": 0,
+   "lost": 0
+  },
+  "test lowres": {
+   "photos": 57,
+   "fail_open": 57,
+   "instances": 5824,
+   "filtered_photos": 0,
+   "lost": 0
+  }
+ },
+ "lost": []
+}
