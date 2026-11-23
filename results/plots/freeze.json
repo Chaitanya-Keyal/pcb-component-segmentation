@@ -1,15 +1,15 @@
 {
-  "final_run": "m2f_sam_final_s1337",
-  "settings_from": "m2f_sam_s1337",
+  "final_run": "m2f_sam_longer_final_s1337",
+  "settings_from": "m2f_sam_longer_s1337",
   "band": 0.14,
   "lowres_score_by_enlargement": {
-    "1.5": 11.26,
-    "2": 12.596,
-    "3": 13.73,
-    "4": 13.896
+    "1.5": 11.456,
+    "2": 12.9052,
+    "3": 13.802,
+    "4": 13.8856
   },
-  "lowres_score_with_nms": 13.9008,
-  "lowres_score_painted_map": 12.9036,
+  "lowres_score_with_nms": 13.8936,
+  "lowres_score_painted_map": 13.1764,
   "inference": {
     "tile": 1024,
     "overlap": 256,
@@ -18,13 +18,27 @@
     "enlarge": 4.0,
     "nms": null,
     "semantic_from": "queries",
-    "amp": true
+    "amp": true,
+    "board": {
+      "side": 1024,
+      "band": 0.03,
+      "plain": 0.5,
+      "colour": 20.0,
+      "window": 0.025,
+      "dense": 0.06,
+      "edge_texture": 0.2,
+      "part": 0.002,
+      "reach": 0.05,
+      "margin": 0.03,
+      "smallest": 0.003,
+      "largest": 0.85
+    }
   },
   "thresholds": {
-    "instance": 0.8,
-    "semantic": 0.5
+    "instance": 0.83,
+    "semantic": 0.55
   },
   "parameters": 18504278,
   "values_with_buffers": 18543808,
-  "sha256": "1d642adc6f83d854739555b58dec44c160f2331733058cc914b8f90f91cc7879"
+  "sha256": "76340b7ba15ab8058b101fbfd7ba62867c0943e1127223fd79183a19eff04931"
 }

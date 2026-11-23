@@ -1,0 +1,10 @@
+{
+  "train": {
+    "masks": {
+      "Graph-F: box": 852,
+      "Graph-F: sam": 21795,
+      "Graph-W: box": 15,
+      "Graph-W: sam": 4959
+    }
+  }
+}
