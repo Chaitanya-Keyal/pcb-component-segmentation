@@ -15,7 +15,7 @@ def dslr_like(board=(400, 300, 560, 380), size=(1600, 1067), seed=0):
     rng = np.random.default_rng(seed)
     w, h = size
     image = np.clip(rng.normal(22, 6, (h, w, 3)), 0, 255).astype(np.uint8)
-    for _ in range(300):  # lint
+    for _ in range(w * h // 20000):  # lint
         x, y = int(rng.integers(0, w)), int(rng.integers(0, h))
         cv2.circle(image, (x, y), int(rng.integers(1, 3)), (150, 150, 150), -1)
     image[:, : w // 10] = 200  # the light strip
@@ -31,10 +31,12 @@ def dslr_like(board=(400, 300, 560, 380), size=(1600, 1067), seed=0):
             (230, 220, 200),
             -1,
         )
-    for _ in range(bw * bh // 2000):  # traces
+    for _ in range(bw * bh // 2000):  # traces, on the board
         px, py = x + int(rng.integers(0, bw)), y + int(rng.integers(0, bh))
-        cv2.line(image, (px, py), (px + int(rng.integers(-60, 60)), py), (90, 170, 100), 1)
-        cv2.line(image, (px, py), (px, py + int(rng.integers(-60, 60))), (90, 170, 100), 1)
+        to_x = int(np.clip(px + rng.integers(-60, 60), x, x + bw - 1))
+        to_y = int(np.clip(py + rng.integers(-60, 60), y, y + bh - 1))
+        cv2.line(image, (px, py), (to_x, py), (90, 170, 100), 1)
+        cv2.line(image, (px, py), (px, to_y), (90, 170, 100), 1)
     return image
 
 
