@@ -2,26 +2,52 @@
 docs/notes/assignment2.md, "Keeping the answer on the board").
 
     python -m scripts.a2_board source     # every source photo: no annotated instance falls off
+    python -m scripts.a2_board padded     # validation boards on a DSLR-like canvas
+    python -m scripts.a2_board masks      # after the freeze only: the region against board masks
 
 source: over every source board (training, validation and test), sharp and lowres, the board
 region found in the photo, and every annotated instance with less than half of its mask in it.
-A photo where the step fails open is left as it is, so nothing of it can be lost. Written to
-results/plots/board/source.json.
+A photo where the step fails open is left as it is, so nothing of it can be lost.
+
+padded: the validated planned run (it never saw these boards) on the lowres validation boards,
+enlarged as frozen: each board shifted against the tile grid (what a different tiling alone
+does), and the board on a DSLR-like canvas predicted with the step. Both are compared with the
+boards alone (the run's eval.json). On the first --without boards the canvas is predicted
+without the step as well: what the model puts off the board, and whether the step's skipped
+tiles change anything it keeps.
+
+masks: run once, after the step is frozen: over every DSLR photo, how much of the dataset's
+board mask the region covers, and their IoU. A reported check, never a choice.
+
+Each writes results/plots/board/<what>.json.
 """
 
 import argparse
 import collections
 import json
 import pathlib
+import time
+import zlib
 
+import cv2
+import numpy as np
+import torch
+
+from src.common.scoring import Scores
+from src.common.splits import val_boards
 from src.common.viz import load_image
 from src.data.tiles import rasterise
 from src.instance.board import board_region
-from src.instance.train import IMAGES, lowres, reference_file
+from src.instance.infer import keep_on_board, predict_board
+from src.instance.model import load
+from src.instance.train import IMAGES, lowres, proxy, reference_file, report
 from src.segmentation.stitch import Piece
 
 OUT = pathlib.Path("results/plots/board")
 LOWRES = 3
+RUN = "m2f_sam_s1337"  # the planned run, validated on boards it never saw
+ENLARGE = 4.0  # as frozen
+DSLR = pathlib.Path("data/raw/pcb_dslr")
 
 
 def boards(split):
@@ -78,8 +104,152 @@ def source():
         print(key, row)
 
 
+def moved(refs, dx, dy):
+    return [Piece(p.x + dx, p.y + dy, p.mask, p.label, p.score, None) for p in refs]
+
+
+def canvas(name, image, refs):
+    """The board on a DSLR-like canvas, the references moved with it, and where it went: dark
+    cloth with lint and scratches, a light strip and a metal rail along the left side, the board
+    lying right of them (the black corners its turn left are cloth here too)."""
+    rng = np.random.default_rng(zlib.crc32(name.encode()))
+    h, w = image.shape[:2]
+    height, width = int(h * rng.uniform(1.6, 2.4)), int(w * rng.uniform(1.8, 2.6) + 0.2 * w)
+    out = np.clip(rng.normal(22, 5, (height, width, 1)), 0, 255).repeat(3, axis=2)
+    out += cv2.resize(rng.normal(0, 6, (16, 16)), (width, height))[..., None]
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    for _ in range(width * height // 4000):  # lint and fibres
+        x, y = int(rng.integers(0, width)), int(rng.integers(0, height))
+        grey = int(rng.integers(90, 220))
+        if rng.random() < 0.8:
+            cv2.circle(out, (x, y), int(rng.integers(1, 3)), (grey, grey, grey), -1)
+        else:
+            end = (x + int(rng.integers(-15, 15)), y + int(rng.integers(-15, 15)))
+            cv2.line(out, (x, y), end, (grey, grey, grey), 1)
+    for _ in range(int(rng.integers(2, 8))):  # scratches
+        x, y = int(rng.integers(0, width)), int(rng.integers(0, height))
+        end = (x + int(rng.integers(-width // 3, width // 3)), y + int(rng.integers(-40, 40)))
+        cv2.line(out, (x, y), end, (45, 45, 45), 1)
+    strip = int(width * 0.12)
+    out[:, :strip] = np.linspace(225, 190, strip)[None, :, None].astype(np.uint8)
+    rail = max(4, width // 80)
+    out[:, strip : strip + rail] = 125
+    out[:, strip + rail : strip + rail + 2] = 70
+    # Like a DSLR board, it lies well inside the frame: at least 8% from every edge.
+    left, right = strip + rail + int(0.08 * width), width - w - int(0.08 * width)
+    top, bottom = int(0.08 * height), height - h - int(0.08 * height)
+    x0 = int(rng.integers(left, max(left, right) + 1))
+    y0 = int(rng.integers(top, max(top, bottom) + 1))
+    board = image.any(axis=2)  # the turn's corners are exactly black
+    out[y0 : y0 + h, x0 : x0 + w][board] = image[board]
+    return out, moved(refs, x0, y0), (x0, y0)
+
+
+def padded(without):
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, saved = load(f"checkpoints/a2/{RUN}/best.pt", device)
+    s = saved["settings"]
+    alone = json.loads(pathlib.Path(f"results/plots/{RUN}/eval.json").read_text())
+    stride = (s["tile"] - s["overlap"]) / ENLARGE  # tile spacing in the lowres board's pixels
+
+    def predict(image, board=None):
+        return predict_board(
+            model, image, s["tile"], s["overlap"], scale=ENLARGE, amp=s["amp"], board=board
+        )
+
+    held_out = set(val_boards())
+    totals = {"shifted": Scores(LOWRES * LOWRES), "canvas": Scores(LOWRES * LOWRES)}
+    record = {"run": RUN, "enlarge": ENLARGE, "boards": {}, "without_step": {}}
+    started = time.time()
+    for k, board in enumerate(b for b in boards("train") if b[0] in held_out):
+        name, image, refs, _ = lowres([board], LOWRES)[0]
+        picture, placed, (x0, y0) = canvas(name, image, refs)
+        dx, dy = int(x0 % stride), int(y0 % stride)
+        shifted = cv2.copyMakeBorder(image, dy, 0, dx, 0, cv2.BORDER_CONSTANT, value=0)
+        pieces, semantic = predict(shifted)
+        totals["shifted"].add_board(pieces, moved(refs, dx, dy), *shifted.shape[:2], semantic)
+        region = board_region(picture)
+        kept, kept_semantic = predict(picture, region)
+        totals["canvas"].add_board(kept, placed, *picture.shape[:2], kept_semantic)
+        record["boards"][name] = {
+            "canvas": list(picture.shape[:2]),
+            "region_share": None if region is None else round(float(region.mean()), 4),
+            "annotated_off_region": 0
+            if region is None
+            else sum(on_board(p, region) < 0.5 for p in placed),
+        }
+        if k < without:
+            every, semantic = predict(picture)
+            truth = np.zeros(picture.shape[:2], bool)
+            truth[y0 : y0 + image.shape[0], x0 : x0 + image.shape[1]] = image.any(axis=2)
+            off = [p for p in every if on_board(p, truth) < 0.5]
+            after = (
+                keep_on_board(every, semantic, region) if region is not None else (every, semantic)
+            )
+
+            def key(p):
+                return p.x, p.y, p.mask.shape, p.mask.tobytes(), p.label, p.score
+
+            record["without_step"][name] = {
+                "candidates": len(every),
+                "candidates_off_board": len(off),
+                "off_board_at_0.8": sum(p.score >= 0.8 for p in off),
+                "map_pixels_off_board_at_0.5": int(((semantic[1] >= 0.5 * 255) & ~truth).sum()),
+                "skipping_changes_nothing": sorted(map(key, after[0])) == sorted(map(key, kept))
+                and all(np.array_equal(a, b) for a, b in zip(after[1], kept_semantic, strict=True)),
+            }
+        print(f"{name}: {time.time() - started:.0f}s", record["boards"][name], flush=True)
+    for what, scores in totals.items():
+        summary = report(scores)[0]
+        record[what] = summary | {"proxy": round(proxy(summary), 4)}
+    record["alone"] = alone[f"lowres enlarged {ENLARGE:g}x"]
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "padded.json").write_text(json.dumps(record, indent=1) + "\n")
+    for what in ("alone", "shifted", "canvas"):
+        print(what, {k: record[what][k] for k in ("proxy", "c1", "c2")})
+
+
+def masks():
+    """The region against the dataset's board masks, over every DSLR photo (after the freeze)."""
+    rows = {}
+    for photo in sorted(DSLR.glob("part_*/pcb*/rec*.jpg")):
+        truth = cv2.imread(str(photo.with_name(photo.stem + "-mask.png")), cv2.IMREAD_GRAYSCALE)
+        region = board_region(cv2.cvtColor(cv2.imread(str(photo)), cv2.COLOR_BGR2RGB))
+        name = f"{photo.parent.name}_{photo.stem}"
+        if truth is None:
+            continue
+        truth = truth > 0
+        if region is None:
+            rows[name] = {"fail_open": True}
+        else:
+            rows[name] = {
+                "fail_open": False,
+                "covered": round(float(region[truth].mean()), 4),
+                "iou": round(float((region & truth).sum() / (region | truth).sum()), 4),
+                "region_share": round(float(region.mean()), 4),
+            }
+        print(name, rows[name], flush=True)
+    filtered = [r for r in rows.values() if not r["fail_open"]]
+    record = {
+        "photos": len(rows),
+        "fail_open": len(rows) - len(filtered),
+        "covered_min": min((r["covered"] for r in filtered), default=None),
+        "covered_median": float(np.median([r["covered"] for r in filtered])) if filtered else None,
+        "under_99_covered": sum(r["covered"] < 0.99 for r in filtered),
+        "iou_median": float(np.median([r["iou"] for r in filtered])) if filtered else None,
+        "rows": rows,
+    }
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "masks.json").write_text(json.dumps(record, indent=1) + "\n")
+    print({k: v for k, v in record.items() if k != "rows"})
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=["source"])
+    parser.add_argument("what", choices=["source", "padded", "masks"])
+    parser.add_argument("--without", type=int, default=4, help="boards also run without the step")
     args = parser.parse_args()
-    {"source": source}[args.what]()
+    if args.what == "padded":
+        padded(args.without)
+    else:
+        {"source": source, "masks": masks}[args.what]()
