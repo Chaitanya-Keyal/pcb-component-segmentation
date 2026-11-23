@@ -255,10 +255,15 @@ def test_save_board_file_names_and_sizes(tmp_path):
     with Image.open(black_p) as im:
         assert im.size == (width, height)  # PIL size is (W, H)
 
-    # _rgb, _overlay and _gradcam have longest side <= max_side
-    for p in (rgb_p, overlay_p, gradcam_p):
+    # _rgb and _gradcam have longest side <= max_side
+    for p in (rgb_p, gradcam_p):
         with Image.open(p) as im:
             assert max(im.size) <= 2048
+
+    # _overlay has the photo shrunk to max_side plus the side legend panel
+    with Image.open(overlay_p) as im:
+        assert im.size[1] <= 2048
+        assert im.size[0] <= 2048 + 500
 
     # Instances JSON is valid
     doc = json.loads(json_p.read_text())

@@ -17,14 +17,9 @@ from pycocotools import mask as mask_utils
 
 from src.common.taxonomy import ID_TO_ABBREV, ID_TO_HEX, NUM_CLASSES, hex_to_rgb
 
-Image.MAX_IMAGE_PIXELS = None
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 PALETTE_RGB = {cid: hex_to_rgb(ID_TO_HEX[cid]) for cid in range(1, NUM_CLASSES + 1)}
-
-_SEMANTIC_LUT = np.zeros((256, 3), dtype=np.uint8)
-for _cid, _rgb in PALETTE_RGB.items():
-    _SEMANTIC_LUT[_cid] = _rgb
 
 
 def semantic_canvas(semantic: np.ndarray) -> np.ndarray:
@@ -32,7 +27,9 @@ def semantic_canvas(semantic: np.ndarray) -> np.ndarray:
 
     0 and 255 stay black (neither is a component), so each colour maps back to exactly one class.
     """
-    return _SEMANTIC_LUT[semantic]
+    lut = np.zeros((256, 3), dtype=np.uint8)
+    lut[1 : NUM_CLASSES + 1] = [PALETTE_RGB[c] for c in range(1, NUM_CLASSES + 1)]
+    return lut[semantic]
 
 
 def instance_canvas(height: int, width: int, instances: list) -> np.ndarray:
@@ -235,11 +232,11 @@ def save_board(
     rgb_shrunk = _shrink(image, max_side)
     Image.fromarray(rgb_shrunk).save(out / f"{board_id}_rgb.png")
 
-    # 2. <board_id>_overlay.png (overlay with legend panel, shrunk to max_side)
+    # 2. <board_id>_overlay.png (overlay shrunk to max_side, then legend panel added)
     over = overlay(image, canvas, alpha=0.5)
-    over_legend = add_legend(over, rows)
-    over_shrunk = _shrink(over_legend, max_side)
-    Image.fromarray(over_shrunk).save(out / f"{board_id}_overlay.png")
+    over_shrunk = _shrink(over, max_side)
+    over_legend = add_legend(over_shrunk, rows)
+    Image.fromarray(over_legend).save(out / f"{board_id}_overlay.png")
 
     # 3. <board_id>_black_masks.png (always at the photo's full size, never shrunk)
     Image.fromarray(canvas).save(out / f"{board_id}_black_masks.png")
