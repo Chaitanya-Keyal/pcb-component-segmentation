@@ -595,7 +595,7 @@ the decision carries over:
 
 | Check | Result |
 |---|---|
-| Every training-board photo (152 boards, the 28 validation boards among them; sharp and lowres): annotated instances off the region | 0 (300 of the 304 photos fail open: their boards fill the frame) |
+| Every training-board photo (152 boards, the 28 validation boards among them; sharp and lowres): annotated instances off the region | 0 (300 of the 304 photos fail open: their boards fill the frame; a board is found on three sharp photos, ArduinoMega_Bottom, ArduinoMega_Top and RPI3B_Bottom, and one lowres, DigitalDiscovery: `filtered` in `source.json`) |
 | The 28 lowres validation boards on a DSLR-like canvas: reference pixels off the region | 0 |
 | Skipping tiles far from the board: anything kept that changes | nothing, on all 28 boards |
 | The same canvases at the frozen thresholds, without / with the step | 13.360 / 13.505 (C1 0.279 / 0.289, C2 0.626 / 0.627) |
