@@ -281,8 +281,8 @@ def test_run_manifest(tmp_path):
         str(ckpt_file),
         0.5,
         ["inference_instance.py", "--input", "photos"],
-        "2026-11-22T20:00:00",
-        "2026-11-22T20:05:00",
+        "2000-01-01T00:00:00",
+        "2000-01-01T00:05:00",
     )
 
     assert manifest["boards"] == boards
@@ -290,7 +290,7 @@ def test_run_manifest(tmp_path):
     assert len(manifest["checkpoint_sha256"]) == 64
     assert manifest["threshold"] == 0.5
     assert manifest["command"] == "inference_instance.py --input photos"
-    assert manifest["started"] == "2026-11-22T20:00:00"
-    assert manifest["finished"] == "2026-11-22T20:05:00"
+    assert manifest["started"] == "2000-01-01T00:00:00"
+    assert manifest["finished"] == "2000-01-01T00:05:00"
     for k in ("python", "torch", "torchvision", "timm", "transformers", "numpy", "opencv"):
         assert k in manifest["versions"]

@@ -9,6 +9,75 @@ The report of Assignment II: semantic segmentation (Question 1) and instance seg
 data only. Assignment I (crop classification and instance segmentation on the source data) is
 reported in `docs/assignment1.md`; its files are marked A1 below.
 
+## Start here: running the model, step by step
+
+What it does: give it a photo of a printed circuit board (PCB) and it finds the electronic
+components on it, in two ways. Question 1 colours every pixel by the kind of component it
+belongs to (resistor, capacitor, chip and so on). Question 2 outlines each component on its own,
+gives it a number, and says how sure it is. With `-gradcam` it also draws a heat map of the parts
+of the photo that led to the answer. To use it you need only this folder: no data download, no
+training and no graphics card. Type the commands below in a terminal, inside this folder, on
+Linux or on Windows through WSL (both tested).
+
+1. **Install uv**, the tool that sets up Python and the exact package versions we used. Once per
+   computer (other ways: <https://docs.astral.sh/uv/getting-started/installation/>):
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   Then open a new terminal, so that the `uv` command is found.
+
+2. **Set up the environment.** One command, a few minutes the first time; it puts Python 3.12
+   and every package, at the versions in `uv.lock`, into `.venv/` (about 1.5 GB):
+
+   ```bash
+   uv sync --extra cpu       # on any computer
+   uv sync --extra cu130     # instead, on a computer with an NVIDIA graphics card (CUDA 13)
+   ```
+
+3. **Check the model file** (optional). It must print the code below, which is also in
+   `results/plots/freeze.json`; `checkpoints/best_semantic.ckpt` is the same file:
+
+   ```bash
+   sha256sum checkpoints/best_instance.ckpt
+   # 76340b7ba15ab8058b101fbfd7ba62867c0943e1127223fd79183a19eff04931
+   ```
+
+4. **Run both questions on the two sample photos** in `samples/`:
+
+   ```bash
+   ./run_semantic.sh -gradcam     # Question 1, written to results/semantic/
+   ./run_instance.sh -gradcam     # Question 2, written to results/instance/
+   ```
+
+   With a graphics card a photo takes under a minute. Without one it takes much longer
+   (section 10); leave out `-gradcam` to skip the heat maps and save time.
+
+5. **Look at the results.** Each photo gets a name from its folder and file (`pcb153_rec1`) and
+   four pictures: `_rgb.png` (the photo), `_overlay.png` (the answer drawn over the photo, with a
+   legend of what was found), `_black_masks.png` (the answer alone on black) and `_gradcam.png`
+   (the heat map). Question 2 also writes `_instances.json`: every component with its number,
+   class, score, box and outline. `summary.json` counts what was found in each photo, and
+   `run_manifest.json` records the model, its settings, the command and the times. The colour
+   of each class is in `data_mapping.json`.
+
+6. **Your own photos:** give a photo or a folder of photos, then `""` to keep the model file,
+   then a folder for the results:
+
+   ```bash
+   ./run_semantic.sh path/to/photos "" my_results/semantic -gradcam
+   ./run_instance.sh path/to/photos "" my_results/instance -gradcam
+   ```
+
+7. **Everything else** (downloading the data and checking it, training, the plots and every
+   score in this report) is in section 11, one command per step. Training needs a large NVIDIA
+   graphics card (the final model alone takes about 6 hours on half of one) and is not needed to
+   use the model.
+
+If `./run_semantic.sh` answers "Permission denied", run `chmod +x run_*.sh` once. The rest of
+this README explains how the model was built, chosen and checked.
+
 ## 1. Layout
 
 The files Sec. 7 names sit at the root, with the folders it asks for; they are marked M.
@@ -525,7 +594,7 @@ the decision carries over:
 
 | Check | Result |
 |---|---|
-| Every source photo (209 boards, sharp and lowres): annotated instances off the region | 0 (414 of the 418 photos fail open: their boards fill the frame; all 114 test photos among them, so no test annotation entered the check) |
+| Every training-board photo (152 boards, the 28 validation boards among them; sharp and lowres): annotated instances off the region | 0 (300 of the 304 photos fail open: their boards fill the frame) |
 | The 28 lowres validation boards on a DSLR-like canvas: reference pixels off the region | 0 |
 | Skipping tiles far from the board: anything kept that changes | nothing, on all 28 boards |
 | The same canvases at the frozen thresholds, without / with the step | 13.360 / 13.505 (C1 0.279 / 0.289, C2 0.626 / 0.627) |
