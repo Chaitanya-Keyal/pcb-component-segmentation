@@ -51,8 +51,9 @@ Linux or on Windows through WSL (both tested).
    ./run_instance.sh -gradcam     # Question 2, written to results/instance/
    ```
 
-   With a graphics card a photo takes under a minute. Without one it takes much longer
-   (section 10); leave out `-gradcam` to skip the heat maps and save time.
+   With a graphics card a photo takes under a minute. Without one it takes much longer: on a
+   4-core processor, 30 to 80 minutes a photo with the heat maps, and about 8 GB of free memory
+   (16 GB in the computer is safe). Leave out `-gradcam` to skip the heat maps and save time.
 
 5. **Look at the results.** Each photo gets a name from its folder and file (`pcb153_rec1`) and
    four pictures: `_rgb.png` (the photo), `_overlay.png` (the answer drawn over the photo, with a
@@ -846,8 +847,14 @@ classes with their size or count and mean score and, with `-gradcam`, what its m
 
 Time: a 4928 x 3280 photo enlarged 4x is 442 tiles; where the board is found, only the tiles
 near it are predicted. On half of the HPC's GPU a photo took 9 to 35 seconds with Grad-CAM
-(section 8.1). A CPU takes far longer (about an hour per photo on four ARM cores), so the
-launchers use the GPU when there is one.
+(section 8.1). On a CPU with four ARM cores it took 28 to 80 minutes, the longest where no board
+is found and every tile is predicted, and a run needed about 8 GB of memory; so the launchers
+use the GPU when there is one.
+
+Both launchers were run exactly as above, with no arguments and `-gradcam`, from a fresh
+environment on that CPU (`uv sync --extra cpu` from `uv.lock`, nothing else installed, the
+final checkpoint): both finished, with the outputs of section 8 up to the CPU's rounding (171
+and 475 instances on the two sample photos, against 167 and 482 on the GPU).
 
 ## 11. Reproduction
 
