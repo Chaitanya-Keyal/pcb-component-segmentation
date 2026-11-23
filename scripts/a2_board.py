@@ -89,7 +89,7 @@ def on_board(p, region):
 
 
 def source():
-    record = {"lost_below": 0.5, "rows": {}, "lost": []}
+    record = {"lost_below": 0.5, "rows": {}, "lost": [], "filtered": []}
     for split in ("train", "test"):
         for board in boards(split):
             for condition, (name, image, refs, _) in (
@@ -107,6 +107,7 @@ def source():
                     row["fail_open"] += 1
                     continue
                 row["filtered_photos"] += 1
+                record["filtered"].append([split, condition, name, round(float(region.mean()), 3)])
                 for p in refs:
                     share = on_board(p, region)
                     if share < record["lost_below"]:
