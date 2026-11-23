@@ -162,6 +162,13 @@ def test_a_run_writes_every_board_through_the_renderer(tmp_path, frozen, stand_i
     assert threshold == 0.0 and command == "inference.py"
     summary = json.loads((out / "summary.json").read_text())
     assert list(summary) == ["rec1"] and summary["rec1"]["classes"]
+    record = summary["rec1"]["gradcam"]  # what the map explains: layer, score, target
+    assert record["layer"] == inference.LAYER and record["score"]
+    if task == "instance":
+        assert [i["id"] for i in record["instances"]] == list(range(1, inference.INSTANCES + 1))
+        assert all({"class", "score", "tile", "query"} <= set(i) for i in record["instances"])
+    else:
+        assert len(record["class"]) == 1
     assert (out / "run_manifest.json").exists()
 
 

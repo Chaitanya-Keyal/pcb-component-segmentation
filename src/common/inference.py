@@ -162,6 +162,34 @@ def class_mean(c, region):
     return score_fn
 
 
+def gradcam_record(targets, task, layer):
+    """What a board's Grad-CAM map explains, for summary.json: the hooked layer, the score, and the
+    target (Question 1: the class; Question 2: each instance with the tile and query that
+    predicted it, in the enlarged photo's pixels)."""
+    if task == "semantic":
+        return {
+            "layer": layer,
+            "score": "the class's semantic evidence, averaged over where it is predicted in each "
+            "tile; tiles blended across their overlap",
+            "class": [ABBREVS[c - 1] for c in targets],
+        }
+    return {
+        "layer": layer,
+        "score": "the query's logit for the instance's class plus the mean of its mask logits "
+        "over its own mask, on the tile that predicted it",
+        "instances": [
+            {
+                "id": k,
+                "class": ABBREVS[p.label - 1],
+                "score": round(p.score, 4),
+                "tile": [int(p.origin[0]), int(p.origin[1])],
+                "query": int(p.origin[2]),
+            }
+            for k, p in enumerate(targets, 1)
+        ],
+    }
+
+
 def explain(model, image, labels, kept, frozen, layer, task):
     """The board's Grad-CAM map in [0, 1] at the photo's size, and what it explains: [the
     class] for Question 1, the pieces of the instances for Question 2."""
@@ -275,11 +303,11 @@ def run(task, photos, checkpoint, out, gradcam=False, layer=LAYER, device="cpu",
         else:
             canvas, given = instance_canvas(*image.shape[:2], instances), instances
         classes = classes_of(labels, scores, given)
-        picture = None
+        picture, explained_what = None, None
         if gradcam:
-            picture = explained(
-                image, *explain(model, image, labels, kept, frozen, layer, task), task, layer
-            )
+            cam, targets = explain(model, image, labels, kept, frozen, layer, task)
+            picture = explained(image, cam, targets, task, layer)
+            explained_what = gradcam_record(targets, task, layer)
         rows = legend(classes, labels.size, given)
         save_board(out, board_id, image, canvas, rows, gradcam=picture, instances=given)
         height, width = image.shape[:2]
@@ -303,6 +331,8 @@ def run(task, photos, checkpoint, out, gradcam=False, layer=LAYER, device="cpu",
                 for c, (n, s) in classes.items()
             },
         }
+        if explained_what:
+            summary[board_id]["gradcam"] = explained_what
         print(f"{board_id}: {len(classes)} classes, {summary[board_id]['seconds']}s", flush=True)
     finished = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     threshold = thresholds["semantic" if task == "semantic" else "instance"]

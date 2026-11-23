@@ -387,47 +387,50 @@ def diagnostic(run):
     scored against the first copy's instances on the same photos at confidence CONF, as Sec. 6
     scores a student: at the run's frozen thresholds, and at the thresholds that would suit this
     reference best; against the copy's predictions with the photo enlarged as ours, and at its
-    own size. The reference is cleaned the way the instructor's T3 cleans the teacher's: an
-    instance with less than half of its mask on the dataset's whole-board mask is dropped (the
-    masks serve this evaluation only; nothing is chosen with them). Our copy is not the
-    instructor's teacher, so this is a diagnostic, not a benchmark score; its frozen-threshold
-    numbers go into the stats files as pseudo_metrics. Run it only once the last final model is
-    frozen: until then these files stay unopened."""
+    own size. The Assignment I baseline, predicted the same way, is scored against the same
+    reference at its own threshold (Q2(a) on the DSLR protocol). The reference is cleaned the
+    way the instructor's T3 cleans the teacher's: an instance with less than half of its mask on
+    the dataset's whole-board mask is dropped (the masks serve this evaluation only; nothing is
+    chosen with them). Our copy is not the instructor's teacher, so this is a diagnostic, not a
+    benchmark score; the frozen-threshold numbers go into the stats files as pseudo_metrics.
+    Run it only once the last final model is frozen: until then these files stay unopened."""
     from scripts.a2_board import on_board
     from scripts.a2_dslr import PHOTOS
-    from scripts.a2_runs import DSLR, FROZEN
+    from scripts.a2_runs import BASELINE, DSLR, FROZEN
 
     frozen = json.loads(FROZEN.read_text())
     if frozen["final_run"] != run:
         raise SystemExit(f"{run} is not the frozen model ({frozen['final_run']} is)")
-    mine = DSLR / (run + ("_board" if frozen["inference"].get("board") else ""))
+    suffix = "_board" if frozen["inference"].get("board") else ""
+    mine = DSLR / (run + suffix)
     ours = json.loads((mine / "done.json").read_text())["photos"]
     t = frozen["thresholds"]
     out = {"run": run, "predictions": mine.name, "teacher": f"{NAME} at confidence {CONF}"}
     out["thresholds"] = t
-    deployed = f"{frozen['inference']['enlarge']:g}"
-    for e in (deployed, "1"):
-        folder = DSLR / f"{NAME}_x{e}"
-        scores, dropped = Scores(), 0
+
+    def reference(e):
+        """Each photo's copy instances at confidence CONF on the board, and how many were off."""
+        refs, dropped = {}, 0
         for photo, meta in ours.items():
-            pieces, pair = read(mine / f"{photo}.npz")
-            refs = [r for r in read(folder / f"{photo}.npz")[0] if r.score >= CONF]
-            board = cv2.imread(
-                str(
-                    (PHOTOS / meta["file"]).with_name(f"{pathlib.Path(meta['file']).stem}-mask.png")
-                ),
-                cv2.IMREAD_GRAYSCALE,
-            )
+            found = [r for r in read(DSLR / f"{NAME}_x{e}" / f"{photo}.npz")[0] if r.score >= CONF]
+            mask = (PHOTOS / meta["file"]).with_name(f"{pathlib.Path(meta['file']).stem}-mask.png")
+            board = cv2.imread(str(mask), cv2.IMREAD_GRAYSCALE)
             if board is not None:
-                kept = [r for r in refs if on_board(r, board > 0) >= 0.5]
-                dropped, refs = dropped + len(refs) - len(kept), kept
-            scores.add_board(pieces, refs, meta["height"], meta["width"], pair)
+                kept = [r for r in found if on_board(r, board > 0) >= 0.5]
+                dropped, found = dropped + len(found) - len(kept), kept
+            refs[photo] = found
+        return refs, dropped
+
+    def scored(folder, refs, ti, ts):
+        scores = Scores()
+        for photo, meta in ours.items():
+            pieces, pair = read(folder / f"{photo}.npz")
+            scores.add_board(pieces, refs[photo], meta["height"], meta["width"], pair)
         part, sem = scores.instance(), scores.semantic()
-        i = int(np.argmin(np.abs(part["thresholds"] - t["instance"])))
-        j = int(np.argmin(np.abs(sem["thresholds"] - t["semantic"])))
+        i = int(np.argmin(np.abs(part["thresholds"] - ti)))
+        j = int(np.argmin(np.abs(sem["thresholds"] - ts)))
         f1_sem, miou, f1 = float(sem["f1_macro"][j]), float(sem["miou"][j]), float(part["f1"][i])
-        counts = per_class(scores, i)
-        out[f"teacher_enlarged_{e}x"] = {
+        return {
             "at_the_frozen_thresholds": {
                 "c1": round(0.75 * f1_sem + 0.25 * miou, 4),
                 "f1_sem": round(f1_sem, 4),
@@ -448,19 +451,30 @@ def diagnostic(run):
                     "precision": round(tp / pred, 4) if pred else None,
                     "recall": round(tp / ref, 4) if ref else None,
                 }
-                for c, (ref, pred, tp) in counts.items()
+                for c, (ref, pred, tp) in per_class(scores, i).items()
             },
             "instance_curves": {k: np.round(part[k], 4).tolist() for k in CURVES[0]},
             "semantic_curves": {k: np.round(sem[k], 4).tolist() for k in CURVES[1]},
             "photos": len(ours),
-            "reference_instances_off_the_board_dropped": dropped,
         }
+
+    deployed = f"{frozen['inference']['enlarge']:g}"
+    for e in (deployed, "1"):
+        refs, dropped = reference(e)
+        out[f"teacher_enlarged_{e}x"] = scored(mine, refs, t["instance"], t["semantic"])
+        out[f"teacher_enlarged_{e}x"]["reference_instances_off_the_board_dropped"] = dropped
         print(f"teacher enlarged {e}x: {out[f'teacher_enlarged_{e}x']['at_the_frozen_thresholds']}")
+        if e == deployed and (DSLR / (BASELINE + suffix) / "done.json").exists():
+            rows = json.loads(pathlib.Path("instance_stats.json").read_text())["trials"]
+            own = next(r["threshold"] for r in rows if r["run_id"] == BASELINE)
+            base = scored(DSLR / (BASELINE + suffix), refs, own, own)
+            out["baseline_against_the_same_reference"] = base | {"run": BASELINE, "threshold": own}
+            print(f"baseline at {own}: {base['at_the_frozen_thresholds']}")
     path = pathlib.Path("results/plots/teacher")
     path.mkdir(parents=True, exist_ok=True)
     (path / f"dslr_{run}.json").write_text(json.dumps(out, indent=2) + "\n")
     at = out[f"teacher_enlarged_{deployed}x"]["at_the_frozen_thresholds"]
-    reference = (
+    reference_text = (
         f"our teacher copy ({NAME}, confidence {CONF}, the photo enlarged {deployed}x, cleaned "
         f"with the board masks) on the {len(ours)} sample DSLR photos: pseudo-reference "
         "agreement, not accuracy"
@@ -475,7 +489,7 @@ def diagnostic(run):
         doc = json.loads(stats_path.read_text())
         for row in doc["trials"]:
             if row.get("run_id") == run:
-                row["pseudo_metrics"] = {"reference": reference} | {k: at[k] for k in keys}
+                row["pseudo_metrics"] = {"reference": reference_text} | {k: at[k] for k in keys}
         stats_path.write_text(json.dumps(doc, indent=2) + "\n")
 
 

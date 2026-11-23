@@ -108,3 +108,5 @@ def test_each_script_runs_alone_and_writes_every_file(tmp_path, task):
     assert manifest["boards"][0]["board_share"] and len(manifest["checkpoint_sha256"]) == 64
     canvas = cv2.imread(str(tmp_path / "out" / "board_black_masks.png"))
     assert canvas.shape[:2] == (320, 480)
+    summary = json.loads((tmp_path / "out" / "summary.json").read_text())
+    assert summary["board"]["gradcam"]["layer"].endswith("mask_projection")
