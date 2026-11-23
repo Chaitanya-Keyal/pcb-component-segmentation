@@ -37,6 +37,8 @@ docs/experiments.md.
   training, and how the checkpoint and thresholds are chosen
 - [mask2former_trials.md](mask2former_trials.md): every run and what it showed, the ablation,
   the frozen inference settings, and what our copy of the teacher says
+- [gradcam.md](gradcam.md): what Grad-CAM computes, the layer and scores we explain, stitching
+  maps over tiles, and why the gradient graph starts at the layer
 
 Both exercises' files follow the same order, and every file opens with an In short: the model
 in code, loss, optimizer, imbalance, augmentation, mixed precision, choosing the checkpoint and

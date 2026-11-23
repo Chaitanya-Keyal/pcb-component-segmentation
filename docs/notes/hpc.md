@@ -146,3 +146,14 @@ Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6
 whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),
 `sacct -u csisdl_04 -X -S today` (finished jobs), `scontrol update JobId=<id> JobName=<name>`,
 `scancel <id>`.
+
+## Using the rest of a running job's time
+
+A batch job ends when its script ends, and a new job can wait a day in the queue. The job
+script runs its steps through `bash scripts/slurm/a2_steps.sh`, and bash reads a script as it
+goes, not all at once. So lines appended to that file while the job runs (with `cat >>`, which
+writes to the same file; an editor would write a new file that bash never sees) run after the
+last step. We appended a bounded wait: up to 90 minutes for a flag file, then a script that made
+the DSLR outputs with the newly frozen checkpoint, and the job released the GPU when it was
+done. The step file was put back with `git checkout` once the job had ended. Only for our own
+job, within its time limit.

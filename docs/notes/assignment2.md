@@ -310,3 +310,38 @@ Rules, fixed before any of it ran:
   photo of each), not picked by eye.
 - Nothing is called "accuracy" on DSLR: scores against the teacher are pseudo-reference
   agreement, and we have none of those (no teacher masks were released).
+
+## The final model on the DSLR photos
+
+What happened once the 45-epoch model was frozen with the board step (README sections 7 and 8
+have every number):
+
+- **Frozen, then opened.** Only after the last freeze were the DSLR predictions looked at. From
+  then on nothing about the model or the board step may change: changing it because of what the
+  outputs show would be choosing on the target domain, which the zero-shot rules forbid. What we
+  see goes into the report as failures instead.
+- **The board region against the dataset's board masks**, read once after the freeze: on 599 of
+  the 748 photos the step finds a board and keeps at least 99.5% of it; on the other 149 it
+  filters nothing (it "fails open").
+- **Pseudo-reference agreement.** With no teacher masks released, the 12 sample photos are
+  scored against our own copy of the teacher, cleaned with the board masks as the instructor's
+  T3 cleans the real one. Pseudo-reference means "agrees with another model's output", not
+  "correct": the copy has its own errors. Our model: C1 0.168, C2 0.265; Assignment I's model
+  0.089 and 0.165. The instance threshold chosen on source boards (0.83) is also the best one for
+  this reference, a sign that the source threshold transfers.
+- **Four failures**, each traced to a cause:
+  1. The semantic map paints "connector" on the cloth just around the board: the step keeps a
+     margin around the board (3% of the photo's width) so that it never cuts one, and the cloth
+     in that margin looks like a row of pins to the model. A quarter of the painted pixels sit
+     there, which a board-masked reference counts as false positives.
+  2. Few connectors are found as instances, and those are merged into large ones: a slot field
+     or a row of headers runs across several tiles, and stitching joins same-class pieces that
+     agree where tiles overlap.
+  3. On one photo the board lies so close to the top edge that the widened region reaches the
+     edge, and by its rule the step fails open; the model then predicts on the whole cloth.
+  4. Heatsinks and transformers, rare on the source boards, are read as connectors or chips.
+- **Same model, two GPU passes.** The diagnostic scored the training job's predictions; the
+  launchers made the images in a second pass. On a GPU, bfloat16 arithmetic and the order of
+  operations make tiny differences between passes, and a decision that sits on a threshold
+  (a score near 0.83, a stitch near IoU 0.5) can flip. Instance counts matched on 10 of the 12
+  photos and differed by one on two; one merge differed.
