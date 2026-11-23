@@ -213,6 +213,45 @@ boards are turned on a black frame too. Nothing here was tuned on DSLR photos: t
 uniform, the backdrop is random, and every choice between settings is made on source
 validation.
 
+## Keeping the answer on the board (rules fixed before it was built)
+
+Added after the first freeze, before any DSLR output was opened. The backdrop augmentation
+teaches the model that components sit on boards, but nothing has measured how well: the lowres
+boards have only a plain black frame around them, while a DSLR photo is mostly cloth with lint
+and scratches, a metal rail and a light strip (about 85% and 75% of the frame in the two sample
+photos, seen on the raw photos only). The reference keeps nothing off the board (Sec. 3, T3),
+and Sec. 6 counts every component predicted on background as a false positive, so nothing we
+predict off the board can agree with it. A step after stitching therefore keeps only what lies
+on the board:
+
+- **The board, from the photo alone.** A shrunk copy of the photo; where it is textured; the
+  largest such blob, its holes filled, its convex hull, widened by a margin. No learned weight
+  (0 parameters). The dataset's board masks and IC boxes are never read by it and are not used
+  to design or tune it.
+- **What is kept.** An instance with at least half of its mask on the board; the semantic map
+  is background elsewhere.
+- **Fail open.** When the region is implausible (too small, nearly the whole frame, or no blob
+  clearly the largest), nothing is filtered, so a board that fills the frame is untouched.
+- **Tiles off the board are not predicted.** A pure speed-up: it must not change what is kept.
+
+Rules, fixed before any of it ran:
+
+1. **Adopted if harmless on source data**, the only evidence used:
+   - over every source photo (training, validation and test; sharp and lowres), no annotated
+     instance has less than half of its mask in the region, unless the step fails open;
+   - validation boards pasted onto a DSLR-like canvas (dark speckled cloth, a light strip on
+     one side), predicted with the step, score as the boards do alone, within the difference
+     the changed tiling makes (checked on the boards alone with the grid shifted);
+   - with tiles off the board skipped, the kept instances and the semantic map are exactly the
+     ones without skipping.
+2. **Reported, not decisive:** how many instances and pixels the model puts off the board on
+   the pasted boards without the step.
+3. **Frozen with the checkpoint's inference settings before any DSLR output is opened.** On and
+   off are never compared on DSLR predictions. After that freeze the dataset's board masks are
+   used once, as a reported check of the region (how much of each board it covers, and IoU).
+4. **The 45-epoch run is cancelled at that freeze** if it has not started: it can only win
+   within the noise, and while it waits the DSLR outputs cannot be opened.
+
 ## Rules we hold to
 
 - Source data only for training, thresholds and checkpoint choice; the DSLR photos are touched
