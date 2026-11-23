@@ -3,7 +3,10 @@
 python -m pytest tests
 """
 
+import pathlib
+
 import numpy as np
+import pytest
 import torch
 
 from scripts.build_inference import core
@@ -56,3 +59,52 @@ def test_a_module_setting_a_library_attribute_is_still_copied_from(tmp_path):
         "import PIL.Image\n\nPIL.Image.MAX_IMAGE_PIXELS = None\nA = 1\n\n\ndef f():\n    return A\n"
     )
     assert take(module, ("A", "f")) == ["A = 1", "def f():\n    return A"]
+
+
+def test_the_two_scripts_in_the_repository_are_what_the_build_writes():
+    from scripts.build_inference import TASKS, standalone
+
+    for task in TASKS:
+        assert pathlib.Path(f"inference_{task}.py").read_text() == standalone(task), (
+            f"inference_{task}.py is out of date: python -m scripts.build_inference"
+        )
+
+
+@pytest.mark.parametrize("task", ["semantic", "instance"])
+def test_each_script_runs_alone_and_writes_every_file(tmp_path, task):
+    import json
+    import shutil
+    import subprocess
+    import sys
+
+    import cv2
+
+    from src.instance.board import BOARD
+    from tests.test_board import dslr_like
+
+    torch.manual_seed(0)
+    net = model.build(SETTINGS, pretrained=False)
+    inference = {"tile": 128, "overlap": 32, "merge_iou": 0.5, "min_score": 0.0, "enlarge": 1.5}
+    inference |= {"nms": None, "semantic_from": "queries", "amp": False, "board": BOARD}
+    frozen = {"state_dict": net.state_dict(), "model": SETTINGS, "inference": inference}
+    frozen["thresholds"] = {"instance": 0.0, "semantic": 0.0}
+    torch.save(frozen, tmp_path / "best.ckpt")
+    (tmp_path / "photos").mkdir()
+    cv2.imwrite(str(tmp_path / "photos" / "board.jpg"), dslr_like((120, 80, 160, 110), (480, 320)))
+    shutil.copy(f"inference_{task}.py", tmp_path)  # alone: src/ is not importable from there
+    args = ["--input", "photos", "--checkpoint", "best.ckpt", "--out", "out", "--gradcam"]
+    run = subprocess.run(
+        [sys.executable, f"inference_{task}.py", *args, "--device", "cpu"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 0, run.stderr[-2000:]
+    names = {"board_rgb.png", "board_overlay.png", "board_black_masks.png", "board_gradcam.png"}
+    names |= {"summary.json", "run_manifest.json"}
+    names |= {"board_instances.json"} if task == "instance" else set()
+    assert {p.name for p in (tmp_path / "out").iterdir()} == names
+    manifest = json.loads((tmp_path / "out" / "run_manifest.json").read_text())
+    assert manifest["boards"][0]["board_share"] and len(manifest["checkpoint_sha256"]) == 64
+    canvas = cv2.imread(str(tmp_path / "out" / "board_black_masks.png"))
+    assert canvas.shape[:2] == (320, 480)
