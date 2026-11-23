@@ -22,13 +22,17 @@ it by at least BAND (a smaller gain is inside the noise of one run). It is made 
 - Again after the last run. The runs in between (GROW) each change one thing in the best run so
   far, so a change is always tried on the model it would be added to; which run a step grew
   from is fixed when the step first comes up (results/plots/steps.json).
+Once a model is frozen, runs are compared the way it is used: the lowres boards are then
+enlarged by the factor the freeze chose (DEPLOYED rows, scripts/a2_eval.py), not by the planned
+one each run's own validation used. A run not scored that way yet is not a candidate.
 The scores and each choice are written to results/plots/final_choice.json. Only validation
 numbers are read.
 
 After each final run its inference settings are frozen into the two checkpoint files
 (scripts/a2_freeze.py), and it predicts the fixed sample of DSLR photos (scripts/a2_dslr.py).
 Each validated run's predictions on the validation boards are kept (scripts/a2_valdump.py), so
-that runs can be compared board by board.
+that runs can be compared board by board, and scored against our own copy of the grading
+teacher (scripts/a2_teacher.py), a diagnostic on source data.
 """
 
 import json
@@ -49,6 +53,8 @@ GROW = {  # name: settings changed in the best run so far; the run is named <tha
 SETTINGS = ("match", "loss", "masks", "mask_stride", "amp", "batch_size")  # the final run keeps
 NOT_CARRIED = ("seed", "final", "stop_epoch", "instance_threshold", "semantic_threshold")
 BASELINE = "a1_maskrcnn_baseline"
+# scripts/a2_eval.py's arguments and row for the lowres boards at the frozen model's enlargement
+DEPLOYED = ("--enlarge {factor}", "lowres enlarged {factor}x")
 STEPS = (  # in the order that matters if time runs out
     ("train", "planned"),
     ("train", "points"),
@@ -64,21 +70,40 @@ STEPS = (  # in the order that matters if time runs out
     ("dslr",),
     ("valdump", "planned"),
     ("valdump", "points"),
+    # Our copy of the grading teacher (scripts/a2_teacher.py), and the two runs against it.
+    ("teacher", "train", None),
+    ("teacher", "predict", None),
+    ("teacher", "score", "planned"),
+    ("teacher", "score", "points"),
+    # From here a model is frozen: every run is also scored at the enlargement it deploys.
+    ("evaluate", "planned", *DEPLOYED),
+    ("evaluate", "points", *DEPLOYED),
+    # The teacher copy on the DSLR sample, kept closed like our own predictions of it. And a
+    # second copy (another seed): two copies' agreement is the most a student could reach.
+    ("teacher", "dslr", None),
+    ("teacher", "train", 2),
+    ("teacher", "predict", 2),
     ("grow", "densematch"),
+    ("evaluate", "densematch", *DEPLOYED),
     ("valdump", "densematch"),
     ("grow", "stride2"),
+    ("evaluate", "stride2", *DEPLOYED),
     ("valdump", "stride2"),
     ("grow", "annotated"),
+    ("evaluate", "annotated", *DEPLOYED),
     ("evaluate", "annotated", "--annotated", "annotated masks, sharp"),
     ("final", False),
     ("freeze",),
     ("dslr",),
+    ("report",),  # the frozen model and the baseline on source test, at the frozen settings
 )
 CHOICE = pathlib.Path("results/plots/final_choice.json")
 GROWN = pathlib.Path("results/plots/steps.json")  # which run each GROW step became
 FROZEN = pathlib.Path("results/plots/freeze.json")  # written by scripts/a2_freeze.py
 DSLR = pathlib.Path("data/interim/dslr")  # scripts/a2_dslr.py: <run>/done.json when complete
 VAL_PRED = pathlib.Path("data/interim/val_pred")  # scripts/a2_valdump.py, the same way
+TEACHER = pathlib.Path("checkpoints/teacher/yolo26l")  # scripts/a2_teacher.py
+REPORT = pathlib.Path("results/plots/frozen_source_test.json")  # scripts/a2_report.py
 
 
 def trials():
@@ -92,6 +117,30 @@ def logged(run):
 
 def run_id(name, masks):
     return f"{RUNS[name][0].format(masks=masks)}_s{SEED}"
+
+
+def deployed():
+    """The enlargement the frozen model predicts a photo at, as text; None before a freeze."""
+    if not FROZEN.exists():
+        return None
+    return f"{json.loads(FROZEN.read_text())['inference']['enlarge']:g}"
+
+
+def score_of(row):
+    """What a validated run is chosen by: the mean of its sharp and lowres scores at its best
+    epoch. Once a model is frozen, the lowres one is the run's score with the boards enlarged
+    as that model enlarges a photo (None until scripts/a2_eval.py has scored it so)."""
+    metrics, factor = row["val_metrics"], deployed()
+    if factor is None:
+        return max(v for v in metrics["selection_score_per_epoch"] if v is not None)
+    path = pathlib.Path(f"results/plots/{row['run_id']}/eval.json")
+    low = (json.loads(path.read_text()) if path.exists() else {}).get(
+        DEPLOYED[1].format(factor=factor)
+    )
+    if low is None:
+        return None
+    sharp = metrics["selection_score_parts"][str(metrics["best_epoch"])]["sharp"]
+    return (sharp + low["proxy"]) / 2
 
 
 def trainer(args):
@@ -165,9 +214,10 @@ def grow(name, masks):
 def evaluate(name, args, row, masks):
     if masks == "source" and "--annotated" in args:
         return None  # the references already are the masks as annotated
-    run = resolve(name, masks)
-    if run is None or not logged(run):
+    run, factor = resolve(name, masks), deployed()
+    if run is None or not logged(run) or (factor is None and "{factor}" in args):
         return None
+    args, row = args.format(factor=factor), row.format(factor=factor)
     done = pathlib.Path(f"results/plots/{run}/eval.json")
     if done.exists() and row in json.loads(done.read_text()):
         return None
@@ -181,6 +231,29 @@ def valdump(name, masks):
     return f"-m scripts.a2_valdump {run}"
 
 
+def teacher(what, arg, masks):
+    """A copy is trained once and run on the validation boards once (arg: its seed, if it is
+    not the first copy). A run (arg) is scored against the first copy once that run's
+    validation predictions are kept. The first copy predicts the DSLR sample once a model is
+    frozen, at that model's enlargement and at the photo's own size."""
+    tag, seed = (f"_s{arg}", f" --seed {arg}") if what in ("train", "predict") and arg else ("", "")
+    trained = (TEACHER.with_name(TEACHER.name + tag) / "done.json").exists()
+    predicted = (VAL_PRED / f"teacher_yolo26l{tag}" / "done.json").exists()
+    if what == "train":
+        return None if trained else "-m scripts.a2_teacher train" + seed
+    if what == "predict":
+        return "-m scripts.a2_teacher predict" + seed if trained and not predicted else None
+    if what == "dslr":
+        sizes = (deployed(), "1")
+        done = all((DSLR / f"teacher_yolo26l_x{e}" / "done.json").exists() for e in sizes)
+        return "-m scripts.a2_teacher dslr" if trained and FROZEN.exists() and not done else None
+    run = resolve(arg, masks)
+    if not predicted or run is None or not (VAL_PRED / run / "done.json").exists():
+        return None
+    scored = pathlib.Path(f"results/plots/teacher/{run}.json").exists()
+    return None if scored else f"-m scripts.a2_teacher score {run}"
+
+
 def choose(masks):
     """The final model's choice among the runs validated so far; None if there is none."""
     rows = trials()
@@ -188,7 +261,8 @@ def choose(masks):
     for r in rows:
         per_epoch = r["val_metrics"].get("selection_score_per_epoch")
         if per_epoch and "source_val" in r["val_metrics"]:  # a validated run of ours
-            scores[r["run_id"]] = max(v for v in per_epoch if v is not None)
+            scores[r["run_id"]] = score_of(r)
+    scores = {k: v for k, v in scores.items() if v is not None}
     if not scores:
         return None
     best = max(scores, key=scores.get)
@@ -200,6 +274,7 @@ def choose(masks):
     settings = json.loads(pathlib.Path(f"results/plots/{best}/settings.json").read_text())
     return {
         "selection_scores": {k: round(v, 4) for k, v in sorted(scores.items())},
+        "lowres_enlarged": deployed() or "as planned",
         "band": BAND,
         "chosen": best,
         "final_run": f"{best.removesuffix(f'_s{SEED}')}_final_s{SEED}",
@@ -251,6 +326,15 @@ def dslr():
     return None if all((DSLR / r / "done.json").exists() for r in runs) else "-m scripts.a2_dslr"
 
 
+def report():
+    """Once a model is frozen, unless that model's rows are already there."""
+    if not FROZEN.exists():
+        return None
+    run = json.loads(FROZEN.read_text())["final_run"]
+    done = REPORT.exists() and json.loads(REPORT.read_text())["final_run"] == run
+    return None if done else "-m scripts.a2_report"
+
+
 def command(i, masks):
     """What step i (from 1) still has to run, as arguments of `python -u`; None if nothing."""
     if i > len(STEPS):
@@ -258,9 +342,10 @@ def command(i, masks):
     kind, *rest = STEPS[i - 1]
     if kind == "baseline":
         return None if logged(BASELINE) else "-m scripts.a1_baseline"
-    if kind in ("freeze", "dslr"):
-        return {"freeze": freeze, "dslr": dslr}[kind]()
-    kinds = {"train": train, "grow": grow, "evaluate": evaluate, "valdump": valdump, "final": final}
+    if kind in ("freeze", "dslr", "report"):
+        return {"freeze": freeze, "dslr": dslr, "report": report}[kind]()
+    kinds = {"train": train, "grow": grow, "evaluate": evaluate, "valdump": valdump}
+    kinds |= {"final": final, "teacher": teacher}
     return kinds[kind](*rest, masks)
 
 

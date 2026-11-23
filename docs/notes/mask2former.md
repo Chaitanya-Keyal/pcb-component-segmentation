@@ -125,6 +125,13 @@ it repeats:
   better by that margin;
 - the two thresholds are the best ones under those settings.
 
+Once a model is frozen, later runs are compared the way it is used: a run's score is then the
+mean of its sharp score and its lowres score with the boards enlarged by the frozen factor,
+not by the planned 3x its own validation used (`scripts/a2_eval.py` scores it so right after it
+is trained). The band applies to those scores, a run not scored that way is not a candidate,
+and a second freeze starts from the frozen factor. This rule was fixed when the first freeze
+chose 4x, before any later run had a score.
+
 `best_instance.ckpt` and `best_semantic.ckpt` are one file written twice (one model answers
 both questions): the weights, the model's settings, the inference settings, the thresholds and
 the class names, so inference reads everything from the checkpoint.

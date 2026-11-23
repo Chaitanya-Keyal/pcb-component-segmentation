@@ -7,7 +7,8 @@ its inference settings come from the validated run it repeats (the same settings
 boards held out), by rules fixed before any run had finished:
 
 - the enlargement of a photo: the planned factor (config.yml: the resolution ratio the DSLR
-  set documents) unless another factor scores better by BAND or more;
+  set documents) unless another factor scores better by BAND or more; a later freeze starts
+  from the factor frozen before it, the one its run was chosen at (scripts/a2_runs.py);
 - same-class mask NMS: off unless it scores better by BAND or more at that enlargement;
 - the semantic map: the model's own (src/instance/infer.py) unless the map painted from the
   instances scores better by BAND or more under these settings;
@@ -47,6 +48,8 @@ def main():
     choice = json.loads(CHOICE.read_text())
     run = choice["chosen"]
     planned = json.loads(pathlib.Path(f"results/plots/{run}/settings.json").read_text())["enlarge"]
+    if FROZEN.exists():
+        planned = json.loads(FROZEN.read_text())["inference"]["enlarge"]
     factors = sorted({*ENLARGE, planned})
     path = pathlib.Path(f"results/plots/{run}/eval.json")
     rows = json.loads(path.read_text()) if path.exists() else {}
