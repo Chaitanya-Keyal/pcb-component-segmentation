@@ -253,7 +253,7 @@ scored with the Sec. 6 measures (`src/common/scoring.py`), twice:
 
 **One number.** A run's selection score is 12 x C1 + 16 x C2, the weights the benchmark gives
 the two questions, averaged over sharp and lowres. The checkpoint with the best score is kept
-(validated at epochs 15, 20, 25 and 30). C1 = 0.75 x macro F1 + 0.25 x mIoU over pixels;
+(validated every 5 epochs from epoch 15). C1 = 0.75 x macro F1 + 0.25 x mIoU over pixels;
 C2 = 0.75 x instance F1 + 0.25 x AP50, with instances matched one-to-one within a class at mask
 IoU 0.5.
 
@@ -266,7 +266,8 @@ the scale, the band Assignment I used), since one run's noise is larger than sma
 - *Final model*: the planned model, unless a run that changes one thing beats it by the band.
   The winner is trained again on every train board, validation boards included, with the same
   settings, stopped at its best epoch.
-- *Enlargement of a photo*: 3x, unless 1.5x, 2x or 4x beats it on the lowres boards.
+- *Enlargement of a photo*: 3x, unless 1.5x, 2x or 4x beats it on the lowres boards; a later
+  freeze starts from the factor frozen before it.
 - *Same-class mask NMS* (IoU 0.5): off, unless it beats the plain output.
 - *Semantic map*: the model's own, unless the map painted from the instances beats it.
 
@@ -360,16 +361,21 @@ teacher copy instead (section 7.4).
 
 ### 7.2 Inference settings, chosen on validation
 
-| Photo enlarged by | 1.5x | 2x | 3x (planned) | 4x |
-|---|---|---|---|---|
-| lowres 12 C1 + 16 C2 | 11.26 | 12.60 | 13.73 | 13.90 |
-| lowres instance recall | 0.49 | 0.61 | 0.69 | 0.73 |
+The final model's freeze, from the validated run it repeats (`results/plots/freeze.json`,
+drawn in `results/plots/enlarge.png`):
 
-4x beats the planned 3x by more than the band, so the frozen model enlarges a photo 4x
-(`results/plots/enlarge.png`). Same-class mask NMS changes nothing (13.90 either way) and stays
-off. The semantic map painted from the kept instances scores 12.90 (C1 0.238 against 0.321), so
-the model's own map is used. Thresholds under these settings: 0.8 for instances, 0.5 for the
-semantic map.
+| Photo enlarged by | 1.5x | 2x | 3x | 4x |
+|---|---|---|---|---|
+| lowres 12 C1 + 16 C2 | 11.46 | 12.91 | 13.80 | 13.89 |
+| lowres instance recall | 0.51 | 0.62 | 0.71 | 0.72 |
+
+The first freeze chose 4x over the planned 3x (13.90 against 13.73 for the planned model); the
+final model's freeze starts from 4x, and no other factor beats it. Same-class mask NMS adds
+0.008 and stays off. The semantic map painted from the kept instances scores 13.18 (C1 0.258
+against 0.317), so the model's own map is used. Thresholds under these settings: 0.83 for
+instances, 0.55 for the semantic map. The board step (section 7.6) is frozen on with its
+settings. It finds no board on any lowres validation board or any source test photo, so it
+changes none of the numbers in this section or the next.
 
 ### 7.3 The final model against Assignment I's (source test, reported only)
 
@@ -480,7 +486,7 @@ on DSLR predictions. The evidence (`results/plots/board/`, `scripts/a2_board.py`
 
 | Check | Result |
 |---|---|
-| Every source photo (209 boards, sharp and lowres): annotated instances off the region | 0 (414 of the 418 photos fail open: their boards fill the frame) |
+| Every source photo (209 boards, sharp and lowres): annotated instances off the region | 0 (414 of the 418 photos fail open: their boards fill the frame; all 114 test photos among them, so no test annotation entered the check) |
 | The 28 lowres validation boards on a DSLR-like canvas: reference pixels off the region | 0 |
 | Skipping tiles far from the board: anything kept that changes | nothing, on all 28 boards |
 | The same canvases at the frozen thresholds, without / with the step | 13.360 / 13.505 (C1 0.279 / 0.289, C2 0.626 / 0.627) |
@@ -498,9 +504,14 @@ canvas pixels as components; with it, 2.2% remain, in the margin. That flood com
 drawn cloth's fine noise and lint: 48 to 60% of the canvas on it, none on the same cloth
 without them, none on black, at most 1.4% on the training backdrop. Instances hardly react
 (about one per board off the board at 0.8). Whether real cloth behaves like the drawn noise
-cannot be told on source data; the step removes whatever lies off the board either way. The
-dataset's board masks were used once, after the freeze, as a reported check of the region
-(section 8).
+cannot be told on source data; the step removes whatever lies off the board either way.
+
+After the final freeze, the region was compared once with the dataset's board masks, over all
+748 DSLR photos (`python -m scripts.a2_board masks`, `results/plots/board/masks.json`). On 149
+photos the step fails open. On the other 599 the region holds at least 99.5% of the board mask
+(the median is 100%), so it never cuts a board; it is wider than the board on purpose (the hull
+of the parts, plus a margin), an IoU of 0.63 at the median. The masks were also used, after the
+freeze, to clean our teacher copy's reference for the diagnostic of section 8.
 
 ## 8. DSLR outputs, Grad-CAM and failures
 
@@ -579,9 +590,9 @@ Each photo is predicted as the checkpoint was frozen: the board found in it (sec
 enlarged 4x, cut into 1024 px tiles that overlap by 256 px, each tile within a tile's width of
 the board predicted, the pieces stitched and mapped back to the photo's pixels, and only what
 lies on the board kept. Then, with the thresholds frozen beside the weights:
-- Question 1: a pixel keeps its class where that class's score is at least 0.5, and is
+- Question 1: a pixel keeps its class where that class's score is at least 0.55, and is
   background (0) elsewhere, which also stands for "not sure";
-- Question 2: the instances scoring at least 0.8, numbered 1, 2, ... from the highest score.
+- Question 2: the instances scoring at least 0.83, numbered 1, 2, ... from the highest score.
 
 Per board, where `<board_id>` is the photo's file name, with its folder's name in front when two
 photos share a name (`pcb3/rec1.jpg` gives `pcb3_rec1`):
@@ -596,7 +607,8 @@ photos share a name (`pcb3/rec1.jpg` gives `pcb3_rec1`):
 
 Per run, `run_manifest.json` lists the boards and their sizes, the checkpoint's SHA-256, the
 threshold, the command, the package versions and the times, and `summary.json` each board's
-classes with their size or count and mean score.
+classes with their size or count and mean score and, with `-gradcam`, what its map explains
+(the layer, the score, and the class or each instance with the tile and query that found it).
 
 Time: a 4928 x 3280 photo enlarged 4x is 442 tiles, 18 to 34 seconds on the HPC's GPU. A CPU
 takes far longer (about an hour per photo on four ARM cores), so the launchers use the GPU
@@ -628,9 +640,11 @@ python -m scripts.a2_freeze                # 7. the two checkpoint files
 python -m scripts.a2_board masks           #    after the freeze: the region against board masks
 python -m scripts.a2_dslr                  # 8. the fixed sample of DSLR photos, both models
 python -m scripts.a2_report                #    the frozen model on source test (reported only)
-python -m scripts.a2_plots                 # 9. comparison plots from the stats files
-python -m scripts.build_inference          #    inference_semantic.py, inference_instance.py
-./run_semantic.sh -gradcam                 # 10. both questions on the sample photos (section 10)
+python -m scripts.a2_teacher diagnostic m2f_sam_longer_final_s1337   # 9. against our copy
+python -m scripts.a2_plots                 #    comparison plots from the stats files
+python -m scripts.build_inference          # 10. inference_semantic.py, inference_instance.py
+sbatch scripts/slurm/a2_outputs.sh         #    both launchers with Grad-CAM on the DSLR sample
+./run_semantic.sh -gradcam                 #    or on the sample photos in samples/ (section 10)
 ./run_instance.sh -gradcam
 ```
 
@@ -647,7 +661,11 @@ python -m scripts.a2_teacher ceiling       # the parameter ceiling of section 9
 ```
 
 The job's step list (`scripts/a2_runs.py`) runs these too, with the other copies and the pilot
-of section 6.
+of section 6. The final model was first frozen and run on the DSLR sample by that job, before
+the board step existed (SHA-256 `c1bed169...`), then frozen again with the step on, which only
+adds its settings to the checkpoint. Its DSLR predictions were not made again:
+`python -m scripts.a2_dslr --board-from m2f_sam_longer_final_s1337` keeps them where the step
+keeps them, the same as predicting with it (section 7.6), for both models.
 
 `python -m src.instance.train --probe` runs a few timed steps of every stage on the two smallest
 boards, on a CPU too.
@@ -657,8 +675,8 @@ boards, on a CPU too.
 - **Zero-shot.** Weights, checkpoint, thresholds, enlargement and every other setting come from
   source data. No DSLR label, board mask, IC box or teacher output was used for any of them, and
   no model was changed after its DSLR predictions were seen. The board is found from the photo
-  alone; the dataset's board masks were read once, after the freeze, only to report how well
-  the region matches them.
+  alone; the dataset's board masks were read only after the last freeze: to report how well the
+  region matches them (section 7.6), and to clean our teacher copy's reference (section 8).
 - **The teacher.** The grading reference is the instructor's frozen YOLO26-L + SAM pipeline, and
   we have none of its outputs. To learn what a teacher of this kind does, we built our own
   copies the same way on the source data (`scripts/a2_teacher.py`) and ran them on source
