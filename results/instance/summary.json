@@ -1,0 +1,1194 @@
+{
+  "pcb107_rec1": {
+    "seconds": 18.5,
+    "classes": {
+      "R": {
+        "instances": 229,
+        "mean_score": 0.916
+      },
+      "C": {
+        "instances": 117,
+        "mean_score": 0.9377
+      },
+      "LED": {
+        "instances": 47,
+        "mean_score": 0.9003
+      },
+      "RN": {
+        "instances": 37,
+        "mean_score": 0.9329
+      },
+      "U": {
+        "instances": 35,
+        "mean_score": 0.9392
+      },
+      "J": {
+        "instances": 9,
+        "mean_score": 0.9462
+      },
+      "D": {
+        "instances": 8,
+        "mean_score": 0.8985
+      },
+      "BTN": {
+        "instances": 2,
+        "mean_score": 0.9325
+      },
+      "Q": {
+        "instances": 2,
+        "mean_score": 0.8575
+      },
+      "TP": {
+        "instances": 1,
+        "mean_score": 0.9102
+      },
+      "FB": {
+        "instances": 1,
+        "mean_score": 0.8714
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "U",
+          "score": 0.9823,
+          "tile": [
+            6912,
+            7680
+          ],
+          "query": 66
+        },
+        {
+          "id": 2,
+          "class": "U",
+          "score": 0.9809,
+          "tile": [
+            8448,
+            3072
+          ],
+          "query": 11
+        },
+        {
+          "id": 3,
+          "class": "J",
+          "score": 0.9792,
+          "tile": [
+            12288,
+            2304
+          ],
+          "query": 90
+        },
+        {
+          "id": 4,
+          "class": "RN",
+          "score": 0.9789,
+          "tile": [
+            10752,
+            6144
+          ],
+          "query": 99
+        },
+        {
+          "id": 5,
+          "class": "C",
+          "score": 0.9763,
+          "tile": [
+            13824,
+            5376
+          ],
+          "query": 42
+        }
+      ]
+    }
+  },
+  "pcb123_rec1": {
+    "seconds": 25.1,
+    "classes": {
+      "LED": {
+        "instances": 85,
+        "mean_score": 0.9008
+      },
+      "C": {
+        "instances": 61,
+        "mean_score": 0.9143
+      },
+      "R": {
+        "instances": 60,
+        "mean_score": 0.8984
+      },
+      "RN": {
+        "instances": 33,
+        "mean_score": 0.9163
+      },
+      "U": {
+        "instances": 15,
+        "mean_score": 0.9115
+      },
+      "J": {
+        "instances": 6,
+        "mean_score": 0.9507
+      },
+      "TP": {
+        "instances": 5,
+        "mean_score": 0.9052
+      },
+      "P": {
+        "instances": 3,
+        "mean_score": 0.9483
+      },
+      "Q": {
+        "instances": 3,
+        "mean_score": 0.8807
+      },
+      "D": {
+        "instances": 1,
+        "mean_score": 0.9067
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "J",
+          "score": 0.9827,
+          "tile": [
+            16896,
+            4608
+          ],
+          "query": 24
+        },
+        {
+          "id": 2,
+          "class": "U",
+          "score": 0.9815,
+          "tile": [
+            16128,
+            3840
+          ],
+          "query": 76
+        },
+        {
+          "id": 3,
+          "class": "J",
+          "score": 0.9757,
+          "tile": [
+            10752,
+            4608
+          ],
+          "query": 68
+        },
+        {
+          "id": 4,
+          "class": "RN",
+          "score": 0.9734,
+          "tile": [
+            7680,
+            8448
+          ],
+          "query": 99
+        },
+        {
+          "id": 5,
+          "class": "C",
+          "score": 0.9715,
+          "tile": [
+            10752,
+            3072
+          ],
+          "query": 90
+        }
+      ]
+    }
+  },
+  "pcb132_rec1": {
+    "seconds": 27.5,
+    "classes": {
+      "C": {
+        "instances": 119,
+        "mean_score": 0.926
+      },
+      "LED": {
+        "instances": 108,
+        "mean_score": 0.9093
+      },
+      "R": {
+        "instances": 86,
+        "mean_score": 0.9105
+      },
+      "RN": {
+        "instances": 45,
+        "mean_score": 0.9418
+      },
+      "U": {
+        "instances": 21,
+        "mean_score": 0.9176
+      },
+      "J": {
+        "instances": 8,
+        "mean_score": 0.9119
+      },
+      "D": {
+        "instances": 7,
+        "mean_score": 0.9204
+      },
+      "Q": {
+        "instances": 3,
+        "mean_score": 0.916
+      },
+      "BTN": {
+        "instances": 2,
+        "mean_score": 0.9594
+      },
+      "P": {
+        "instances": 2,
+        "mean_score": 0.9274
+      },
+      "JP": {
+        "instances": 1,
+        "mean_score": 0.9135
+      },
+      "L": {
+        "instances": 1,
+        "mean_score": 0.8661
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "C",
+          "score": 0.9789,
+          "tile": [
+            6144,
+            3072
+          ],
+          "query": 79
+        },
+        {
+          "id": 2,
+          "class": "C",
+          "score": 0.9769,
+          "tile": [
+            15360,
+            4608
+          ],
+          "query": 23
+        },
+        {
+          "id": 3,
+          "class": "C",
+          "score": 0.9766,
+          "tile": [
+            9216,
+            6144
+          ],
+          "query": 68
+        },
+        {
+          "id": 4,
+          "class": "R",
+          "score": 0.9764,
+          "tile": [
+            6912,
+            3072
+          ],
+          "query": 18
+        },
+        {
+          "id": 5,
+          "class": "C",
+          "score": 0.9762,
+          "tile": [
+            8448,
+            9984
+          ],
+          "query": 22
+        }
+      ]
+    }
+  },
+  "pcb153_rec1": {
+    "seconds": 11.5,
+    "classes": {
+      "C": {
+        "instances": 58,
+        "mean_score": 0.92
+      },
+      "R": {
+        "instances": 43,
+        "mean_score": 0.8963
+      },
+      "LED": {
+        "instances": 33,
+        "mean_score": 0.9146
+      },
+      "U": {
+        "instances": 12,
+        "mean_score": 0.9396
+      },
+      "J": {
+        "instances": 9,
+        "mean_score": 0.9234
+      },
+      "Q": {
+        "instances": 7,
+        "mean_score": 0.8831
+      },
+      "P": {
+        "instances": 5,
+        "mean_score": 0.8818
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "J",
+          "score": 0.9801,
+          "tile": [
+            5376,
+            5376
+          ],
+          "query": 72
+        },
+        {
+          "id": 2,
+          "class": "C",
+          "score": 0.9742,
+          "tile": [
+            13824,
+            7680
+          ],
+          "query": 29
+        },
+        {
+          "id": 3,
+          "class": "C",
+          "score": 0.972,
+          "tile": [
+            8448,
+            8448
+          ],
+          "query": 27
+        },
+        {
+          "id": 4,
+          "class": "LED",
+          "score": 0.9699,
+          "tile": [
+            14592,
+            6144
+          ],
+          "query": 81
+        },
+        {
+          "id": 5,
+          "class": "U",
+          "score": 0.9696,
+          "tile": [
+            6144,
+            6912
+          ],
+          "query": 66
+        }
+      ]
+    }
+  },
+  "pcb158_rec1": {
+    "seconds": 25.6,
+    "classes": {
+      "R": {
+        "instances": 136,
+        "mean_score": 0.9239
+      },
+      "LED": {
+        "instances": 36,
+        "mean_score": 0.8976
+      },
+      "C": {
+        "instances": 31,
+        "mean_score": 0.9278
+      },
+      "J": {
+        "instances": 12,
+        "mean_score": 0.9453
+      },
+      "RN": {
+        "instances": 5,
+        "mean_score": 0.9671
+      },
+      "U": {
+        "instances": 4,
+        "mean_score": 0.917
+      },
+      "D": {
+        "instances": 2,
+        "mean_score": 0.9088
+      },
+      "L": {
+        "instances": 1,
+        "mean_score": 0.8633
+      },
+      "FB": {
+        "instances": 1,
+        "mean_score": 0.8622
+      },
+      "Q": {
+        "instances": 1,
+        "mean_score": 0.8438
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "J",
+          "score": 0.9831,
+          "tile": [
+            16896,
+            6912
+          ],
+          "query": 99
+        },
+        {
+          "id": 2,
+          "class": "J",
+          "score": 0.9812,
+          "tile": [
+            5376,
+            7680
+          ],
+          "query": 99
+        },
+        {
+          "id": 3,
+          "class": "J",
+          "score": 0.9806,
+          "tile": [
+            13056,
+            9216
+          ],
+          "query": 15
+        },
+        {
+          "id": 4,
+          "class": "J",
+          "score": 0.979,
+          "tile": [
+            7680,
+            9216
+          ],
+          "query": 68
+        },
+        {
+          "id": 5,
+          "class": "R",
+          "score": 0.9742,
+          "tile": [
+            6144,
+            7680
+          ],
+          "query": 64
+        }
+      ]
+    }
+  },
+  "pcb27_rec1": {
+    "seconds": 14.8,
+    "classes": {
+      "R": {
+        "instances": 267,
+        "mean_score": 0.9273
+      },
+      "C": {
+        "instances": 74,
+        "mean_score": 0.9199
+      },
+      "RN": {
+        "instances": 40,
+        "mean_score": 0.9261
+      },
+      "J": {
+        "instances": 9,
+        "mean_score": 0.9292
+      },
+      "RA": {
+        "instances": 8,
+        "mean_score": 0.889
+      },
+      "P": {
+        "instances": 6,
+        "mean_score": 0.9351
+      },
+      "D": {
+        "instances": 6,
+        "mean_score": 0.9069
+      },
+      "U": {
+        "instances": 5,
+        "mean_score": 0.9195
+      },
+      "LED": {
+        "instances": 5,
+        "mean_score": 0.8859
+      },
+      "BTN": {
+        "instances": 4,
+        "mean_score": 0.8825
+      },
+      "JP": {
+        "instances": 3,
+        "mean_score": 0.8942
+      },
+      "L": {
+        "instances": 2,
+        "mean_score": 0.8501
+      },
+      "TP": {
+        "instances": 1,
+        "mean_score": 0.9007
+      },
+      "Q": {
+        "instances": 1,
+        "mean_score": 0.8704
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "P",
+          "score": 0.9869,
+          "tile": [
+            13056,
+            6912
+          ],
+          "query": 66
+        },
+        {
+          "id": 2,
+          "class": "J",
+          "score": 0.9856,
+          "tile": [
+            6144,
+            2304
+          ],
+          "query": 68
+        },
+        {
+          "id": 3,
+          "class": "P",
+          "score": 0.9854,
+          "tile": [
+            13056,
+            6912
+          ],
+          "query": 29
+        },
+        {
+          "id": 4,
+          "class": "J",
+          "score": 0.9786,
+          "tile": [
+            10752,
+            2304
+          ],
+          "query": 29
+        },
+        {
+          "id": 5,
+          "class": "RN",
+          "score": 0.9767,
+          "tile": [
+            9216,
+            3072
+          ],
+          "query": 25
+        }
+      ]
+    }
+  },
+  "pcb3_rec1": {
+    "seconds": 24.3,
+    "classes": {
+      "R": {
+        "instances": 292,
+        "mean_score": 0.9226
+      },
+      "C": {
+        "instances": 117,
+        "mean_score": 0.9274
+      },
+      "U": {
+        "instances": 42,
+        "mean_score": 0.937
+      },
+      "RN": {
+        "instances": 17,
+        "mean_score": 0.9
+      },
+      "D": {
+        "instances": 5,
+        "mean_score": 0.8853
+      },
+      "J": {
+        "instances": 3,
+        "mean_score": 0.9375
+      },
+      "Q": {
+        "instances": 3,
+        "mean_score": 0.9329
+      },
+      "LED": {
+        "instances": 3,
+        "mean_score": 0.8486
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "J",
+          "score": 0.9875,
+          "tile": [
+            8448,
+            768
+          ],
+          "query": 24
+        },
+        {
+          "id": 2,
+          "class": "U",
+          "score": 0.9819,
+          "tile": [
+            12288,
+            7680
+          ],
+          "query": 66
+        },
+        {
+          "id": 3,
+          "class": "U",
+          "score": 0.9806,
+          "tile": [
+            9984,
+            5376
+          ],
+          "query": 76
+        },
+        {
+          "id": 4,
+          "class": "U",
+          "score": 0.9786,
+          "tile": [
+            8448,
+            6144
+          ],
+          "query": 12
+        },
+        {
+          "id": 5,
+          "class": "U",
+          "score": 0.9774,
+          "tile": [
+            11520,
+            5376
+          ],
+          "query": 17
+        }
+      ]
+    }
+  },
+  "pcb35_rec1": {
+    "seconds": 8.8,
+    "classes": {
+      "R": {
+        "instances": 63,
+        "mean_score": 0.9134
+      },
+      "C": {
+        "instances": 51,
+        "mean_score": 0.9041
+      },
+      "U": {
+        "instances": 34,
+        "mean_score": 0.9335
+      },
+      "RN": {
+        "instances": 17,
+        "mean_score": 0.9367
+      },
+      "D": {
+        "instances": 6,
+        "mean_score": 0.8791
+      },
+      "LED": {
+        "instances": 6,
+        "mean_score": 0.8969
+      },
+      "TP": {
+        "instances": 2,
+        "mean_score": 0.9042
+      },
+      "P": {
+        "instances": 1,
+        "mean_score": 0.9106
+      },
+      "J": {
+        "instances": 1,
+        "mean_score": 0.8654
+      },
+      "L": {
+        "instances": 1,
+        "mean_score": 0.8493
+      },
+      "IC": {
+        "instances": 1,
+        "mean_score": 0.8383
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "U",
+          "score": 0.9816,
+          "tile": [
+            8448,
+            6144
+          ],
+          "query": 12
+        },
+        {
+          "id": 2,
+          "class": "RN",
+          "score": 0.9727,
+          "tile": [
+            13056,
+            7680
+          ],
+          "query": 99
+        },
+        {
+          "id": 3,
+          "class": "U",
+          "score": 0.972,
+          "tile": [
+            8448,
+            6144
+          ],
+          "query": 76
+        },
+        {
+          "id": 4,
+          "class": "C",
+          "score": 0.9678,
+          "tile": [
+            7680,
+            6144
+          ],
+          "query": 19
+        },
+        {
+          "id": 5,
+          "class": "RN",
+          "score": 0.9661,
+          "tile": [
+            9984,
+            6144
+          ],
+          "query": 29
+        }
+      ]
+    }
+  },
+  "pcb60_rec1": {
+    "seconds": 8.5,
+    "classes": {
+      "C": {
+        "instances": 47,
+        "mean_score": 0.9261
+      },
+      "LED": {
+        "instances": 25,
+        "mean_score": 0.9115
+      },
+      "R": {
+        "instances": 21,
+        "mean_score": 0.9229
+      },
+      "RN": {
+        "instances": 15,
+        "mean_score": 0.9269
+      },
+      "U": {
+        "instances": 7,
+        "mean_score": 0.9361
+      },
+      "J": {
+        "instances": 4,
+        "mean_score": 0.9207
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "U",
+          "score": 0.9775,
+          "tile": [
+            12288,
+            6912
+          ],
+          "query": 17
+        },
+        {
+          "id": 2,
+          "class": "C",
+          "score": 0.9724,
+          "tile": [
+            8448,
+            5376
+          ],
+          "query": 15
+        },
+        {
+          "id": 3,
+          "class": "C",
+          "score": 0.9688,
+          "tile": [
+            11520,
+            6144
+          ],
+          "query": 99
+        },
+        {
+          "id": 4,
+          "class": "C",
+          "score": 0.9687,
+          "tile": [
+            11520,
+            6912
+          ],
+          "query": 99
+        },
+        {
+          "id": 5,
+          "class": "RN",
+          "score": 0.9678,
+          "tile": [
+            10752,
+            6912
+          ],
+          "query": 2
+        }
+      ]
+    }
+  },
+  "pcb62_rec1": {
+    "seconds": 10.2,
+    "classes": {
+      "R": {
+        "instances": 164,
+        "mean_score": 0.9255
+      },
+      "C": {
+        "instances": 100,
+        "mean_score": 0.9318
+      },
+      "LED": {
+        "instances": 13,
+        "mean_score": 0.8857
+      },
+      "TP": {
+        "instances": 6,
+        "mean_score": 0.9263
+      },
+      "U": {
+        "instances": 4,
+        "mean_score": 0.9081
+      },
+      "J": {
+        "instances": 4,
+        "mean_score": 0.9343
+      },
+      "Q": {
+        "instances": 3,
+        "mean_score": 0.8779
+      },
+      "JP": {
+        "instances": 1,
+        "mean_score": 0.8795
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "TP",
+          "score": 0.9802,
+          "tile": [
+            4608,
+            5376
+          ],
+          "query": 73
+        },
+        {
+          "id": 2,
+          "class": "TP",
+          "score": 0.9794,
+          "tile": [
+            16128,
+            5376
+          ],
+          "query": 89
+        },
+        {
+          "id": 3,
+          "class": "TP",
+          "score": 0.9771,
+          "tile": [
+            4608,
+            5376
+          ],
+          "query": 52
+        },
+        {
+          "id": 4,
+          "class": "R",
+          "score": 0.9671,
+          "tile": [
+            9984,
+            6144
+          ],
+          "query": 61
+        },
+        {
+          "id": 5,
+          "class": "R",
+          "score": 0.9659,
+          "tile": [
+            13824,
+            5376
+          ],
+          "query": 67
+        }
+      ]
+    }
+  },
+  "pcb76_rec1": {
+    "seconds": 9.4,
+    "classes": {
+      "R": {
+        "instances": 51,
+        "mean_score": 0.9434
+      },
+      "C": {
+        "instances": 28,
+        "mean_score": 0.9222
+      },
+      "LED": {
+        "instances": 18,
+        "mean_score": 0.9383
+      },
+      "U": {
+        "instances": 5,
+        "mean_score": 0.9297
+      },
+      "J": {
+        "instances": 2,
+        "mean_score": 0.8776
+      },
+      "RA": {
+        "instances": 2,
+        "mean_score": 0.876
+      },
+      "RN": {
+        "instances": 1,
+        "mean_score": 0.8646
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "C",
+          "score": 0.9712,
+          "tile": [
+            12288,
+            5376
+          ],
+          "query": 72
+        },
+        {
+          "id": 2,
+          "class": "C",
+          "score": 0.9681,
+          "tile": [
+            13056,
+            5376
+          ],
+          "query": 49
+        },
+        {
+          "id": 3,
+          "class": "R",
+          "score": 0.9662,
+          "tile": [
+            13056,
+            5376
+          ],
+          "query": 81
+        },
+        {
+          "id": 4,
+          "class": "U",
+          "score": 0.9656,
+          "tile": [
+            13824,
+            4608
+          ],
+          "query": 62
+        },
+        {
+          "id": 5,
+          "class": "R",
+          "score": 0.9652,
+          "tile": [
+            13824,
+            5376
+          ],
+          "query": 84
+        }
+      ]
+    }
+  },
+  "pcb89_rec1": {
+    "seconds": 16.0,
+    "classes": {
+      "C": {
+        "instances": 319,
+        "mean_score": 0.9175
+      },
+      "R": {
+        "instances": 157,
+        "mean_score": 0.9153
+      },
+      "RN": {
+        "instances": 22,
+        "mean_score": 0.9289
+      },
+      "U": {
+        "instances": 19,
+        "mean_score": 0.9402
+      },
+      "J": {
+        "instances": 18,
+        "mean_score": 0.9372
+      },
+      "LED": {
+        "instances": 15,
+        "mean_score": 0.9211
+      },
+      "Q": {
+        "instances": 7,
+        "mean_score": 0.8971
+      },
+      "P": {
+        "instances": 3,
+        "mean_score": 0.905
+      },
+      "D": {
+        "instances": 2,
+        "mean_score": 0.8697
+      },
+      "L": {
+        "instances": 1,
+        "mean_score": 0.9559
+      },
+      "SW": {
+        "instances": 1,
+        "mean_score": 0.8418
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "J",
+          "score": 0.9874,
+          "tile": [
+            11520,
+            9984
+          ],
+          "query": 29
+        },
+        {
+          "id": 2,
+          "class": "J",
+          "score": 0.9778,
+          "tile": [
+            12288,
+            9984
+          ],
+          "query": 29
+        },
+        {
+          "id": 3,
+          "class": "RN",
+          "score": 0.9763,
+          "tile": [
+            8448,
+            3072
+          ],
+          "query": 29
+        },
+        {
+          "id": 4,
+          "class": "U",
+          "score": 0.9728,
+          "tile": [
+            9216,
+            8448
+          ],
+          "query": 58
+        },
+        {
+          "id": 5,
+          "class": "C",
+          "score": 0.9728,
+          "tile": [
+            8448,
+            7680
+          ],
+          "query": 90
+        }
+      ]
+    }
+  }
+}

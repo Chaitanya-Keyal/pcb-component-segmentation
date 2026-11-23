@@ -1,0 +1,6957 @@
+{
+  "board_id": "Arty_Bottom_lowres",
+  "height": 1181,
+  "width": 1172,
+  "num_instances": 347,
+  "class_counts": {
+    "C": 121,
+    "J": 5,
+    "IC": 3,
+    "R": 208,
+    "Q": 7,
+    "U": 2,
+    "P": 1
+  },
+  "instances": [
+    {
+      "instance_id": 1,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9704,
+      "bbox": [
+        777,
+        472,
+        24,
+        36
+      ],
+      "area": 728,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RcPl0323_T1h0^O1O1O000LQOZlNo0jS100000000000000000000000LQOYlNP1jS101N10>An\\[="
+      }
+    },
+    {
+      "instance_id": 2,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9689,
+      "bbox": [
+        637,
+        630,
+        24,
+        13
+      ],
+      "area": 299,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QYof0311cT15O3N1O00000000000000000000000000000000000001N]g\\b0"
+      }
+    },
+    {
+      "instance_id": 3,
+      "class_id": 5,
+      "class": "J",
+      "score": 0.9682,
+      "bbox": [
+        747,
+        734,
+        106,
+        102
+      ],
+      "area": 2989,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ZXnj04hT12N2N2M3N1O2N2N2O1N2N2N2O1N200O10O100000O2O000000000000O0100000000000000000000000000000O10000000000000O1O11O0ON3O100000000O11O000nNWlNo0mS1O00000000O10000O1O1O1O100O1000000002N4L0O10O100000O1N2O1N2N2N2N2N2N2N1O2N2N2N2MbS_;"
+      }
+    },
+    {
+      "instance_id": 4,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.966,
+      "bbox": [
+        765,
+        483,
+        9,
+        20
+      ],
+      "area": 163,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^hbk09cT18H2O1O00000001NcaZ>"
+      }
+    },
+    {
+      "instance_id": 5,
+      "class_id": 11,
+      "class": "IC",
+      "score": 0.962,
+      "bbox": [
+        508,
+        966,
+        36,
+        36
+      ],
+      "area": 721,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WkZb02iT13N3N2K3O2M3N2N2N2N1O2N2N2O0O1O0000000101O1N2N3M2O0O2N2N2M3L4N1O2N2N2NaZcf0"
+      }
+    },
+    {
+      "instance_id": 6,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9609,
+      "bbox": [
+        166,
+        762,
+        23,
+        25
+      ],
+      "area": 312,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gVP63hT13M3N2N2N2O1N1N3OO00000000002N1O2N2N2N2N2N1Oln\\S1"
+      }
+    },
+    {
+      "instance_id": 7,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.958,
+      "bbox": [
+        381,
+        783,
+        17,
+        18
+      ],
+      "area": 165,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RVh=4hT12N2N2N1O2N1O0O1001O2N2N2N2N2N2Mklkk0"
+      }
+    },
+    {
+      "instance_id": 8,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9577,
+      "bbox": [
+        536,
+        144,
+        61,
+        62
+      ],
+      "area": 358,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "k[Zc01jT13N2N2N2N2N200O1000O100O1O1N2N1O2N3LYdk01g[TO2M3N2N2N2O1O100000O100N2N2N2N2N2NZPgd0"
+      }
+    },
+    {
+      "instance_id": 9,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9565,
+      "bbox": [
+        510,
+        583,
+        37,
+        38
+      ],
+      "area": 427,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Zi\\b03hT13N2N2N2N2N1O2N010O00001O01O1O2N2N2N2N2NF0jkNNUT1581O1O1O010O0001O00002N2N2M3NSX`f0"
+      }
+    },
+    {
+      "instance_id": 10,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9561,
+      "bbox": [
+        379,
+        607,
+        18,
+        18
+      ],
+      "area": 188,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "cfe=3iT12N2N2N2N2O1O01000O1000O1N2N2N2N2NTWmk0"
+      }
+    },
+    {
+      "instance_id": 11,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.955,
+      "bbox": [
+        210,
+        581,
+        18,
+        19
+      ],
+      "area": 192,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jhb73iT12M3N2N2N1O2N1O000001O2M2O2N2N2N2NWUPR1"
+      }
+    },
+    {
+      "instance_id": 12,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9549,
+      "bbox": [
+        640,
+        606,
+        19,
+        9
+      ],
+      "area": 155,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QgRg05fT13O00000O1000000000000001O000000001NnQ_b0"
+      }
+    },
+    {
+      "instance_id": 13,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9542,
+      "bbox": [
+        627,
+        630,
+        9,
+        15
+      ],
+      "area": 133,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mgcf0=`T12N0000000000000RbYc0"
+      }
+    },
+    {
+      "instance_id": 14,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9541,
+      "bbox": [
+        639,
+        619,
+        20,
+        8
+      ],
+      "area": 150,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`bQg02iT15M1O000000000000000000000000000000O1OcQ_b0"
+      }
+    },
+    {
+      "instance_id": 15,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9535,
+      "bbox": [
+        593,
+        291,
+        45,
+        46
+      ],
+      "area": 342,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "eW\\e03jT11N200O1O01M[kNMeT160O1O00001NU`;1j_D3M2N2N2N1O2N1O1O00000001O2N1O2N2N1O2N2N2NfbWc0"
+      }
+    },
+    {
+      "instance_id": 16,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9531,
+      "bbox": [
+        732,
+        659,
+        17,
+        17
+      ],
+      "area": 168,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Tl\\j03iT12N2N2N2N2O1000O1000O01O1N2N2N2N`VW?"
+      }
+    },
+    {
+      "instance_id": 17,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9522,
+      "bbox": [
+        527,
+        489,
+        9,
+        20
+      ],
+      "area": 161,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QYPc07bT18K5L0000000001ORQmf0"
+      }
+    },
+    {
+      "instance_id": 18,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9517,
+      "bbox": [
+        600,
+        571,
+        16,
+        15
+      ],
+      "area": 135,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gade02jT12N2N2N3N0010000000O1O0O2N2N2NjePd0"
+      }
+    },
+    {
+      "instance_id": 19,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9517,
+      "bbox": [
+        574,
+        1014,
+        16,
+        15
+      ],
+      "area": 131,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "PPgd02jT12N2N2N2O001000000O10O1N2N2N2NaWnd0"
+      }
+    },
+    {
+      "instance_id": 20,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9515,
+      "bbox": [
+        540,
+        964,
+        17,
+        16
+      ],
+      "area": 154,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ig_c02jT12N2M3O1N2N1O000001O100O2N2N2N2NT[Tf0"
+      }
+    },
+    {
+      "instance_id": 21,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9515,
+      "bbox": [
+        375,
+        601,
+        190,
+        306
+      ],
+      "area": 309,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[Ta=3iT12N2N2O1O1000O11OOYmNIkN0M9?Fcn07PSOIPN1]O1jP13cROJfm04c3NmZZ30SeeL10NRZ2OThS22hmiM4N2N2N1O1O01O00001O001O1O2N2M3NX_ke0"
+      }
+    },
+    {
+      "instance_id": 22,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9513,
+      "bbox": [
+        841,
+        794,
+        20,
+        18
+      ],
+      "area": 192,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "UgZn01jT13N2N2O1N2N2O1O01001OO010N2N2O1N2N2N2NhlU;"
+      }
+    },
+    {
+      "instance_id": 23,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9508,
+      "bbox": [
+        642,
+        587,
+        15,
+        8
+      ],
+      "area": 119,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "UPUg08eT100000000000000000000000001O[\\ab0"
+      }
+    },
+    {
+      "instance_id": 24,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9507,
+      "bbox": [
+        806,
+        761,
+        17,
+        16
+      ],
+      "area": 153,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\ZRm02iT13N101N2N2O1O10000000O1O1N2N1O2NYha<"
+      }
+    },
+    {
+      "instance_id": 25,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9506,
+      "bbox": [
+        392,
+        795,
+        18,
+        17
+      ],
+      "area": 167,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]lT>2jT12N2N2N2N2N1O1O1OO101O1O2N2N2N2N2NcQ^k0"
+      }
+    },
+    {
+      "instance_id": 26,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9505,
+      "bbox": [
+        528,
+        198,
+        18,
+        16
+      ],
+      "area": 148,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "kTQc02jT12N2N101N2N2O100000O100O1N2N2N2N2Nkhaf0"
+      }
+    },
+    {
+      "instance_id": 27,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9503,
+      "bbox": [
+        538,
+        491,
+        10,
+        17
+      ],
+      "area": 157,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nn\\c0=_T13N1O00O1000001O00TV_f0"
+      }
+    },
+    {
+      "instance_id": 28,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9503,
+      "bbox": [
+        191,
+        540,
+        16,
+        18
+      ],
+      "area": 154,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Ujl61jT14M2M3O1N200000001N01N2N2N2N2N]]hR1"
+      }
+    },
+    {
+      "instance_id": 29,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.95,
+      "bbox": [
+        732,
+        843,
+        17,
+        17
+      ],
+      "area": 150,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lQ]j03iT11O2N2N2N2O1000000000O1N2N2N2N2NgPW?"
+      }
+    },
+    {
+      "instance_id": 30,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9496,
+      "bbox": [
+        587,
+        135,
+        19,
+        18
+      ],
+      "area": 177,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\TUe02iT13N2O1N2N2N200O01000000O1N2N2N2N2N2N]d\\d0"
+      }
+    },
+    {
+      "instance_id": 31,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9495,
+      "bbox": [
+        822,
+        669,
+        15,
+        15
+      ],
+      "area": 127,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nedm04hT12N2N2O100O100000O1O1N2N2N2N^fQ<"
+      }
+    },
+    {
+      "instance_id": 32,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9495,
+      "bbox": [
+        440,
+        251,
+        55,
+        68
+      ],
+      "area": 354,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[hk?1jT14M2N2N2N2O1O10O1000000O1N1O2N2N2Ncke0M_TZO4M2N2O1N1O2O1O1000O100N1E`kN9cT1N2N2N2N]a\\h0"
+      }
+    },
+    {
+      "instance_id": 33,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9494,
+      "bbox": [
+        302,
+        758,
+        16,
+        17
+      ],
+      "area": 147,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "eQm:4hT12N2M3O1N1O00000001O2N2N2N2N3MSVhn0"
+      }
+    },
+    {
+      "instance_id": 34,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9494,
+      "bbox": [
+        617,
+        966,
+        18,
+        17
+      ],
+      "area": 163,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "aaXf02jT12N1O2N2M3O1O10000000O1O1N2N2N2N2NV\\Zc0"
+      }
+    },
+    {
+      "instance_id": 35,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9493,
+      "bbox": [
+        250,
+        540,
+        131,
+        96
+      ],
+      "area": 352,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gkP94hT12N2N2N2N1O1O000001O1O2N2N1O2N3Mdi^31[VaL2N2N2M3O0O2N1N1001O1O1O2N2N2N2N2N]e_l0"
+      }
+    },
+    {
+      "instance_id": 36,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9493,
+      "bbox": [
+        272,
+        779,
+        16,
+        16
+      ],
+      "area": 135,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "T_j92jT12N2N2N2N1O2N000001N2O2N1O3M2Nfhjo0"
+      }
+    },
+    {
+      "instance_id": 37,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9487,
+      "bbox": [
+        126,
+        572,
+        16,
+        16
+      ],
+      "area": 126,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Wla41kT12N2O1N2N2N2000O1000000O1M3N2NZ[SU1"
+      }
+    },
+    {
+      "instance_id": 38,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9486,
+      "bbox": [
+        779,
+        676,
+        17,
+        16
+      ],
+      "area": 146,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WSSl03iT12N2N2N2O1O0100000000O1O1M3N1O2N\\o`="
+      }
+    },
+    {
+      "instance_id": 39,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9486,
+      "bbox": [
+        786,
+        668,
+        18,
+        16
+      ],
+      "area": 161,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[U[l03iT11O2N2N2N2O100O010000O001N2N2N2N3M[hW="
+      }
+    },
+    {
+      "instance_id": 40,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9483,
+      "bbox": [
+        202,
+        557,
+        24,
+        24
+      ],
+      "area": 333,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "j`Y73iT12N2N2N2N2N2N2N2N2N1O2O00O2N2N2N2N2N2N2N2N2N2Nd_RR1"
+      }
+    },
+    {
+      "instance_id": 41,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.948,
+      "bbox": [
+        728,
+        595,
+        18,
+        18
+      ],
+      "area": 157,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_VXj03iT12N2N2N2000O11N011OO10000O1O1N2N2NTgZ?"
+      }
+    },
+    {
+      "instance_id": 42,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9479,
+      "bbox": [
+        22,
+        624,
+        95,
+        78
+      ],
+      "area": 5107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fPj02jT12N2N1O2N2N2N1O2N2N2N2N2N2N1O2N2N2M3N2N2O1N2N2M2O2N2N2N2O1N2N1O2N2N2O0O2O1N101N101N101O0O101O0000000O101O00000000000001O0O1000001O000O101N101O001N101N101N2N2O0O2N2N2O1N2N2M4M2N3L4L3M5K6I7HeSPV1"
+      }
+    },
+    {
+      "instance_id": 43,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9479,
+      "bbox": [
+        486,
+        242,
+        18,
+        17
+      ],
+      "area": 166,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Uh`a03iT12N1O3M2N2O10O1000000O002M1O2N2N2NaURh0"
+      }
+    },
+    {
+      "instance_id": 44,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9477,
+      "bbox": [
+        95,
+        604,
+        17,
+        18
+      ],
+      "area": 174,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "UU^33hT13N2N2N2N2O10O11O00O1O1N2N2N2N2N_mUV1"
+      }
+    },
+    {
+      "instance_id": 45,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9477,
+      "bbox": [
+        834,
+        737,
+        17,
+        14
+      ],
+      "area": 141,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "PcRn02iT13N2N2N2O1O1000O1O1O1O1O1O1O1N2Nc_a;"
+      }
+    },
+    {
+      "instance_id": 46,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9476,
+      "bbox": [
+        771,
+        358,
+        19,
+        18
+      ],
+      "area": 180,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Sbik02jT12M3N2O1N2N2O1000O10000O1N2N2N2N1O3MfVh="
+      }
+    },
+    {
+      "instance_id": 47,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9475,
+      "bbox": [
+        548,
+        379,
+        17,
+        17
+      ],
+      "area": 145,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "b\\hc04hT12N2N200O1000000000O10O02N1N2O1Nmeke0"
+      }
+    },
+    {
+      "instance_id": 48,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9475,
+      "bbox": [
+        438,
+        411,
+        16,
+        15
+      ],
+      "area": 132,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mai?3iT12N2N2N2O0100000O10O1O1N2N2N2Nceki0"
+      }
+    },
+    {
+      "instance_id": 49,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9474,
+      "bbox": [
+        595,
+        583,
+        14,
+        15
+      ],
+      "area": 127,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fi^e04hT12N2N2N1O1N2OO2O1O2N2N1O2NngXd0"
+      }
+    },
+    {
+      "instance_id": 50,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9473,
+      "bbox": [
+        554,
+        267,
+        20,
+        19
+      ],
+      "area": 201,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "iVoc02jT12N1O2M3N2N2N1O000001O00101N2M201N2N2N_]ae0"
+      }
+    },
+    {
+      "instance_id": 51,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9472,
+      "bbox": [
+        754,
+        484,
+        10,
+        17
+      ],
+      "area": 154,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`RVk0220dT1=G2O000000000001OcRf>"
+      }
+    },
+    {
+      "instance_id": 52,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9472,
+      "bbox": [
+        744,
+        588,
+        16,
+        15
+      ],
+      "area": 134,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ldjj02jT13M2N2N2N1O1O0001O2N1O2N2N1O2Nmbj>"
+      }
+    },
+    {
+      "instance_id": 53,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.947,
+      "bbox": [
+        130,
+        666,
+        18,
+        17
+      ],
+      "area": 170,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nbf43iT12N1O2M3N2O0O1O0O0200O1O2N2N2N2N2NR[lT1"
+      }
+    },
+    {
+      "instance_id": 54,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9469,
+      "bbox": [
+        243,
+        522,
+        17,
+        17
+      ],
+      "area": 156,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ehh84hT12N2N2N2O1O11O00O0100O1M3N2N2N2NmYkP1"
+      }
+    },
+    {
+      "instance_id": 55,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9469,
+      "bbox": [
+        782,
+        456,
+        15,
+        8
+      ],
+      "area": 120,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nZVl08eT1000000000000000000000000000cQ`="
+      }
+    },
+    {
+      "instance_id": 56,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9467,
+      "bbox": [
+        812,
+        280,
+        18,
+        17
+      ],
+      "area": 162,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ihXm03iT11O2N2N2N2O1000000000O001N2N2N2N2NmTZ<"
+      }
+    },
+    {
+      "instance_id": 57,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9465,
+      "bbox": [
+        170,
+        624,
+        17,
+        17
+      ],
+      "area": 159,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "leT63iT12N2N1O2N2N1O1O000001O2N2N2M3N2NQ]_S1"
+      }
+    },
+    {
+      "instance_id": 58,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9465,
+      "bbox": [
+        862,
+        706,
+        18,
+        15
+      ],
+      "area": 158,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]kRo03iT12N2N2N2N101000O010O1O1O1N2O1O1N2NYR`:"
+      }
+    },
+    {
+      "instance_id": 59,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9464,
+      "bbox": [
+        857,
+        363,
+        18,
+        17
+      ],
+      "area": 144,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Thln02jT12N2N2N20000O1000000000O1O1O1N2N2N_Uf:"
+      }
+    },
+    {
+      "instance_id": 60,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9463,
+      "bbox": [
+        611,
+        215,
+        17,
+        16
+      ],
+      "area": 153,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hlPf02jT12M3N2N2N1O1O1OO10100O2N2N2N2N2NUVcc0"
+      }
+    },
+    {
+      "instance_id": 61,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9463,
+      "bbox": [
+        151,
+        582,
+        17,
+        18
+      ],
+      "area": 157,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Wg^52iT14M1O2N2N2O11O00O1000N2N2N2N2N3M\\[UT1"
+      }
+    },
+    {
+      "instance_id": 62,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9462,
+      "bbox": [
+        413,
+        411,
+        17,
+        17
+      ],
+      "area": 151,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Zgl>2jT12N1O2N2N2N2O0100000000N2N2N2N2N[[gj0"
+      }
+    },
+    {
+      "instance_id": 63,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9461,
+      "bbox": [
+        603,
+        983,
+        16,
+        15
+      ],
+      "area": 138,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Z]he03iT11O2N2N2O1O10000000O001O1N2M3NWjlc0"
+      }
+    },
+    {
+      "instance_id": 64,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9461,
+      "bbox": [
+        134,
+        566,
+        15,
+        16
+      ],
+      "area": 134,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WSk44hT12N2N2O2N0100000000N2O1N2N2NUYkT1"
+      }
+    },
+    {
+      "instance_id": 65,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9459,
+      "bbox": [
+        230,
+        498,
+        17,
+        18
+      ],
+      "area": 159,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WhY81jT13N2N2N2N2N20O11O0000N2O0O3M1O3M^ZZQ1"
+      }
+    },
+    {
+      "instance_id": 66,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9458,
+      "bbox": [
+        596,
+        990,
+        16,
+        16
+      ],
+      "area": 140,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "V[`e03iT11O2\\kNK]T17ckNI[T1941O10000000O011M2N2N1O[lTd0"
+      }
+    },
+    {
+      "instance_id": 67,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9458,
+      "bbox": [
+        567,
+        1020,
+        16,
+        16
+      ],
+      "area": 146,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lm^d02jT12N2N2N2N2O100O1000O2N1O1N2M3NeYVe0"
+      }
+    },
+    {
+      "instance_id": 68,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9458,
+      "bbox": [
+        627,
+        200,
+        15,
+        15
+      ],
+      "area": 134,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gZcf04hT12N2N2N1O1O00000100O2N2N2N2NoQSc0"
+      }
+    },
+    {
+      "instance_id": 69,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9457,
+      "bbox": [
+        586,
+        192,
+        16,
+        15
+      ],
+      "area": 128,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\QTe01kT12N2N2N2N1N2O1O00O2O101N2M3N2N_Vad0"
+      }
+    },
+    {
+      "instance_id": 70,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9455,
+      "bbox": [
+        225,
+        505,
+        15,
+        16
+      ],
+      "area": 136,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "joS84hT12N2N2O0O2000000000O1O1N2N2Md\\bQ1"
+      }
+    },
+    {
+      "instance_id": 71,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9454,
+      "bbox": [
+        539,
+        592,
+        17,
+        18
+      ],
+      "area": 158,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[W^c03hT13M3N1O2N001OO10010O001O2N2M3N2NekUf0"
+      }
+    },
+    {
+      "instance_id": 72,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9449,
+      "bbox": [
+        212,
+        481,
+        18,
+        18
+      ],
+      "area": 164,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\od71jT13N1O2N2N2N101000002NN101N2N2N2N2N]nmQ1"
+      }
+    },
+    {
+      "instance_id": 73,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9448,
+      "bbox": [
+        821,
+        266,
+        17,
+        18
+      ],
+      "area": 171,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "eTcm03iT12N2N2N2N2N1O000O11O1O2N1O2N2N2NYnP<"
+      }
+    },
+    {
+      "instance_id": 74,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9448,
+      "bbox": [
+        437,
+        820,
+        17,
+        18
+      ],
+      "area": 175,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nih?4hT12N2N1O2N2O1N1O1N20N2M4N2M3N2O1MoXki0"
+      }
+    },
+    {
+      "instance_id": 75,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9448,
+      "bbox": [
+        995,
+        568,
+        16,
+        15
+      ],
+      "area": 123,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bSlS13iT12N2N2O1O1000000000O1N2N1O2N1OnSi5"
+      }
+    },
+    {
+      "instance_id": 76,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9448,
+      "bbox": [
+        788,
+        743,
+        18,
+        17
+      ],
+      "area": 172,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`a]l03iT12N2N2N2N2O1O0101OO10O1O1N2N2N2N2NV\\U="
+      }
+    },
+    {
+      "instance_id": 77,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9446,
+      "bbox": [
+        642,
+        514,
+        103,
+        91
+      ],
+      "area": 253,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_PUg08dT110000000000000000000O10010N5LRm>5iRA2N0006JeiQ2N\\VnM2N2N2N1O1O01O1O2N2N2Nkl[?"
+      }
+    },
+    {
+      "instance_id": 78,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9444,
+      "bbox": [
+        786,
+        706,
+        16,
+        14
+      ],
+      "area": 118,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`V[l02jT12N1O2N2O2N01000000O1O1N2N1O3MPQZ="
+      }
+    },
+    {
+      "instance_id": 79,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9443,
+      "bbox": [
+        762,
+        435,
+        231,
+        103
+      ],
+      "area": 255,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "XX_k04gT13N2O1O100000000O11OO01O2M2N102MaVZ75ZieH2O1N2O00000001N2N3Khm]6"
+      }
+    },
+    {
+      "instance_id": 80,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9443,
+      "bbox": [
+        582,
+        1006,
+        15,
+        15
+      ],
+      "area": 131,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "oVPe04hT11O2N2O1O1O10000000O1O1N2M3N^Ufd0"
+      }
+    },
+    {
+      "instance_id": 81,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9441,
+      "bbox": [
+        685,
+        811,
+        16,
+        16
+      ],
+      "area": 139,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Yjfh03iT12N2N2N1O2000000000O1O1O1N2N2NW]n`0"
+      }
+    },
+    {
+      "instance_id": 82,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9441,
+      "bbox": [
+        528,
+        953,
+        17,
+        16
+      ],
+      "area": 155,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "blQc02jT12N2N2N2N2N100O0O11O1O1O2N2N2N2N[Vbf0"
+      }
+    },
+    {
+      "instance_id": 83,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9441,
+      "bbox": [
+        745,
+        269,
+        16,
+        15
+      ],
+      "area": 138,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "f_kj03iT12N2N2N2O1O01000000O1O1O1N2M3Njgi>"
+      }
+    },
+    {
+      "instance_id": 84,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9441,
+      "bbox": [
+        610,
+        814,
+        30,
+        176
+      ],
+      "area": 165,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^_Pf01jT13O1N2N2N2O10O1000O10O1O1N2N2N2NXc5Oj\\J2O1O00000O100`hTc0"
+      }
+    },
+    {
+      "instance_id": 85,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9439,
+      "bbox": [
+        815,
+        676,
+        16,
+        15
+      ],
+      "area": 123,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "kc\\m02jT12N2N2N2O1000000000O1O1N2O1N2NdcX<"
+      }
+    },
+    {
+      "instance_id": 86,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9438,
+      "bbox": [
+        744,
+        485,
+        9,
+        16
+      ],
+      "area": 140,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]ajj0?^T11O000000000001CckN7olS?"
+      }
+    },
+    {
+      "instance_id": 87,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9438,
+      "bbox": [
+        382,
+        647,
+        12,
+        13
+      ],
+      "area": 90,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_Vi=4hT12N3N100000O100O1O1N2NddPl0"
+      }
+    },
+    {
+      "instance_id": 88,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9438,
+      "bbox": [
+        163,
+        605,
+        16,
+        18
+      ],
+      "area": 144,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jbl53iT12N1O2N2N2N21O0000000N3N1M2O2NgdhS1"
+      }
+    },
+    {
+      "instance_id": 89,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9438,
+      "bbox": [
+        530,
+        583,
+        17,
+        17
+      ],
+      "area": 154,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "njSc02hT14M3N1O1O1O010O0001O00002N2N2M2OTX`f0"
+      }
+    },
+    {
+      "instance_id": 90,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9436,
+      "bbox": [
+        801,
+        647,
+        22,
+        22
+      ],
+      "area": 238,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^^ll03iT12N2O1N2N20000JFhkN:VT1HjkN8TT1JlkN5ST1NlkN1TT1OmkNOTT12lkNLVT14ikNKYT15gkNI[T176O1O1O1N2Nkka<"
+      }
+    },
+    {
+      "instance_id": 91,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9436,
+      "bbox": [
+        966,
+        599,
+        16,
+        14
+      ],
+      "area": 120,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "XfjR12jT12N2N2O1O1O10000000O1O1N2N1O2NXaj6"
+      }
+    },
+    {
+      "instance_id": 92,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9435,
+      "bbox": [
+        601,
+        121,
+        18,
+        17
+      ],
+      "area": 159,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "dXee01jT13N2N2O1N2O1N20O1000000O1N2N2N2N1NUemc0"
+      }
+    },
+    {
+      "instance_id": 93,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9434,
+      "bbox": [
+        632,
+        165,
+        13,
+        14
+      ],
+      "area": 101,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "PRif04hT12N2N200O1000O100O1M3N2NWdob0"
+      }
+    },
+    {
+      "instance_id": 94,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9433,
+      "bbox": [
+        666,
+        628,
+        68,
+        64
+      ],
+      "area": 317,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "VgPh0`0]T11O00000000O10001OhZ_1Cde`N2N2N2N3M10100000O1000OO2N2N2N2Nc_h?"
+      }
+    },
+    {
+      "instance_id": 95,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9432,
+      "bbox": [
+        538,
+        530,
+        16,
+        15
+      ],
+      "area": 131,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^P]c01kT12M3N2N1O2N1O1O00O2O2O0O2M3N2O\\WXf0"
+      }
+    },
+    {
+      "instance_id": 96,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9432,
+      "bbox": [
+        132,
+        708,
+        18,
+        18
+      ],
+      "area": 168,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nmh41jT14M1O2O1N2N2000000O1000O1N2N2N2N2NioiT1"
+      }
+    },
+    {
+      "instance_id": 97,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9431,
+      "bbox": [
+        209,
+        662,
+        18,
+        16
+      ],
+      "area": 152,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Xfa72jT12N1O2N2N2O1O10000000O1O1N2N1O2N3M^WQR1"
+      }
+    },
+    {
+      "instance_id": 98,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.943,
+      "bbox": [
+        427,
+        868,
+        15,
+        16
+      ],
+      "area": 123,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\Z]?3iT12N2N2N1O2N1OO1O101O2N2N2N2N[RYj0"
+      }
+    },
+    {
+      "instance_id": 99,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.943,
+      "bbox": [
+        674,
+        366,
+        17,
+        17
+      ],
+      "area": 156,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]fYh03iT12N2N2N2N200O10O10000O1N2N2N2N2NV\\Za0"
+      }
+    },
+    {
+      "instance_id": 100,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.943,
+      "bbox": [
+        588,
+        998,
+        17,
+        16
+      ],
+      "area": 140,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WTWe03iT11O2N2N1O2O1000000000O1O1N2M2O3M\\n\\d0"
+      }
+    },
+    {
+      "instance_id": 101,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9428,
+      "bbox": [
+        376,
+        967,
+        19,
+        19
+      ],
+      "area": 192,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Ycb=3iT12N2N2N2N2N2N0010O00002N1O2N2N2N2M3NiUok0"
+      }
+    },
+    {
+      "instance_id": 102,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9427,
+      "bbox": [
+        394,
+        632,
+        15,
+        14
+      ],
+      "area": 112,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nPW>1jT13O1N2N2O1O1000O10000O1N2N2N`[_k0"
+      }
+    },
+    {
+      "instance_id": 103,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9427,
+      "bbox": [
+        641,
+        576,
+        97,
+        10
+      ],
+      "area": 180,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ojSg07fT11O00000000000000000000000005J_b_2Ob]`M2N2N2N1000O1O1O1O1O1O[oc?"
+      }
+    },
+    {
+      "instance_id": 104,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9426,
+      "bbox": [
+        440,
+        881,
+        13,
+        15
+      ],
+      "area": 103,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`Zl?3iT12O1M3N3N0N1001L401M3N2NP\\li0"
+      }
+    },
+    {
+      "instance_id": 105,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9425,
+      "bbox": [
+        606,
+        209,
+        14,
+        15
+      ],
+      "area": 116,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "oSke04hT12N2N2N1O1O00O101O2N2N2N2Oc]lc0"
+      }
+    },
+    {
+      "instance_id": 106,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9425,
+      "bbox": [
+        792,
+        698,
+        17,
+        16
+      ],
+      "area": 148,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gSbl02jT12N2N2M3O1O010000000O01O1N2N2N3LmnQ="
+      }
+    },
+    {
+      "instance_id": 107,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9424,
+      "bbox": [
+        249,
+        516,
+        17,
+        16
+      ],
+      "area": 146,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "meo83iT12N2N2N2O1O10O11O00O1O1N2N2N2N2Ne\\dP1"
+      }
+    },
+    {
+      "instance_id": 108,
+      "class_id": 4,
+      "class": "Q",
+      "score": 0.9423,
+      "bbox": [
+        552,
+        238,
+        34,
+        94
+      ],
+      "area": 576,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Wllc01kT11O1O100O1O2N1M3O1O0O2O1O1O1O101kkN_OmS1a0PlNBPT1f00O1O1N2N0001clNEH2`Q1:hnNCI2_Q1;jnNAI2^Q1<lnN_OH3^Q10lmN4k1J[P1OmmN5j1J[P1OmmN6^T1N3N2NUcSe0"
+      }
+    },
+    {
+      "instance_id": 109,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9422,
+      "bbox": [
+        488,
+        1040,
+        15,
+        15
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Qkca02iT13O1N2M3N1O000001O1O1O2N2N2NgaRh0"
+      }
+    },
+    {
+      "instance_id": 110,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9422,
+      "bbox": [
+        451,
+        403,
+        92,
+        21
+      ],
+      "area": 148,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "naX`01\\_f24[eZM3M2O0100000O1000000000O1N2N2N3MRQef0"
+      }
+    },
+    {
+      "instance_id": 111,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9422,
+      "bbox": [
+        545,
+        576,
+        15,
+        14
+      ],
+      "area": 127,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QTec03iT11O2N2O1N2O1O1000O1O1O1N2N2KaXQf0"
+      }
+    },
+    {
+      "instance_id": 112,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9422,
+      "bbox": [
+        393,
+        904,
+        15,
+        16
+      ],
+      "area": 124,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fTV>3iT12N2N2N1O2N1OO002O1O2N2N2N2NQX`k0"
+      }
+    },
+    {
+      "instance_id": 113,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9421,
+      "bbox": [
+        987,
+        496,
+        34,
+        94
+      ],
+      "area": 283,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "clbS11jT14N0O2N2O1O1000000EHPlN7oS1NnkN1RT10nkNOST11mkNMVT12ikNMYT12hkNLZT1471000N1OeMLPPO2PP10PPONPP14[22O1000000O11N001N2NUe]5"
+      }
+    },
+    {
+      "instance_id": 114,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.942,
+      "bbox": [
+        145,
+        590,
+        15,
+        15
+      ],
+      "area": 120,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "oiW52iT13O1N2O1N20000000O10O01M3O1M`b^T1"
+      }
+    },
+    {
+      "instance_id": 115,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.942,
+      "bbox": [
+        782,
+        464,
+        16,
+        10
+      ],
+      "area": 145,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "X[Vl07eT12N100000000000000001O00000O5LYl^="
+      }
+    },
+    {
+      "instance_id": 116,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9418,
+      "bbox": [
+        299,
+        725,
+        341,
+        75
+      ],
+      "area": 222,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "obi:1lT11O1O001O1O1O1O00O1N2O100N20Y^o12daPN2N2M3O1N1O1N100001O2N2N2N2N^N1amNMN2@M`T1OVjS90WoP:"
+      }
+    },
+    {
+      "instance_id": 117,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9417,
+      "bbox": [
+        691,
+        805,
+        17,
+        16
+      ],
+      "area": 143,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "agmh02iT13O0O2N2N2O1000000000O1O1N1O2N2NS[f`0"
+      }
+    },
+    {
+      "instance_id": 118,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9415,
+      "bbox": [
+        88,
+        612,
+        17,
+        16
+      ],
+      "area": 147,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QSV32jT12N2N2N2N2O1000O10000O1O1O1M2O3Mbo]V1"
+      }
+    },
+    {
+      "instance_id": 119,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9414,
+      "bbox": [
+        405,
+        806,
+        17,
+        18
+      ],
+      "area": 159,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "alc>3iT12N2N2N2N2N1O0O10O2O2N2N1O2N2O2M[VPk0"
+      }
+    },
+    {
+      "instance_id": 120,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9414,
+      "bbox": [
+        284,
+        773,
+        15,
+        15
+      ],
+      "area": 118,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "eYX:2jT12N2N2N2O100000000O02N1N1N5LgR^o0"
+      }
+    },
+    {
+      "instance_id": 121,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9414,
+      "bbox": [
+        662,
+        835,
+        18,
+        17
+      ],
+      "area": 162,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "VZlg02jT12N2N2N2N101O1000001OO1N2O0O2N2M3Nacfa0"
+      }
+    },
+    {
+      "instance_id": 122,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9412,
+      "bbox": [
+        490,
+        478,
+        16,
+        16
+      ],
+      "area": 142,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Ycea03iT12N2N2N1O2N1OO1000100O2N2N2N2Nadog0"
+      }
+    },
+    {
+      "instance_id": 123,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9411,
+      "bbox": [
+        677,
+        148,
+        14,
+        15
+      ],
+      "area": 116,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]n\\h03iT12N2N2N2N1O0O02O1O1O2N2N2NWcZa0"
+      }
+    },
+    {
+      "instance_id": 124,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.941,
+      "bbox": [
+        704,
+        873,
+        16,
+        14
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]i\\i03iT12N2N2N2O10O10000O001N3N1O0O2NS^X`0"
+      }
+    },
+    {
+      "instance_id": 125,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9409,
+      "bbox": [
+        1007,
+        432,
+        18,
+        17
+      ],
+      "area": 160,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "YjYT11jT13N2N2N2N2O1000O0100000O1N2N2N2N2N^SY5"
+      }
+    },
+    {
+      "instance_id": 126,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9409,
+      "bbox": [
+        716,
+        192,
+        15,
+        15
+      ],
+      "area": 128,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Poii03iT12N1O2N2O1O10000000O1O1N2M3N^]l?"
+      }
+    },
+    {
+      "instance_id": 127,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9408,
+      "bbox": [
+        748,
+        451,
+        16,
+        16
+      ],
+      "area": 136,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "SToj03iT12N1O2N2O1O1000000000O1N2M3N1O^Sf>"
+      }
+    },
+    {
+      "instance_id": 128,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9406,
+      "bbox": [
+        826,
+        744,
+        16,
+        18
+      ],
+      "area": 158,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "o[im03iT12N2N2N2N2O010000000000N2O1N2Kekk;"
+      }
+    },
+    {
+      "instance_id": 129,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9406,
+      "bbox": [
+        588,
+        577,
+        14,
+        15
+      ],
+      "area": 114,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "VgVe02jT12N2N2N1O2N1O00O101O2N2N2N_j`d0"
+      }
+    },
+    {
+      "instance_id": 130,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9405,
+      "bbox": [
+        656,
+        842,
+        16,
+        15
+      ],
+      "area": 129,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "o\\eg01jT13O1N2N2N2O1000O10000O1O1N2N1Ocjoa0"
+      }
+    },
+    {
+      "instance_id": 131,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9405,
+      "bbox": [
+        725,
+        850,
+        16,
+        16
+      ],
+      "area": 132,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hoTj02jT12N1O2N2N2O10000000O100O1L4O1NiW`?"
+      }
+    },
+    {
+      "instance_id": 132,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9405,
+      "bbox": [
+        184,
+        662,
+        16,
+        15
+      ],
+      "area": 133,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bkd62jT12N2N2O1N2O01000O1000O1O1M3N2No[PS1"
+      }
+    },
+    {
+      "instance_id": 133,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9404,
+      "bbox": [
+        129,
+        642,
+        16,
+        15
+      ],
+      "area": 131,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "T]e41jT14M2N1O2O1O10000000O1O1N2N2N2N]joT1"
+      }
+    },
+    {
+      "instance_id": 134,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9403,
+      "bbox": [
+        981,
+        583,
+        15,
+        15
+      ],
+      "area": 115,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[o[S14hT1101N2N2000000O1000O1N2N2N2NQ]Z6"
+      }
+    },
+    {
+      "instance_id": 135,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9401,
+      "bbox": [
+        191,
+        656,
+        14,
+        14
+      ],
+      "area": 111,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fml63iT12N2N2O100O100000O002M2N2MecjR1"
+      }
+    },
+    {
+      "instance_id": 136,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.94,
+      "bbox": [
+        1014,
+        490,
+        13,
+        12
+      ],
+      "area": 93,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ZnaT13iT12N2O1O1O1000O100O1O1N2NmgV5"
+      }
+    },
+    {
+      "instance_id": 137,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9399,
+      "bbox": [
+        808,
+        646,
+        16,
+        15
+      ],
+      "area": 127,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "b`Tm02jT12N2N1O3N1O0100000000O1N2N1O2Nof`<"
+      }
+    },
+    {
+      "instance_id": 138,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9398,
+      "bbox": [
+        185,
+        548,
+        15,
+        15
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mle63iT12N1O2O1N2O1001OO10O1O2M1N3Na_PS1"
+      }
+    },
+    {
+      "instance_id": 139,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9396,
+      "bbox": [
+        671,
+        142,
+        13,
+        14
+      ],
+      "area": 109,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hPVh04hT12N2N2N1O000001O1O1O2N2Nieba0"
+      }
+    },
+    {
+      "instance_id": 140,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9395,
+      "bbox": [
+        364,
+        535,
+        17,
+        17
+      ],
+      "area": 160,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gZT=4hT12N1O2N2O1O1O1001O0O10OO2N2N3M2Nkg_l0"
+      }
+    },
+    {
+      "instance_id": 141,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9395,
+      "bbox": [
+        751,
+        572,
+        18,
+        17
+      ],
+      "area": 150,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "cfRk02jT12M4M2O10O11O0O01000000O1O1O1N2N2NPW`>"
+      }
+    },
+    {
+      "instance_id": 142,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9394,
+      "bbox": [
+        814,
+        295,
+        18,
+        133
+      ],
+      "area": 134,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ZS[m02jT12N2N2N2O10000000O1O1O1N1O2OAN`02N5QoNJlgX<"
+      }
+    },
+    {
+      "instance_id": 143,
+      "class_id": 4,
+      "class": "Q",
+      "score": 0.9394,
+      "bbox": [
+        372,
+        432,
+        61,
+        123
+      ],
+      "area": 2429,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ea]=4gT12O1O1O1O0M210fkNIoS18PlNIoS18okNKoS17nkNLPT1a0O5K2N2M3N1O1O1O1O2N1O5K2NFklNnNTS1^100O10O00000001aNXNioNg1UP1\\NjoNe1SP1_NloN0eNW1_Q1kNloNLgNX1\\Q1oNloNGiNZ1YQ1ROnoNBiN\\1YQ1SOTPOl0mo0UOQPOk0oo0WOPPOh0PP1ZOooNBfNh0\\Q1FnoNAgNh0[Q1GooN@gNh0[Q1HooN^OfNj0[Q1HXPO8io0HVPO8ko0GVPO8ko0HTPOC[N;cQ11RPOD\\N9dQ12PPOD]N9eQ11PPOD\\N:eQ11QPOB[N=fQ1OXPO0ko0MUPO2mo0IWPO2PP1LQPO4PP1JQPO5\\R1O2Mdicj0"
+      }
+    },
+    {
+      "instance_id": 144,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9391,
+      "bbox": [
+        412,
+        922,
+        15,
+        15
+      ],
+      "area": 133,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]Rl>5hT11N2M3N100N10O200O1O2N2N2N1OYZjj0"
+      }
+    },
+    {
+      "instance_id": 145,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.939,
+      "bbox": [
+        417,
+        925,
+        39,
+        31
+      ],
+      "area": 192,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jjQ?1dh50W\\K0N3[P?0do@2N2N2N2N101O100001O0O1O1N1O2N2N2NYkhi0"
+      }
+    },
+    {
+      "instance_id": 146,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9389,
+      "bbox": [
+        594,
+        204,
+        13,
+        14
+      ],
+      "area": 103,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jX]e03iT12N2N2N2000O10000O1O1N2N^][d0"
+      }
+    },
+    {
+      "instance_id": 147,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9388,
+      "bbox": [
+        599,
+        198,
+        15,
+        15
+      ],
+      "area": 121,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "VQce02iT13N2N2N2O0100000O10N2O1M3N2NY[Sd0"
+      }
+    },
+    {
+      "instance_id": 148,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9388,
+      "bbox": [
+        667,
+        374,
+        17,
+        17
+      ],
+      "area": 153,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ZdQh03iT12N2N2N2N20O0100000O100N2N2N2N2NY^ba0"
+      }
+    },
+    {
+      "instance_id": 149,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9387,
+      "bbox": [
+        123,
+        648,
+        15,
+        16
+      ],
+      "area": 129,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "k_^43iT12O1N2N2N2000000000O1O1N2M3NblWU1"
+      }
+    },
+    {
+      "instance_id": 150,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9386,
+      "bbox": [
+        554,
+        407,
+        14,
+        14
+      ],
+      "area": 107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Q[oc03hT13N3M1O1O1OO102N1O2N2O0O2NbVhe0"
+      }
+    },
+    {
+      "instance_id": 151,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9386,
+      "bbox": [
+        999,
+        440,
+        18,
+        16
+      ],
+      "area": 144,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ZcPT11jT12O1O1O2N2N2O1000000O10O1O1N2N3L3N^Zb5"
+      }
+    },
+    {
+      "instance_id": 152,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9386,
+      "bbox": [
+        608,
+        189,
+        14,
+        13
+      ],
+      "area": 107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "P]me03iT12N2O0O2O1O100000O1O2M2O0N\\Tjc0"
+      }
+    },
+    {
+      "instance_id": 153,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9385,
+      "bbox": [
+        693,
+        130,
+        15,
+        15
+      ],
+      "area": 118,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]\\oh02iT13N2N2N1O1O1OO10002N1O2N2N2N[Pg`0"
+      }
+    },
+    {
+      "instance_id": 154,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9385,
+      "bbox": [
+        395,
+        349,
+        17,
+        17
+      ],
+      "area": 164,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QmW>3iT12N2N2N2N101O10000000O1O1M3N2N3MbU\\k0"
+      }
+    },
+    {
+      "instance_id": 155,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9385,
+      "bbox": [
+        994,
+        449,
+        15,
+        15
+      ],
+      "area": 121,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "njjS13iT12N2N2O1O1000000000O1N2N102L_ak5"
+      }
+    },
+    {
+      "instance_id": 156,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9384,
+      "bbox": [
+        980,
+        464,
+        15,
+        14
+      ],
+      "area": 123,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gfZS13iT12N2N2O1O10000O0100O1O1N2N2Nfe[6"
+      }
+    },
+    {
+      "instance_id": 157,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9382,
+      "bbox": [
+        637,
+        176,
+        15,
+        15
+      ],
+      "area": 124,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Qknf04hT12N2O1N1O1O1N02O001O2N2N2N2Neagb0"
+      }
+    },
+    {
+      "instance_id": 158,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.938,
+      "bbox": [
+        688,
+        222,
+        15,
+        15
+      ],
+      "area": 123,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bfih03iT12N1O2O1N20000O010000O1N2M3Nlel`0"
+      }
+    },
+    {
+      "instance_id": 159,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.938,
+      "bbox": [
+        157,
+        754,
+        18,
+        18
+      ],
+      "area": 178,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Vje52iT13N2N2N2N2N1O1O000001O2N2N2M2O2O1NkSmS1"
+      }
+    },
+    {
+      "instance_id": 160,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9378,
+      "bbox": [
+        558,
+        588,
+        14,
+        14
+      ],
+      "area": 112,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "UTTd04hT11O2N2O1O1O11O000O1O1N2M3NU]ce0"
+      }
+    },
+    {
+      "instance_id": 161,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9377,
+      "bbox": [
+        569,
+        576,
+        15,
+        14
+      ],
+      "area": 113,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ii`d02jT12N2M3O0010000O1000O1N2N2N1OfbUe0"
+      }
+    },
+    {
+      "instance_id": 162,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9377,
+      "bbox": [
+        916,
+        532,
+        15,
+        14
+      ],
+      "area": 116,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lnPQ12iT13O1N2N2O10000000O1O1O1N1O2Nb]e8"
+      }
+    },
+    {
+      "instance_id": 163,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9376,
+      "bbox": [
+        880,
+        570,
+        15,
+        14
+      ],
+      "area": 117,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^_go02jT12N2N2N2O100000O10O01O1N2N2NPmn9"
+      }
+    },
+    {
+      "instance_id": 164,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9376,
+      "bbox": [
+        400,
+        626,
+        14,
+        13
+      ],
+      "area": 105,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Vn]>1kT12N2N2N2O1O1O010001N2N0O2NVcYk0"
+      }
+    },
+    {
+      "instance_id": 165,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9375,
+      "bbox": [
+        434,
+        874,
+        13,
+        15
+      ],
+      "area": 111,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "l\\e?4hT12N2N2M200N01O2O1O2O1M3OdYSj0"
+      }
+    },
+    {
+      "instance_id": 166,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9374,
+      "bbox": [
+        618,
+        159,
+        15,
+        15
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[mXf02jT11O2N2M3N1O1O000001O1O2N2N2N^_]c0"
+      }
+    },
+    {
+      "instance_id": 167,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9372,
+      "bbox": [
+        207,
+        487,
+        16,
+        16
+      ],
+      "area": 131,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "oV_73iT11O2N2N2O1N21O000O100O2M1O2N1ObPVR1"
+      }
+    },
+    {
+      "instance_id": 168,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.937,
+      "bbox": [
+        614,
+        183,
+        15,
+        14
+      ],
+      "area": 115,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "YZTf02iT13N2N2O1O10000O10O1N2N2N2N2OTRbc0"
+      }
+    },
+    {
+      "instance_id": 169,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.937,
+      "bbox": [
+        973,
+        591,
+        16,
+        14
+      ],
+      "area": 112,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\hRS11kT12N2N2N2O1O1000O10000O1N2N2N2NT_b6"
+      }
+    },
+    {
+      "instance_id": 170,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.937,
+      "bbox": [
+        1038,
+        527,
+        17,
+        15
+      ],
+      "area": 129,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Ze]U11jT13N2N1O2O1O1000000000O0O2N2O1N2M[]V4"
+      }
+    },
+    {
+      "instance_id": 171,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.937,
+      "bbox": [
+        368,
+        659,
+        16,
+        14
+      ],
+      "area": 115,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WRY=1kT12N2N2N2O1O010O11OO11N1O1N2N2MZU\\l0"
+      }
+    },
+    {
+      "instance_id": 172,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.937,
+      "bbox": [
+        654,
+        159,
+        14,
+        15
+      ],
+      "area": 110,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "m]bg03iT12N2N2N2N000O02O1O101N2N2MhSUb0"
+      }
+    },
+    {
+      "instance_id": 173,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9368,
+      "bbox": [
+        321,
+        716,
+        13,
+        14
+      ],
+      "area": 104,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^mb;1jT14M2N2N1010000000O2N1N2NkhUn0"
+      }
+    },
+    {
+      "instance_id": 174,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9367,
+      "bbox": [
+        944,
+        501,
+        16,
+        15
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "YWQR12jT12N2O1M3O1O0100000000O1N2N2N2NWPd7"
+      }
+    },
+    {
+      "instance_id": 175,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9367,
+      "bbox": [
+        556,
+        546,
+        14,
+        14
+      ],
+      "area": 107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WiQd02iT13N2N1O2N1O000001O2N2N2N2O\\hee0"
+      }
+    },
+    {
+      "instance_id": 176,
+      "class_id": 4,
+      "class": "Q",
+      "score": 0.9367,
+      "bbox": [
+        203,
+        519,
+        25,
+        24
+      ],
+      "area": 368,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ddZ72jT12K4O2N3L3N1O102N1O0O0000010010O1N2N1O2N2N2K5M3NRWPR1"
+      }
+    },
+    {
+      "instance_id": 177,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9366,
+      "bbox": [
+        681,
+        359,
+        17,
+        16
+      ],
+      "area": 141,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`hah02iT13N2N2O1O100000000000O002N1N2O1NQZRa0"
+      }
+    },
+    {
+      "instance_id": 178,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9365,
+      "bbox": [
+        1008,
+        495,
+        13,
+        13
+      ],
+      "area": 99,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RQ[T13iT12N2N2O1O1001N10O02N1N1OVe]5"
+      }
+    },
+    {
+      "instance_id": 179,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9364,
+      "bbox": [
+        824,
+        776,
+        19,
+        18
+      ],
+      "area": 189,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "VSgm03iT12N2N1O3M2N20O10O1000O1O1O1N2N2N2N2Ncej;"
+      }
+    },
+    {
+      "instance_id": 180,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9364,
+      "bbox": [
+        885,
+        310,
+        17,
+        17
+      ],
+      "area": 156,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RPmo01jT13N2N2N2N2N1O1O0000O2O2N2O1M201NmRg9"
+      }
+    },
+    {
+      "instance_id": 181,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9362,
+      "bbox": [
+        113,
+        622,
+        17,
+        16
+      ],
+      "area": 145,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "PnR42jT12N2N2N2N2O10000000O001N2N3M2N2NcTaU1"
+      }
+    },
+    {
+      "instance_id": 182,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9361,
+      "bbox": [
+        930,
+        509,
+        23,
+        21
+      ],
+      "area": 223,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "SSaQ11kT13M1O2O1O1O1JHgkN7WT1KhkN5WT1MikN3UT1OkkN0TT12lkNMTT14lkNJVT16jkNIVT17kkNFXT1:60000N2O1N1O2N[Rl7"
+      }
+    },
+    {
+      "instance_id": 183,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9361,
+      "bbox": [
+        838,
+        606,
+        136,
+        142
+      ],
+      "area": 122,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "cVWn02kT101OVkN1hT120NndU40R[jK2N1O2N2O1000000O0100N2O1N2MZhS7"
+      }
+    },
+    {
+      "instance_id": 184,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9361,
+      "bbox": [
+        621,
+        194,
+        14,
+        15
+      ],
+      "area": 114,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "S]\\f04hT12N2M3N1O0000O200N3N2O1N2MaT[c0"
+      }
+    },
+    {
+      "instance_id": 185,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.936,
+      "bbox": [
+        549,
+        491,
+        10,
+        16
+      ],
+      "area": 142,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mdic07eT19H00000000000008Go_Rf0"
+      }
+    },
+    {
+      "instance_id": 186,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9359,
+      "bbox": [
+        444,
+        582,
+        16,
+        15
+      ],
+      "area": 137,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fdP`03iT12N2N2N2O0010000000O001N2M3N2Nkbdi0"
+      }
+    },
+    {
+      "instance_id": 187,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9358,
+      "bbox": [
+        601,
+        176,
+        16,
+        16
+      ],
+      "area": 142,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_Zee02iT13O1M3N2O0O1N1001O00101M3N2N2N\\moc0"
+      }
+    },
+    {
+      "instance_id": 188,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9358,
+      "bbox": [
+        1019,
+        482,
+        15,
+        15
+      ],
+      "area": 119,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ffgT12iT13N2N2N110O10000000O1N2N2N10hen4"
+      }
+    },
+    {
+      "instance_id": 189,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9358,
+      "bbox": [
+        625,
+        171,
+        14,
+        14
+      ],
+      "area": 110,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lo`f03iT11O2N2O1N2O11O000O1O1O1M3N_aVc0"
+      }
+    },
+    {
+      "instance_id": 190,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9357,
+      "bbox": [
+        387,
+        640,
+        14,
+        14
+      ],
+      "area": 114,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "knn=4hT11O2N2N2000O10O10O1O1O1M3O_bhk0"
+      }
+    },
+    {
+      "instance_id": 191,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9357,
+      "bbox": [
+        765,
+        384,
+        16,
+        18
+      ],
+      "area": 173,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "cebk03hT13N2L5M2N10OO11O1O1O2N1O2N2N2NXbR>"
+      }
+    },
+    {
+      "instance_id": 192,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9356,
+      "bbox": [
+        519,
+        1036,
+        16,
+        17
+      ],
+      "area": 144,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "obgb03iT12N2N2N2N2N1O2OM2O2O1O2N2N2N2Njdmf0"
+      }
+    },
+    {
+      "instance_id": 193,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9355,
+      "bbox": [
+        496,
+        324,
+        13,
+        14
+      ],
+      "area": 107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "g[la04hT12N2N2O100000O100O1O1N2MaZlg0"
+      }
+    },
+    {
+      "instance_id": 194,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9355,
+      "bbox": [
+        697,
+        880,
+        15,
+        16
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "YgTi03iT12N2N1O2O100O11O00O0101M2L4NTea`0"
+      }
+    },
+    {
+      "instance_id": 195,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9355,
+      "bbox": [
+        952,
+        613,
+        15,
+        15
+      ],
+      "area": 124,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QbZR13iT12N2N1O3N0100000000O1O1N2N1O]j[7"
+      }
+    },
+    {
+      "instance_id": 196,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.935,
+      "bbox": [
+        855,
+        714,
+        16,
+        17
+      ],
+      "area": 148,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Zijn03iT11O2N2N2N2O10000000O100O1N2N2KZ^j:"
+      }
+    },
+    {
+      "instance_id": 197,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.935,
+      "bbox": [
+        416,
+        575,
+        49,
+        49
+      ],
+      "area": 118,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_\\P?1\\UW13\\oiN2N2N101O1001O000O100O1N2N2N_j^i0"
+      }
+    },
+    {
+      "instance_id": 198,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9349,
+      "bbox": [
+        675,
+        120,
+        13,
+        13
+      ],
+      "area": 98,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bcZh03iT12N1O2O1O10000000O1O1N2NfR^a0"
+      }
+    },
+    {
+      "instance_id": 199,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9347,
+      "bbox": [
+        635,
+        466,
+        113,
+        36
+      ],
+      "area": 88,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ljlf08eT11N11O00mTb3HZk]L2O2N100O10O1O1ObaX?"
+      }
+    },
+    {
+      "instance_id": 200,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9346,
+      "bbox": [
+        590,
+        293,
+        40,
+        45
+      ],
+      "area": 189,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ohXe02jT12N2N2M3O10O01000O1O1O1O1O1N2N2NU`;0[SI2]\\K3N1O2O1MG`kN9cT1M6Lji`c0"
+      }
+    },
+    {
+      "instance_id": 201,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9345,
+      "bbox": [
+        549,
+        540,
+        14,
+        15
+      ],
+      "area": 104,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gfic01jT13N2N1O2N2N0000O101O2N2N2Nojme0"
+      }
+    },
+    {
+      "instance_id": 202,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9345,
+      "bbox": [
+        407,
+        498,
+        103,
+        135
+      ],
+      "area": 133,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ZPf>3hT13O1N2O10000000O002N0O2N2N^Ym20bfRM2O0O100001O1N[Pkg0"
+      }
+    },
+    {
+      "instance_id": 203,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9342,
+      "bbox": [
+        482,
+        1035,
+        13,
+        15
+      ],
+      "area": 100,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^m\\a01kT12M3N2N2N2N00O1O2N2O101NVi[h0"
+      }
+    },
+    {
+      "instance_id": 204,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9339,
+      "bbox": [
+        873,
+        578,
+        15,
+        14
+      ],
+      "area": 118,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Z]_o03iT12N2N2O1O1000O11N01O1N2N2N2NSoV:"
+      }
+    },
+    {
+      "instance_id": 205,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9339,
+      "bbox": [
+        642,
+        154,
+        14,
+        13
+      ],
+      "area": 107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hbTg02iT13N1O2O1O1O100000O1O1N2N2Ndnbb0"
+      }
+    },
+    {
+      "instance_id": 206,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9339,
+      "bbox": [
+        327,
+        710,
+        14,
+        15
+      ],
+      "area": 116,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "eji;3iT12N2M3O100O11OO10O1N2N3M2Odfmm0"
+      }
+    },
+    {
+      "instance_id": 207,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9337,
+      "bbox": [
+        432,
+        417,
+        64,
+        58
+      ],
+      "area": 109,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fdb?1kT12N2M3N2O1001O00000O1O1M2OXnc1Od`_NNRgWh0"
+      }
+    },
+    {
+      "instance_id": 208,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9337,
+      "bbox": [
+        997,
+        559,
+        21,
+        21
+      ],
+      "area": 184,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]]nS12jT110100O1GNfkN2WT11hkNNXT14hkNKWT17jkNJRT18nkNFST1;8O1000O10O1O1N2N2N2NkQa5"
+      }
+    },
+    {
+      "instance_id": 209,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9337,
+      "bbox": [
+        951,
+        495,
+        15,
+        13
+      ],
+      "area": 107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]YYR12jT12N2N101O1O10000000O1O1N1O2NQS]7"
+      }
+    },
+    {
+      "instance_id": 210,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9336,
+      "bbox": [
+        527,
+        1042,
+        14,
+        15
+      ],
+      "area": 115,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]jPc04hT12N2N2N1O00000001O2N2N1O2NWgff0"
+      }
+    },
+    {
+      "instance_id": 211,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9335,
+      "bbox": [
+        694,
+        215,
+        16,
+        15
+      ],
+      "area": 124,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jcPi02jT12N2N2N2N20000000O1O1O1N2N2N2Nfcd`0"
+      }
+    },
+    {
+      "instance_id": 212,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9335,
+      "bbox": [
+        97,
+        709,
+        19,
+        18
+      ],
+      "area": 176,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]b`31kT12N2M3N2N2N2N1O000001O1O2N2N2N2N2N2NfVQV1"
+      }
+    },
+    {
+      "instance_id": 213,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9333,
+      "bbox": [
+        660,
+        164,
+        16,
+        16
+      ],
+      "area": 128,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "b[ig02jT12N2M3N2N1O00000001O2N2N2N2N2NXlka0"
+      }
+    },
+    {
+      "instance_id": 214,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9333,
+      "bbox": [
+        543,
+        401,
+        17,
+        106
+      ],
+      "area": 248,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fdbc04hT121N1O03M1hmNKfo06YPO3dMGdQ19gPO5Wo0LiPOFdM;cQ1OiPOFeM60JaQ1;jPOEeM51JaQ1;jPOEfM31M`Q18kPOHeM2N1aQ14mPOJaM40NbQ13nPOK_M;dQ1HTQO4on0JQaQf0"
+      }
+    },
+    {
+      "instance_id": 215,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9331,
+      "bbox": [
+        544,
+        518,
+        16,
+        15
+      ],
+      "area": 134,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Zmcc02jT12N2N2N2O1O10000000O1O1O1N2N2NVZQf0"
+      }
+    },
+    {
+      "instance_id": 216,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.933,
+      "bbox": [
+        829,
+        624,
+        16,
+        14
+      ],
+      "area": 124,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lflm03iT12N2OO02O1O1O100000O100O1M2O2Ne`h;"
+      }
+    },
+    {
+      "instance_id": 217,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.933,
+      "bbox": [
+        167,
+        529,
+        15,
+        17
+      ],
+      "area": 131,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RTQ62jT12N2N2N2N2N21O00002M1O1N1O1N^XeS1"
+      }
+    },
+    {
+      "instance_id": 218,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.933,
+      "bbox": [
+        809,
+        310,
+        13,
+        14
+      ],
+      "area": 100,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "oZUm02iT13N2N3N10O1000000O2N1N1OY[c<"
+      }
+    },
+    {
+      "instance_id": 219,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9329,
+      "bbox": [
+        642,
+        182,
+        17,
+        16
+      ],
+      "area": 138,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jcTg01lT11N3M1O2M3N100O0O11O002N2N1O2N2MU__b0"
+      }
+    },
+    {
+      "instance_id": 220,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9328,
+      "bbox": [
+        829,
+        370,
+        18,
+        18
+      ],
+      "area": 187,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "U_lm03iT12N2N2N2N2N1O1O1O0001N2O2N2N2N2N2Nk^f;"
+      }
+    },
+    {
+      "instance_id": 221,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9328,
+      "bbox": [
+        405,
+        917,
+        15,
+        14
+      ],
+      "area": 103,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "noc>1lT12M2N2M2O2O0O0OO3O1O1O2O1N2Mj\\Rk0"
+      }
+    },
+    {
+      "instance_id": 222,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9327,
+      "bbox": [
+        478,
+        473,
+        14,
+        15
+      ],
+      "area": 115,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RhWa04hT12O0O2N2O1000000000O1N2M3NXi_h0"
+      }
+    },
+    {
+      "instance_id": 223,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9327,
+      "bbox": [
+        872,
+        324,
+        151,
+        119
+      ],
+      "area": 167,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fP^o03iT12N2N2M3O0N200O00O110O2N2N2N2N2NR`i4OXma0"
+      }
+    },
+    {
+      "instance_id": 224,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9326,
+      "bbox": [
+        426,
+        424,
+        15,
+        15
+      ],
+      "area": 126,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^g[?2iT13N2N2O1O1O011O00O100O1M3N2NPeZj0"
+      }
+    },
+    {
+      "instance_id": 225,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9324,
+      "bbox": [
+        722,
+        186,
+        15,
+        14
+      ],
+      "area": 109,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "YlPj01jT13N2N2N2O0100000000O1O1N2N1OV`e?"
+      }
+    },
+    {
+      "instance_id": 226,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9323,
+      "bbox": [
+        518,
+        295,
+        30,
+        109
+      ],
+      "area": 299,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jfeb01lT11O1O1O0O2M3N1O2O2O0O1O10O100N2O2NSnNITo06lPOLUo01jPO2Vo0LjPO5nQ12O0O0O02O1O1O2N3MXY_f0"
+      }
+    },
+    {
+      "instance_id": 227,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.932,
+      "bbox": [
+        665,
+        246,
+        15,
+        15
+      ],
+      "area": 120,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`Vog02iT13N2N2N2O10O1000000O1N2N2N2NnUga0"
+      }
+    },
+    {
+      "instance_id": 228,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9316,
+      "bbox": [
+        532,
+        525,
+        15,
+        13
+      ],
+      "area": 103,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jRVc02jT11O2N2N1O1O1O000001O1O2N2N2NnY`f0"
+      }
+    },
+    {
+      "instance_id": 229,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9313,
+      "bbox": [
+        687,
+        124,
+        14,
+        15
+      ],
+      "area": 114,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "h^hh03hT13N2N2N1O1O00O101O2N2N2N2NlRo`0"
+      }
+    },
+    {
+      "instance_id": 230,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9309,
+      "bbox": [
+        584,
+        331,
+        15,
+        15
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gkQe03iT12N2N2N2O10O1000000O1O1O1M3Mg`dd0"
+      }
+    },
+    {
+      "instance_id": 231,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9308,
+      "bbox": [
+        400,
+        910,
+        13,
+        15
+      ],
+      "area": 101,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "XW^>1jT14M2M2O2N0000O10101N2M3N[_Zk0"
+      }
+    },
+    {
+      "instance_id": 232,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9306,
+      "bbox": [
+        542,
+        396,
+        12,
+        13
+      ],
+      "area": 94,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "i_ac03hT13N2N2N1O0001O1O2N2N2Nd[Xf0"
+      }
+    },
+    {
+      "instance_id": 233,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9306,
+      "bbox": [
+        304,
+        396,
+        63,
+        66
+      ],
+      "area": 341,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bQo:2jT12N2N2N2M3O1O0100000000N2O1N2N2N2MiWP12WhoN1M3O1M3N101O11O000O1O1O1N2N2N2NlPPm0"
+      }
+    },
+    {
+      "instance_id": 234,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9304,
+      "bbox": [
+        635,
+        141,
+        16,
+        16
+      ],
+      "area": 133,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "V`lf01kT13L3O0N4M1O001OO101O101M3N2N2Neghb0"
+      }
+    },
+    {
+      "instance_id": 235,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9301,
+      "bbox": [
+        564,
+        582,
+        13,
+        14
+      ],
+      "area": 97,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "]Q[d03iT12N2N2O1O11O00000O1M3N1Okd]e0"
+      }
+    },
+    {
+      "instance_id": 236,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9301,
+      "bbox": [
+        307,
+        555,
+        16,
+        19
+      ],
+      "area": 159,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mcR;4gT13N2N2N2M2LBhkN>YT122N2N2N2N2N1O2N2Nlcbn0"
+      }
+    },
+    {
+      "instance_id": 237,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9298,
+      "bbox": [
+        552,
+        570,
+        13,
+        14
+      ],
+      "area": 107,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "UVmc04hT12N2O1N20000000O1O1N1O1KZkN2jdle0"
+      }
+    },
+    {
+      "instance_id": 238,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9297,
+      "bbox": [
+        986,
+        456,
+        16,
+        15
+      ],
+      "area": 120,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ocaS11jT13N2N101N20000O100000O1N2N2N1OccS6"
+      }
+    },
+    {
+      "instance_id": 239,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9293,
+      "bbox": [
+        726,
+        571,
+        14,
+        14
+      ],
+      "area": 102,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RlUj02jT12M2O2N2N1O0000O2O1O2N2N2Ncea?"
+      }
+    },
+    {
+      "instance_id": 240,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9292,
+      "bbox": [
+        866,
+        585,
+        16,
+        15
+      ],
+      "area": 128,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "V[Wo03iT12N2N2O1O1O02OO100000O1N2N2N2MZl]:"
+      }
+    },
+    {
+      "instance_id": 241,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9292,
+      "bbox": [
+        739,
+        582,
+        14,
+        14
+      ],
+      "area": 103,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Uldj03iT12N2N2N1O0O110OO3N1O2NZkNMeT126M[eR?"
+      }
+    },
+    {
+      "instance_id": 242,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.929,
+      "bbox": [
+        966,
+        479,
+        15,
+        14
+      ],
+      "area": 116,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`bjR13iT12N2N2O1O0100000O11N1O1N1O2Nmik6"
+      }
+    },
+    {
+      "instance_id": 243,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9281,
+      "bbox": [
+        755,
+        444,
+        17,
+        15
+      ],
+      "area": 145,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WVWk02jT12N2N2N2O1O100O1000O1O1N2O1N1O2N]l\\>"
+      }
+    },
+    {
+      "instance_id": 244,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9278,
+      "bbox": [
+        732,
+        577,
+        14,
+        13
+      ],
+      "area": 98,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ei\\j01kT12N2N2N2N1O1O0001N3N101N2MPhZ?"
+      }
+    },
+    {
+      "instance_id": 245,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9277,
+      "bbox": [
+        658,
+        253,
+        16,
+        14
+      ],
+      "area": 123,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[Tgg02jT12N1O2O1N2O1O010O1001N1O2M1N4MUSna0"
+      }
+    },
+    {
+      "instance_id": 246,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.927,
+      "bbox": [
+        561,
+        534,
+        16,
+        15
+      ],
+      "area": 129,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WaWd02jT12N2N2N2O1O100000O100O1N2N2N2NYf]e0"
+      }
+    },
+    {
+      "instance_id": 247,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.927,
+      "bbox": [
+        959,
+        486,
+        15,
+        15
+      ],
+      "area": 114,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\`bR14hT12O0O2N200000000O0100N2N2N2NPlS7"
+      }
+    },
+    {
+      "instance_id": 248,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9269,
+      "bbox": [
+        533,
+        1026,
+        17,
+        17
+      ],
+      "area": 150,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "XgWc02iT13N2N2O1N20000O100000O1N2N2N2N2N[[\\f0"
+      }
+    },
+    {
+      "instance_id": 249,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9269,
+      "bbox": [
+        668,
+        107,
+        15,
+        15
+      ],
+      "area": 129,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "PaRh03iT12N2N2N1O1O1O0O11O1O2N2N2N2Ngkca0"
+      }
+    },
+    {
+      "instance_id": 250,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9268,
+      "bbox": [
+        802,
+        316,
+        15,
+        15
+      ],
+      "area": 119,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "kXml01kT12N2N2N2N2O10O1000000O2M1O2NdSi<"
+      }
+    },
+    {
+      "instance_id": 251,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9255,
+      "bbox": [
+        489,
+        752,
+        16,
+        18
+      ],
+      "area": 142,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ofda03iT11O2N2N2N2N2N1ON2O101O2N2N2N3Ll`Ph0"
+      }
+    },
+    {
+      "instance_id": 252,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9252,
+      "bbox": [
+        1032,
+        534,
+        16,
+        15
+      ],
+      "area": 135,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RhVU13iT11O2N2N2O1O10O10O1000O1N2N2N2N__^4"
+      }
+    },
+    {
+      "instance_id": 253,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9247,
+      "bbox": [
+        973,
+        472,
+        15,
+        14
+      ],
+      "area": 115,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ddRS13iT12N2N2O1O1000O10000O0O2N2N2Nigc6"
+      }
+    },
+    {
+      "instance_id": 254,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9241,
+      "bbox": [
+        682,
+        114,
+        12,
+        12
+      ],
+      "area": 87,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "febh04hT12N2O1O11OO10O1O1O1N2M_UWa0"
+      }
+    },
+    {
+      "instance_id": 255,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9239,
+      "bbox": [
+        446,
+        886,
+        17,
+        16
+      ],
+      "area": 116,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "TXS`03iT12N2N2N2N2M01N3O1O2O1M3O1O1O001Oej`i0"
+      }
+    },
+    {
+      "instance_id": 256,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.923,
+      "bbox": [
+        837,
+        615,
+        15,
+        15
+      ],
+      "area": 120,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lmUn02jT12N2N2N2O10000000O10O02M2N1Ob^`;"
+      }
+    },
+    {
+      "instance_id": 257,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9225,
+      "bbox": [
+        652,
+        123,
+        15,
+        16
+      ],
+      "area": 133,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QS`g03iT12N2N1N3N100N100002N1O3M2N2NfYVb0"
+      }
+    },
+    {
+      "instance_id": 258,
+      "class_id": 4,
+      "class": "Q",
+      "score": 0.9225,
+      "bbox": [
+        110,
+        713,
+        31,
+        29
+      ],
+      "area": 552,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Ybo33iT12N2N2akNJTT18jkNJUT16jkNLTT1?00O10N2O01O1O1O3N00100000O001N2N1N3N2L4M3N2N2N3Mf[TU1"
+      }
+    },
+    {
+      "instance_id": 259,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.922,
+      "bbox": [
+        768,
+        378,
+        63,
+        276
+      ],
+      "area": 161,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jSfk0;bT1M4O0O2MWka10jT^N2M202N1O1O020N010000O1N2M3NkdX<"
+      }
+    },
+    {
+      "instance_id": 260,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9217,
+      "bbox": [
+        377,
+        548,
+        18,
+        16
+      ],
+      "area": 154,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nZc=1kT13M2N2N2N2O1O01000000O1O1N2N2N2N2Nhbok0"
+      }
+    },
+    {
+      "instance_id": 261,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9203,
+      "bbox": [
+        107,
+        629,
+        15,
+        16
+      ],
+      "area": 129,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hPl33iT12N2O0N4N1O10O101O000O1N2M3Mf[jU1"
+      }
+    },
+    {
+      "instance_id": 262,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.92,
+      "bbox": [
+        930,
+        518,
+        15,
+        13
+      ],
+      "area": 101,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "SSaQ12jT12N2O0O2O10000O10O100O1N2N2NZYU8"
+      }
+    },
+    {
+      "instance_id": 263,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9189,
+      "bbox": [
+        753,
+        261,
+        15,
+        15
+      ],
+      "area": 125,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gfTk01jT14M1O2N2O2OO100000O01O1N2N2Nhea>"
+      }
+    },
+    {
+      "instance_id": 264,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9184,
+      "bbox": [
+        315,
+        722,
+        14,
+        16
+      ],
+      "area": 121,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "VP\\;1jT14M2N2O1N20000000O101M2N1OVa[n0"
+      }
+    },
+    {
+      "instance_id": 265,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9176,
+      "bbox": [
+        602,
+        114,
+        24,
+        23
+      ],
+      "area": 295,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`]fe02jT11O2N2N2N2N2M4M2N2N1O10O2N2N2N2N2N2O0O2N2N2N2Nobec0"
+      }
+    },
+    {
+      "instance_id": 266,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.917,
+      "bbox": [
+        377,
+        782,
+        10,
+        10
+      ],
+      "area": 60,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Ybc=2iT13N1O2N10O001O2N2MobXl0"
+      }
+    },
+    {
+      "instance_id": 267,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9167,
+      "bbox": [
+        817,
+        626,
+        22,
+        24
+      ],
+      "area": 200,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^l^m04iT11O1O001O1HKfkN5YT1MhkN2VT10jkNOUT13jkNJNNWT1:kkNFYT1;410OKEikN;]T100O1O1N2N2N2Nk]o;"
+      }
+    },
+    {
+      "instance_id": 268,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9153,
+      "bbox": [
+        618,
+        502,
+        6,
+        9
+      ],
+      "area": 46,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jWYf04hT14L100001Nn`gc0"
+      }
+    },
+    {
+      "instance_id": 269,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9141,
+      "bbox": [
+        517,
+        291,
+        24,
+        22
+      ],
+      "area": 284,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "kadb03iT12N2N2M2O2N101O100O1000000000O1O1O1N2O1N2N2M3N[^gf0"
+      }
+    },
+    {
+      "instance_id": 270,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9141,
+      "bbox": [
+        843,
+        389,
+        10,
+        9
+      ],
+      "area": 49,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Ud\\n03iT12O1O10O100O011M1Oj`_;"
+      }
+    },
+    {
+      "instance_id": 271,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9129,
+      "bbox": [
+        576,
+        2,
+        102,
+        109
+      ],
+      "area": 6305,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "k[hd0f0VT1001O0000O10000000000000000000O100000000000000000OYlNBQS1?klNKoR15nlN3mR1MQmN9kR1GTmN=iR1DUmN?iR1m0M2N2N3M2N2N1O2N2N2N2NnMmmN\\1RR1cNPnN^1nQ1bNRnN`1lQ1`NTnNa1kQ1_NUnNc1iQ1]NWnNd1hQ1\\NXnNf1fQ1[NXnNg1fQ1i0OVM^nN\\2`Q1eMbnNY2]Q1kM`nNANb2`Q1oM`nN_O1b2_Q1nMdnNS2]Q1cM_nN03^2_Q1aM^nN21^2bQ1_M^nN10b2bQ1\\M]nNn2dQ1XM\\nNa2eQ1ZM_nNf2bQ1ZM\\nNg2eQ1WM]nNh2dQ1WM]nNh2mQ1O1O1O1O1O1O1O1O1N2O1O1O2M2O1N101N2N2O1N2N1O2N2N2N3N1N2N2N2M4M2N3L5L4K5K7Geeia0"
+      }
+    },
+    {
+      "instance_id": 272,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9126,
+      "bbox": [
+        854,
+        377,
+        170,
+        137
+      ],
+      "area": 52,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hYin03iT12O1O1000O1O002MU`g50k_XJ2UVZ5"
+      }
+    },
+    {
+      "instance_id": 273,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9123,
+      "bbox": [
+        837,
+        609,
+        22,
+        21
+      ],
+      "area": 241,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mmUn02iT13N2N2O1O10OKIekN7YT1KfkN6XT1LhkN3WT1OikN1VT10jkNOVT11kkNMWT13ikNKYT15fkNJ[T17ekNG]T194O1N2O1N2N]\\X;"
+      }
+    },
+    {
+      "instance_id": 274,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.912,
+      "bbox": [
+        658,
+        137,
+        14,
+        13
+      ],
+      "area": 98,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gPgg01kT12N2N2N2O1O11N01000O2N0N3Mf`Pb0"
+      }
+    },
+    {
+      "instance_id": 275,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9118,
+      "bbox": [
+        631,
+        514,
+        11,
+        4
+      ],
+      "area": 42,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mWhf04iT1000000000000000001NXhRc0"
+      }
+    },
+    {
+      "instance_id": 276,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9103,
+      "bbox": [
+        401,
+        804,
+        10,
+        11
+      ],
+      "area": 64,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "gX_>3iT12N2N1O1O01N111M3N`l\\k0"
+      }
+    },
+    {
+      "instance_id": 277,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9102,
+      "bbox": [
+        413,
+        816,
+        9,
+        10
+      ],
+      "area": 51,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "oSm>2jT12N2M20O00001O2NVVPk0"
+      }
+    },
+    {
+      "instance_id": 278,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9099,
+      "bbox": [
+        169,
+        599,
+        17,
+        17
+      ],
+      "area": 156,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Q`S63iT12N2N2N2N1020OO1000O1N2O1N2N2N2Nbb`S1"
+      }
+    },
+    {
+      "instance_id": 279,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9089,
+      "bbox": [
+        567,
+        422,
+        9,
+        9
+      ],
+      "area": 50,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "V[^d02iT13N2N0010O1O1O2Nnn^e0"
+      }
+    },
+    {
+      "instance_id": 280,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9088,
+      "bbox": [
+        844,
+        605,
+        21,
+        18
+      ],
+      "area": 143,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "PP^n02jT12N2N2O1N20000000O011M2NHLikN4VT1MkkN1VT11;O102NM11OX_Q;"
+      }
+    },
+    {
+      "instance_id": 281,
+      "class_id": 5,
+      "class": "J",
+      "score": 0.9086,
+      "bbox": [
+        393,
+        197,
+        55,
+        59
+      ],
+      "area": 1008,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "S`U>2jT11O1O1O1O1O1O1O1O1O1O1O1O1O1O1N2O1O1O1O1OO10000000000O1000000000O10000000000000000000000000000O10000000001O0PjRj0"
+      }
+    },
+    {
+      "instance_id": 282,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9083,
+      "bbox": [
+        561,
+        416,
+        9,
+        9
+      ],
+      "area": 49,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "a]Wd04hT11O2N0010O1O2N2Mblee0"
+      }
+    },
+    {
+      "instance_id": 283,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9078,
+      "bbox": [
+        848,
+        383,
+        10,
+        8
+      ],
+      "area": 49,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "`\\bn02jT13N001O1000O1O1O1N_hY;"
+      }
+    },
+    {
+      "instance_id": 284,
+      "class_id": 5,
+      "class": "J",
+      "score": 0.9075,
+      "bbox": [
+        214,
+        403,
+        42,
+        45
+      ],
+      "area": 977,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lWg72jT11O1O1O1O1O1O1O1O1O1O1O1O1O1O1O1O1O1N2O1O1O1O1O1O1O1O1O1O1O1O1O1N2O1O1O1O1O1O1O1O1aQPQ1"
+      }
+    },
+    {
+      "instance_id": 285,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9075,
+      "bbox": [
+        657,
+        383,
+        175,
+        83
+      ],
+      "area": 108,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "kUfg01kT13N1O00O101O1NbM3[22O010O1000O1N2NUlY21hSfM3O10O101NcYT3Mi]S9"
+      }
+    },
+    {
+      "instance_id": 286,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9075,
+      "bbox": [
+        625,
+        477,
+        118,
+        34
+      ],
+      "area": 48,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "XZaf04iT100000000000000000[mg3NgRXL000O0mY^?"
+      }
+    },
+    {
+      "instance_id": 287,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9072,
+      "bbox": [
+        574,
+        427,
+        8,
+        9
+      ],
+      "area": 43,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "e]fd04hT12N1O0001O2N2NZQXe0"
+      }
+    },
+    {
+      "instance_id": 288,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9071,
+      "bbox": [
+        923,
+        525,
+        15,
+        14
+      ],
+      "area": 121,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "oPYQ13iT12N2N2O1O1000O11N01O1O1M3O1N^[]8"
+      }
+    },
+    {
+      "instance_id": 289,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9071,
+      "bbox": [
+        790,
+        374,
+        9,
+        8
+      ],
+      "area": 43,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "j__l01jT13N1O1O0010O1O1N]j]="
+      }
+    },
+    {
+      "instance_id": 290,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9067,
+      "bbox": [
+        506,
+        996,
+        10,
+        9
+      ],
+      "area": 54,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "jaXb01jT13N1O2O1O1OO2N2N2NZccg0"
+      }
+    },
+    {
+      "instance_id": 291,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9063,
+      "bbox": [
+        648,
+        147,
+        14,
+        14
+      ],
+      "area": 109,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "o_[g03iT12N1O2N2O10000000O1N2O1N2N\\Q\\b0"
+      }
+    },
+    {
+      "instance_id": 292,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9054,
+      "bbox": [
+        831,
+        401,
+        10,
+        8
+      ],
+      "area": 49,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "finm02iT13O1O1O01O100O1O1M[[m;"
+      }
+    },
+    {
+      "instance_id": 293,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9044,
+      "bbox": [
+        598,
+        339,
+        8,
+        8
+      ],
+      "area": 41,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fPbe02iT13M2000O001O2N[^\\d0"
+      }
+    },
+    {
+      "instance_id": 294,
+      "class_id": 3,
+      "class": "U",
+      "score": 0.9037,
+      "bbox": [
+        108,
+        585,
+        22,
+        25
+      ],
+      "area": 359,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^Tm35gT12[kNL]T1<N1O2N3N1O000O00000101O1O1N2N2N2N2N1L5MkUaU1"
+      }
+    },
+    {
+      "instance_id": 295,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.903,
+      "bbox": [
+        745,
+        459,
+        10,
+        10
+      ],
+      "area": 52,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bekj02jT12N3O0O10O100N2O1M^_P?"
+      }
+    },
+    {
+      "instance_id": 296,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9015,
+      "bbox": [
+        837,
+        395,
+        10,
+        9
+      ],
+      "area": 45,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mfUn02jT12O1O2OO100O011M2NQ^f;"
+      }
+    },
+    {
+      "instance_id": 297,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.9015,
+      "bbox": [
+        358,
+        950,
+        18,
+        18
+      ],
+      "area": 185,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_jm<2jT12N2M3N2N2N100O1O000002N1O2N2N2N2McSel0"
+      }
+    },
+    {
+      "instance_id": 298,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.9013,
+      "bbox": [
+        704,
+        920,
+        8,
+        8
+      ],
+      "area": 40,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ij\\i03iT12O1O10O100N2OPda`0"
+      }
+    },
+    {
+      "instance_id": 299,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8985,
+      "bbox": [
+        578,
+        572,
+        38,
+        260
+      ],
+      "area": 73,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hUkd03iT12N2O011OO10O01O2Mdmk00\\RTO1002Nn]Pd0"
+      }
+    },
+    {
+      "instance_id": 300,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8982,
+      "bbox": [
+        366,
+        771,
+        9,
+        10
+      ],
+      "area": 48,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nkV=3iT12N2N001OO2O2N2MV^fl0"
+      }
+    },
+    {
+      "instance_id": 301,
+      "class_id": 4,
+      "class": "Q",
+      "score": 0.8978,
+      "bbox": [
+        124,
+        602,
+        24,
+        25
+      ],
+      "area": 383,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "dc_43hT13K5N3M2N1O2O2M10000O00000101O1O1N2N1O3M2N1L5No\\lT1"
+      }
+    },
+    {
+      "instance_id": 302,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8962,
+      "bbox": [
+        820,
+        413,
+        10,
+        8
+      ],
+      "area": 42,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RTbm02jT12O1O1000O10O01N2NmPZ<"
+      }
+    },
+    {
+      "instance_id": 303,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8961,
+      "bbox": [
+        571,
+        555,
+        9,
+        8
+      ],
+      "area": 40,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "mRcd01jT13O1N2000O1O1O3MnVZe0"
+      }
+    },
+    {
+      "instance_id": 304,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.896,
+      "bbox": [
+        826,
+        380,
+        9,
+        35
+      ],
+      "area": 51,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ZQim03iT12N200VOJklN6SS1MnlN2oS1O1O1NbXT<"
+      }
+    },
+    {
+      "instance_id": 305,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8947,
+      "bbox": [
+        629,
+        492,
+        5,
+        10
+      ],
+      "area": 41,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "^mef07fT12M11O1MVP\\c0"
+      }
+    },
+    {
+      "instance_id": 306,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8945,
+      "bbox": [
+        448,
+        932,
+        57,
+        36
+      ],
+      "area": 52,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "VcU`02iT13O2O00O100O1O1Ndmc10]R\\N0VkNOiT12ZZPh0"
+      }
+    },
+    {
+      "instance_id": 307,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8932,
+      "bbox": [
+        488,
+        330,
+        16,
+        16
+      ],
+      "area": 127,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fTca02kT11N2N1O2N3N1000O11OO100N2N2N2MkRRh0"
+      }
+    },
+    {
+      "instance_id": 308,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8927,
+      "bbox": [
+        484,
+        989,
+        24,
+        9
+      ],
+      "area": 63,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bU_a02jT12O1O10O100OTa;Mn^D2M3O1O01N2Nhjlg0"
+      }
+    },
+    {
+      "instance_id": 309,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8925,
+      "bbox": [
+        815,
+        418,
+        9,
+        8
+      ],
+      "area": 40,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "g[\\m03iT12N20O100O1O1O1NUn`<"
+      }
+    },
+    {
+      "instance_id": 310,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8922,
+      "bbox": [
+        550,
+        257,
+        9,
+        10
+      ],
+      "area": 44,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "abjc02jT12N3O00O10000N2N[gRf0"
+      }
+    },
+    {
+      "instance_id": 311,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8922,
+      "bbox": [
+        742,
+        280,
+        9,
+        8
+      ],
+      "area": 44,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "WQhj03iT12O1O10O100O1O1NeXU?"
+      }
+    },
+    {
+      "instance_id": 312,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8917,
+      "bbox": [
+        630,
+        476,
+        4,
+        10
+      ],
+      "area": 36,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "kQgf07eT13N01OeP\\c0"
+      }
+    },
+    {
+      "instance_id": 313,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8917,
+      "bbox": [
+        553,
+        565,
+        19,
+        14
+      ],
+      "area": 114,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "U[nc01lT10^^33^aL2N2O1O1O2OO10000O1N2N2N1Nn]ce0"
+      }
+    },
+    {
+      "instance_id": 314,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8907,
+      "bbox": [
+        502,
+        1002,
+        8,
+        9
+      ],
+      "area": 46,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "[nSb02iT13N3N0010N2N2Mc`jg0"
+      }
+    },
+    {
+      "instance_id": 315,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8907,
+      "bbox": [
+        583,
+        567,
+        8,
+        8
+      ],
+      "area": 36,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "TnPe01kT12N2O100000O1Of`md0"
+      }
+    },
+    {
+      "instance_id": 316,
+      "class_id": 12,
+      "class": "P",
+      "score": 0.8905,
+      "bbox": [
+        382,
+        1000,
+        126,
+        140
+      ],
+      "area": 3136,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Pbi=2jT11Hf0C0000000H]OUlNc0iS1_OWlN`0gS1CXlN>fS1C[lN=cS1D^lN<aS1D`lN<^S1DdlN<[S1DflN<YS1CilN=VS1BllN>SS1AnlN`0RS1^OPmNa0QS1]OQmNc0oR1ZOTmNf0bS10000000000000000000000O10000000O10000000000000000001N010000I\\OSlNe0jS1^OVlNb0gS1@ZlN`0dS1A^lN>`S1C`lN>^S1CclN=jR1XOamN;F=fR1ZOdmN8H>bR1[OfmN6J?_R1[OgmN5L`0\\R1[OimN3Mb0YR1[OkmN1Nc0XR1[OanNe0_Q1ZObnNf0^Q1YOcnNg0jR100000000000000O10000000000000O10O1000000000dN[O_nNe0_Q1\\ObnNd0\\Q1_OcnNa0\\Q1_OenNa0ZQ1^OhnNb0XQ1\\OjnNc0WQ1[OknNe0gR1000000000000000000O2O0000000000000000000O1000000O1O1M3N2M3N3Laflg0"
+      }
+    },
+    {
+      "instance_id": 317,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8892,
+      "bbox": [
+        449,
+        933,
+        58,
+        35
+      ],
+      "area": 38,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "RhV`01Zah10`cXN4N001000O1O1O1O_Png0"
+      }
+    },
+    {
+      "instance_id": 318,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.889,
+      "bbox": [
+        516,
+        590,
+        42,
+        55
+      ],
+      "area": 917,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Zgcb03hT13N2N2N2N2M3N2N2N2N2N2N1O2N1N2O1O01N200N2OLTOZlNj0eS1YOZlNf0eS1]O[lNa0eS1A[lN=eS1E[lN9dS1I]lN5cS1M]lN0dS12\\lNMcS14^lNJbS14blNJ^S14flNJYS18hlNFYS19ilNEYS19ilNDYS1;f0N2N2N2O2MjaSf0"
+      }
+    },
+    {
+      "instance_id": 319,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.8888,
+      "bbox": [
+        433,
+        419,
+        66,
+        63
+      ],
+      "area": 153,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "bic?2jT12NM\\kN0`c43TaLN300OXkN1hT10O0lk[10STdN3N2N2N2N1100000000N2O1N2N2N2OQgWh0"
+      }
+    },
+    {
+      "instance_id": 320,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8873,
+      "bbox": [
+        290,
+        728,
+        34,
+        53
+      ],
+      "area": 127,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "lV_:3iT12N2N2N2O011O0000O2N1O1N2N2NR]b0Oob]O20NhYan0"
+      }
+    },
+    {
+      "instance_id": 321,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8845,
+      "bbox": [
+        799,
+        324,
+        10,
+        9
+      ],
+      "area": 47,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "Yjil02jT12N2O01000000O1O1NfZR="
+      }
+    },
+    {
+      "instance_id": 322,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8831,
+      "bbox": [
+        731,
+        292,
+        9,
+        8
+      ],
+      "area": 46,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "d[[j04hT1101O1000O1O1O1NXna?"
+      }
+    },
+    {
+      "instance_id": 323,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.8809,
+      "bbox": [
+        307,
+        442,
+        9,
+        6
+      ],
+      "area": 33,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "V`R;1kT11O1O1O1O1001O4Liijn0"
+      }
+    },
+    {
+      "instance_id": 324,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8808,
+      "bbox": [
+        766,
+        243,
+        16,
+        30
+      ],
+      "area": 67,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "keck02iT13O1lkNN\\S12g011N001O1N8OI1O1O100001OaaQ>"
+      }
+    },
+    {
+      "instance_id": 325,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.877,
+      "bbox": [
+        671,
+        514,
+        5,
+        10
+      ],
+      "area": 43,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "U\\Vh08eT12N0004GZkN3Pfla0"
+      }
+    },
+    {
+      "instance_id": 326,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8769,
+      "bbox": [
+        717,
+        563,
+        14,
+        13
+      ],
+      "area": 76,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "a_ki02iT13N1O1O01O1O_kNL\\T12ckN0dT12N1O10O2N1OlQl?"
+      }
+    },
+    {
+      "instance_id": 327,
+      "class_id": 4,
+      "class": "Q",
+      "score": 0.876,
+      "bbox": [
+        459,
+        1044,
+        30,
+        28
+      ],
+      "area": 428,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "l\\b`04hT12N2N2N2N2bkNEXT1`00O02O0O1O2O0O2O^OnkN:QT1EQlN;oS1CSlN<mS1CUlN=UT101N1O1O0000000M5N2N2N2Noebh0"
+      }
+    },
+    {
+      "instance_id": 328,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.8718,
+      "bbox": [
+        483,
+        735,
+        18,
+        18
+      ],
+      "area": 182,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "kh]a03iT12N3M2N3M1010O10000O010N2N2N2O1N2NkTUh0"
+      }
+    },
+    {
+      "instance_id": 329,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8716,
+      "bbox": [
+        736,
+        286,
+        9,
+        8
+      ],
+      "area": 41,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "PTaj01jT13O1O100000O002NlU\\?"
+      }
+    },
+    {
+      "instance_id": 330,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8705,
+      "bbox": [
+        452,
+        954,
+        66,
+        58
+      ],
+      "area": 73,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "cWZ`02iT13N1O1O01O1O1O2M`_Q12UcEOZmXO201M11N201NYYag0"
+      }
+    },
+    {
+      "instance_id": 331,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.8667,
+      "bbox": [
+        909,
+        533,
+        17,
+        21
+      ],
+      "area": 138,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "hlhP12jT12N2N2O1O1000000FHnkN8PT1JPlN5PT1KjkNM37TT1KjkNO24ZT1MgkN1XT12hkNM\\T109NRVk8"
+      }
+    },
+    {
+      "instance_id": 332,
+      "class_id": 3,
+      "class": "U",
+      "score": 0.8643,
+      "bbox": [
+        142,
+        619,
+        24,
+        25
+      ],
+      "area": 370,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_\\T54hT11L5N3M2N1O2N3N0O100O00000101O1O1N2N2N2N2L4L4NSdWT1"
+      }
+    },
+    {
+      "instance_id": 333,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8616,
+      "bbox": [
+        725,
+        298,
+        10,
+        8
+      ],
+      "area": 47,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "\\^Tj03iT12O1O10O1O010O1N2Ncfg?"
+      }
+    },
+    {
+      "instance_id": 334,
+      "class_id": 5,
+      "class": "J",
+      "score": 0.8545,
+      "bbox": [
+        440,
+        443,
+        8,
+        5
+      ],
+      "area": 31,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "glk?1jT12O100O100001OXbRj0"
+      }
+    },
+    {
+      "instance_id": 335,
+      "class_id": 5,
+      "class": "J",
+      "score": 0.8535,
+      "bbox": [
+        490,
+        742,
+        150,
+        222
+      ],
+      "area": 5958,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "ilea02jT19G3M1N3N1O1O1O2N2N1O2N1O2N2N2N2N3M2N3M2N2N1O2N1O2N1O2N1O1O2M2O1O1O00000O100000O1000000000001O2N2N1O2N1O2N2N2N2N2N2N2N3M3M2N2N1O2N1O2N2N2N2N2N2N2M3N2NanNG\\n08bQOM\\n0KdnN5P32[n0IfnN3o26Zn0GlQO:Sn0FlQO;[Q12N10O2N1M6HVc40n\\K1O000L105M1O2N1N3N2N2O0O2N2M3O0O2M2O0kMSO[POn0mMSOeQ1O\\POR1eo0nNYPOT1go0lNYPOS1ho0mNTPOV1mo0jNSPOU1no0kNQPOV1no0kNRPOT1oo0lNPPOT1QP1mNmoNS1TP1mNcoN0fNT1gQ1lNcoN2bNT1kQ1jNVoN0XO[1cQ1eNUoN1XOX1dQ1gNSoN4XOT1eQ1hNRoN6WOR1hQ1hNPoN8WOo0jQ1iNnnN:UOn0nQ1iNWnNN<1_O`1oQ1bNQnN2f0[1ZQ1aNnmN7i0W1ZQ1aNomN6l0T1VQ1eNomN6l0T1VQ1gNkmN6o0S1WQ1oNinNQ1c1hNaMOXo06eQOS1c1iN^M0Zo02eQOU1b1jN`MM00Xo00gQOY1b1fNcM0M6TP1U1]ROeNbM0M7SP1S1^ROgNbMOM8QP1R1_ROfN]M2:7io0P1]ROiN`M297go0o0^ROROiM1go0m0_ROUOgM1ho0CTPOR1W28bm0hNXPOn0m1QOTN\\1eo0fN[POk0j1k0jm0TN[PO41l0i1m0om0UN[PO7K8i0@OO]OP2ghUc0"
+      }
+    },
+    {
+      "instance_id": 336,
+      "class_id": 1,
+      "class": "R",
+      "score": 0.8534,
+      "bbox": [
+        664,
+        130,
+        14,
+        14
+      ],
+      "area": 112,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nmmg02jT12N2N2N2O10000000O001N2N2N^cia0"
+      }
+    },
+    {
+      "instance_id": 337,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8522,
+      "bbox": [
+        249,
+        660,
+        37,
+        116
+      ],
+      "area": 636,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "amo83iT12N2N1O2N3kLGaQO;`Q11N2N2M2O1O001O001O000O10MokNZORT1f021N1000O2O2N2N2N3N1N101N2N2N2N2McSmo0"
+      }
+    },
+    {
+      "instance_id": 338,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8489,
+      "bbox": [
+        657,
+        502,
+        74,
+        75
+      ],
+      "area": 70,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "SWfg08eT11O000YgX2JlXgM2N2N01O2N1OlQl?"
+      }
+    },
+    {
+      "instance_id": 339,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8473,
+      "bbox": [
+        734,
+        198,
+        10,
+        9
+      ],
+      "area": 57,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_g^j03iT12N1O2O1O01N2N2N2Ob]]?"
+      }
+    },
+    {
+      "instance_id": 340,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8465,
+      "bbox": [
+        908,
+        355,
+        8,
+        7
+      ],
+      "area": 34,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "SbgP13iT11O1O1O01O1O2MnlV9"
+      }
+    },
+    {
+      "instance_id": 341,
+      "class_id": 11,
+      "class": "IC",
+      "score": 0.8453,
+      "bbox": [
+        801,
+        819,
+        23,
+        25
+      ],
+      "area": 329,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "icll04hT13M3L3N2N2N1O2N2O0100O0100OO1HlkNFVT189O100O2N2O0N^a`<"
+      }
+    },
+    {
+      "instance_id": 342,
+      "class_id": 4,
+      "class": "Q",
+      "score": 0.8448,
+      "bbox": [
+        290,
+        726,
+        25,
+        25
+      ],
+      "area": 408,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "nU_:3iT12K5N2M4M1O2N2O1O0O10O01O010001N2O1N1O2N2N3L2N3Miekn0"
+      }
+    },
+    {
+      "instance_id": 343,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8436,
+      "bbox": [
+        511,
+        1004,
+        8,
+        8
+      ],
+      "area": 42,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "cZ^b04hT11O1O1O01O1O2M^T`g0"
+      }
+    },
+    {
+      "instance_id": 344,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8432,
+      "bbox": [
+        623,
+        483,
+        4,
+        9
+      ],
+      "area": 36,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "fo^f09dT100000jRdc0"
+      }
+    },
+    {
+      "instance_id": 345,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.841,
+      "bbox": [
+        729,
+        203,
+        8,
+        10
+      ],
+      "area": 56,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "SoXj04hT12N2N2O01N2N2Nj_e?"
+      }
+    },
+    {
+      "instance_id": 346,
+      "class_id": 2,
+      "class": "C",
+      "score": 0.8331,
+      "bbox": [
+        474,
+        1027,
+        17,
+        17
+      ],
+      "area": 163,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "QfSa02iT13M3N2N1O1O1O0001O00001O1O1N3O1MR]`h0"
+      }
+    },
+    {
+      "instance_id": 347,
+      "class_id": 11,
+      "class": "IC",
+      "score": 0.8327,
+      "bbox": [
+        413,
+        888,
+        34,
+        34
+      ],
+      "area": 709,
+      "mask": {
+        "size": [
+          1181,
+          1172
+        ],
+        "counts": "_Vm>4hT12N2K5O001N2M3O1O1N2M3N2O1N2O1O010O1O01N2N101N2O1O1N2M3O1N3I501N5JjXSj0"
+      }
+    }
+  ]
+}

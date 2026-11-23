@@ -1,0 +1,91 @@
+{
+  "Arty_Bottom_lowres": {
+    "seconds": 2.9,
+    "classes": {
+      "R": {
+        "instances": 208,
+        "mean_score": 0.9371
+      },
+      "C": {
+        "instances": 121,
+        "mean_score": 0.9168
+      },
+      "Q": {
+        "instances": 7,
+        "mean_score": 0.9085
+      },
+      "J": {
+        "instances": 5,
+        "mean_score": 0.8985
+      },
+      "IC": {
+        "instances": 3,
+        "mean_score": 0.88
+      },
+      "U": {
+        "instances": 2,
+        "mean_score": 0.884
+      },
+      "P": {
+        "instances": 1,
+        "mean_score": 0.8905
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the query's logit for the instance's class plus the mean of its mask logits over its own mask, on the tile that predicted it",
+      "instances": [
+        {
+          "id": 1,
+          "class": "C",
+          "score": 0.9704,
+          "tile": [
+            3072,
+            1536
+          ],
+          "query": 24
+        },
+        {
+          "id": 2,
+          "class": "C",
+          "score": 0.9689,
+          "tile": [
+            2304,
+            1536
+          ],
+          "query": 78
+        },
+        {
+          "id": 3,
+          "class": "J",
+          "score": 0.9682,
+          "tile": [
+            3072,
+            3072
+          ],
+          "query": 29
+        },
+        {
+          "id": 4,
+          "class": "C",
+          "score": 0.966,
+          "tile": [
+            3072,
+            1536
+          ],
+          "query": 49
+        },
+        {
+          "id": 5,
+          "class": "IC",
+          "score": 0.962,
+          "tile": [
+            1536,
+            3700
+          ],
+          "query": 29
+        }
+      ]
+    }
+  }
+}

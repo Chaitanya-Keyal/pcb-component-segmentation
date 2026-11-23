@@ -1,0 +1,115 @@
+{
+  "boards": [
+    {
+      "board_id": "pcb107_rec1",
+      "file": "data/interim/dslr_sample/pcb107/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.4142,
+      "started": "2026-11-23T23:18:24+05:30"
+    },
+    {
+      "board_id": "pcb123_rec1",
+      "file": "data/interim/dslr_sample/pcb123/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.4726,
+      "started": "2026-11-23T23:18:42+05:30"
+    },
+    {
+      "board_id": "pcb132_rec1",
+      "file": "data/interim/dslr_sample/pcb132/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.473,
+      "started": "2026-11-23T23:19:07+05:30"
+    },
+    {
+      "board_id": "pcb153_rec1",
+      "file": "data/interim/dslr_sample/pcb153/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.2418,
+      "started": "2026-11-23T23:19:35+05:30"
+    },
+    {
+      "board_id": "pcb158_rec1",
+      "file": "data/interim/dslr_sample/pcb158/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.4471,
+      "started": "2026-11-23T23:19:47+05:30"
+    },
+    {
+      "board_id": "pcb27_rec1",
+      "file": "data/interim/dslr_sample/pcb27/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.3188,
+      "started": "2026-11-23T23:20:12+05:30"
+    },
+    {
+      "board_id": "pcb3_rec1",
+      "file": "data/interim/dslr_sample/pcb3/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": null,
+      "started": "2026-11-23T23:20:27+05:30"
+    },
+    {
+      "board_id": "pcb35_rec1",
+      "file": "data/interim/dslr_sample/pcb35/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.1276,
+      "started": "2026-11-23T23:20:51+05:30"
+    },
+    {
+      "board_id": "pcb60_rec1",
+      "file": "data/interim/dslr_sample/pcb60/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.1067,
+      "started": "2026-11-23T23:21:00+05:30"
+    },
+    {
+      "board_id": "pcb62_rec1",
+      "file": "data/interim/dslr_sample/pcb62/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.1511,
+      "started": "2026-11-23T23:21:09+05:30"
+    },
+    {
+      "board_id": "pcb76_rec1",
+      "file": "data/interim/dslr_sample/pcb76/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.1183,
+      "started": "2026-11-23T23:21:19+05:30"
+    },
+    {
+      "board_id": "pcb89_rec1",
+      "file": "data/interim/dslr_sample/pcb89/rec1.jpg",
+      "height": 3280,
+      "width": 4928,
+      "board_share": 0.352,
+      "started": "2026-11-23T23:21:29+05:30"
+    }
+  ],
+  "checkpoint": "checkpoints/best_instance.ckpt",
+  "checkpoint_sha256": "76340b7ba15ab8058b101fbfd7ba62867c0943e1127223fd79183a19eff04931",
+  "threshold": 0.83,
+  "command": "inference_instance.py --input data/interim/dslr_sample --checkpoint checkpoints/best_instance.ckpt --out results/instance --gradcam",
+  "started": "2026-11-23T23:18:24+05:30",
+  "finished": "2026-11-23T23:21:45+05:30",
+  "versions": {
+    "python": "3.12.14",
+    "torch": "2.14.0+cu130",
+    "torchvision": "0.29.0+cu130",
+    "timm": "1.0.31",
+    "transformers": "5.23.0",
+    "numpy": "2.5.3",
+    "opencv": "5.0.0"
+  }
+}
