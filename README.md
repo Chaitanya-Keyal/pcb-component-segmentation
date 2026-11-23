@@ -492,7 +492,9 @@ The outputs and observations are filled in once the final model is frozen: the s
 boards (fixed by rule: the boards in a seeded order, the first photo of each), the four images
 and the instance file per board, the run manifest, Grad-CAM, and the failure cases.
 
-### How the Grad-CAM maps are made (Q1(d), Q2(c); `src/common/gradcam.py`, `src/common/inference.py`)
+### How the Grad-CAM maps are made (Q1(d), Q2(c))
+
+The code: `src/common/gradcam.py` and `src/common/inference.py`.
 
 Grad-CAM (Selvaraju et al.) weights each channel of a spatial layer's activation A by the mean
 gradient of a score with respect to it, sums, and keeps the positive part:
@@ -699,8 +701,10 @@ Models and methods:
 - Carion et al., "End-to-End Object Detection with Transformers", ECCV 2020: set prediction with
   one-to-one (Hungarian) matching.
 - Tan and Le, "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks", ICML
-  2019; R. Wightman, PyTorch Image Models (timm), <https://github.com/huggingface/pytorch-image-models>.
-- Kirillov et al., "Segment Anything", ICCV 2023, <https://github.com/facebookresearch/segment-anything>.
+  2019; R. Wightman, PyTorch Image Models (timm),
+  <https://github.com/huggingface/pytorch-image-models>.
+- Kirillov et al., "Segment Anything", ICCV 2023,
+  <https://github.com/facebookresearch/segment-anything>.
 - Ultralytics YOLO26, <https://docs.ultralytics.com/tasks/segment/>: the teacher's detector and
   the published parameter counts.
 - Selvaraju et al., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based
