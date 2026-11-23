@@ -30,5 +30,31 @@
    "lost": 0
   }
  },
- "lost": []
+ "lost": [],
+ "filtered": [
+  [
+   "train",
+   "sharp",
+   "ArduinoMega_Bottom",
+   0.396
+  ],
+  [
+   "train",
+   "sharp",
+   "ArduinoMega_Top",
+   0.379
+  ],
+  [
+   "train",
+   "lowres",
+   "DigitalDiscovery",
+   0.556
+  ],
+  [
+   "train",
+   "sharp",
+   "RPI3B_Bottom",
+   0.73
+  ]
+ ]
 }
