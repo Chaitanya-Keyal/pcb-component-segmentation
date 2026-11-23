@@ -58,15 +58,15 @@ TILING = 0.05  # of 28: the least difference a changed tiling is allowed
 ADOPTION = OUT / "adoption.json"
 
 
-def boards(split):
-    """(board name, RGB image, reference instances, 1) for each board of a split, one at a time:
-    the images of all of them do not fit in memory together."""
+def boards(split, keep=None):
+    """(board name, RGB image, reference instances, 1) for each board of a split (those keep()
+    accepts, if given), one at a time: the images of all of them do not fit in memory together."""
     doc = json.loads(reference_file(split).read_text())
     anns = collections.defaultdict(list)
     for a in doc["annotations"]:
         anns[a["image_id"]].append(a)
     for im in sorted(doc["images"], key=lambda im: im["board"]):
-        if not (IMAGES / im["file_name"]).exists():
+        if not (IMAGES / im["file_name"]).exists() or (keep and not keep(im["board"])):
             continue
         refs = []
         for a in anns[im["id"]]:
@@ -169,7 +169,7 @@ def padded(without):
     totals = {"shifted": Scores(LOWRES * LOWRES), "canvas": Scores(LOWRES * LOWRES)}
     record = {"run": RUN, "enlarge": ENLARGE, "boards": {}, "without_step": {}}
     started = time.time()
-    for k, board in enumerate(b for b in boards("train") if b[0] in held_out):
+    for k, board in enumerate(boards("train", held_out.__contains__)):
         name, image, refs, _ = lowres([board], LOWRES)[0]
         picture, placed, (x0, y0) = canvas(name, image, refs)
         dx, dy = int(x0 % stride), int(y0 % stride)
