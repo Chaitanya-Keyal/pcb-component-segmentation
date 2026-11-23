@@ -198,3 +198,10 @@ def test_a_checkpoint_with_the_board_step_keeps_only_what_is_on_the_board(tmp_pa
     for i in instances:
         x, y, w, h = i["box"]
         assert region[y : y + h, x : x + w][i["mask"]].mean() >= 0.5
+
+
+def test_an_instance_box_is_its_mask_extent():
+    mask = np.zeros((10, 12), bool)
+    mask[2:7, 3:9] = True
+    _, [instance] = inference.instances_of([Piece(40, 50, mask, 3, 0.9, None)], 0.5)
+    assert instance["box"] == [43, 52, 6, 5] and instance["mask"].all()

@@ -98,16 +98,17 @@ def instances_of(pieces, threshold):
     """The pieces kept (score at least threshold), highest first, and the same as instances in
     render.py's form, numbered 1, 2, ... in that order."""
     kept = sorted((p for p in pieces if p.score >= threshold), key=lambda p: -p.score)
-    return kept, [
-        {
-            "id": k,
-            "class_id": p.label,
-            "score": round(p.score, 4),
-            "box": [p.x, p.y, p.mask.shape[1], p.mask.shape[0]],
-            "mask": p.mask,
-        }
-        for k, p in enumerate(kept, 1)
-    ]
+    instances = []
+    for k, p in enumerate(kept, 1):
+        # the box is the mask's own extent (mapping back from the enlarged photo can leave an
+        # empty row or column at the edge of a piece)
+        rows, cols = np.flatnonzero(p.mask.any(axis=1)), np.flatnonzero(p.mask.any(axis=0))
+        mask = p.mask[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
+        box = [p.x + int(cols[0]), p.y + int(rows[0]), mask.shape[1], mask.shape[0]]
+        instances.append(
+            {"id": k, "class_id": p.label, "score": round(p.score, 4), "box": box, "mask": mask}
+        )
+    return kept, instances
 
 
 def semantic_of(pieces, pair, frozen):
@@ -130,8 +131,11 @@ def classes_of(labels, scores, instances):
     else:
         pixels = np.bincount(labels.ravel(), minlength=NUM_CLASSES + 1)
         sums = np.bincount(labels.ravel(), weights=scores.ravel(), minlength=NUM_CLASSES + 1)
-        totals = {c: (int(pixels[c]), sums[c] / pixels[c]) for c in range(1, NUM_CLASSES + 1)}
-        totals = {c: (n, float(s)) for c, (n, s) in totals.items() if n}
+        totals = {
+            c: (int(pixels[c]), float(sums[c] / pixels[c]))
+            for c in range(1, NUM_CLASSES + 1)
+            if pixels[c]
+        }
     return dict(sorted(totals.items(), key=lambda item: -item[1][0]))
 
 
