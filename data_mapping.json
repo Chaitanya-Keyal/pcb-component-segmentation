@@ -288,19 +288,33 @@
     "at_prediction": "The models predict all 25 ids and never merge a pair. A component they cannot name with confidence is left as background (0) instead of being forced into a class."
   },
   "pseudo_reference_schema": {
-    "version": "1.0",
-    "instances_file": "<board_id>_instances.json, one per photo",
-    "instance_record": {
-      "instance_id": "unique within the photo, from 1",
-      "class_id": "1 to 25",
-      "score": "confidence in [0, 1]",
-      "bbox": "[x, y, width, height] in the photo's pixels",
-      "mask": "COCO RLE at the photo's size"
+    "version": "1.1",
+    "teacher_record": "Sec. 3, T4: class_id, instance_id, bbox, score and an encoded mask per detected component; unlabeled pixels are background 0 or ignore 255",
+    "instances_file": "<board_id>_instances.json, one per photo, the same fields as the teacher's record",
+    "instances_file_fields": {
+      "board_id": "the photo's file stem, with its folder's name in front when two photos share a name",
+      "height": "the photo's height in pixels",
+      "width": "the photo's width in pixels",
+      "num_instances": "the number of instances listed",
+      "class_counts": "instances per class abbreviation",
+      "instances": "the instance records, highest score first"
     },
-    "semantic_file": "<board_id>_black_masks.png: at the photo's size, each pixel the color of its class on black",
+    "instance_record": {
+      "instance_id": "unique within the photo, from 1, in the order of the score",
+      "class_id": "1 to 25",
+      "class": "the class abbreviation",
+      "score": "confidence in [0, 1]",
+      "bbox": "[x, y, width, height] in the photo's pixels, the mask's own extent",
+      "area": "mask pixels",
+      "mask": "COCO RLE at the photo's size, so pycocotools.mask.decode returns the full-photo mask"
+    },
+    "semantic_file": "<board_id>_black_masks.png: at the photo's size, each pixel the color of its class on black; background 0 and ignore 255 stay black",
     "background_id": 0,
     "ignore_id": 255,
-    "teacher_version": "none: no teacher masks were released, and none are used"
+    "teacher_version": "no teacher masks were released; scores against our own teacher copies (scripts/a2_teacher.py) are diagnostic pseudo-reference agreement only, never benchmark scores",
+    "changes": [
+      "1.1: the fields of the instances file as written (board_id, size, counts, class, area); bbox is the mask's extent"
+    ]
   },
   "graph_f_background_color": "#000000",
   "unmapped_policy": {
