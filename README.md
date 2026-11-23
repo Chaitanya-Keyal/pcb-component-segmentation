@@ -23,7 +23,8 @@ inference_instance.py          M
 run_semantic.sh                M  one-command launchers
 run_instance.sh                M
 checkpoints/                   M  best_semantic.ckpt, best_instance.ckpt (one model, the file twice)
-results/                       M  semantic/, instance/ (DSLR boards), plots/
+results/                       M  semantic/, instance/ (the 12 DSLR sample photos, section 8),
+                                  plots/ (every plot, records and evidence; source_example/)
 src/instance/                  M  the model, loss, data, training, prediction (both questions)
                                   and finding the board in a photo (board.py)
 src/semantic/                  M  the semantic map from the shared model's output
@@ -524,11 +525,69 @@ freeze, to clean our teacher copy's reference for the diagnostic of section 8.
 
 ## 8. DSLR outputs, Grad-CAM and failures
 
-The outputs and observations are filled in once the final model is frozen: the sample of DSLR
-boards (fixed by rule: the boards in a seeded order, the first photo of each), the four images
-and the instance file per board, the run manifest, Grad-CAM, and the failure cases.
+### 8.1 The sample and the outputs
 
-### How the Grad-CAM maps are made (Q1(d), Q2(c))
+The sample was fixed by rule before any prediction (`scripts/a2_dslr.py`): the dataset's boards
+in an order shuffled with seed 1337, the first photo of each, the first 12 boards: pcb3, pcb153,
+pcb62, pcb60, pcb158, pcb76, pcb107, pcb35, pcb89, pcb132, pcb123 and pcb27, `rec1` of each.
+Both launchers ran on them with `-gradcam` on the course GPU (`scripts/slurm/a2_outputs.sh`),
+with the frozen checkpoint (SHA-256 `76340b7b...`):
+
+- `results/semantic/` and `results/instance/`: per photo the four images of section 10 and, for
+  Question 2, `<board_id>_instances.json`; per question `run_manifest.json` (boards and sizes,
+  checkpoint hash, threshold, command, versions, times) and `summary.json` (each class's share
+  of the photo or count, its mean score, and what the Grad-CAM map explains);
+- `results/plots/gradcam_semantic.png` and `gradcam_instance.png`: every map on one page,
+  cropped to the board;
+- `results/plots/source_example/`: the same for a source photo (section 8.6).
+
+A photo took 11 to 35 s with Grad-CAM for Question 1 and 9 to 28 s for Question 2. The board
+step found the board on 11 of the 12 photos (11 to 47% of the photo); on pcb3_rec1 it filtered
+nothing (section 8.5). Question 2 kept 3,740 instances at 0.83, with mean scores of 0.84 to 0.93
+by class: 1,569 resistors, 1,122 capacitors, 394 LEDs, 232 resistor networks, 203 ICs, 85
+connectors, and 11 other classes with 37 or fewer. Of the component pixels of Question 1's map,
+61% are connector, 14% IC, 11% plug, 6% capacitor and 3% resistor.
+
+### 8.2 Against our teacher copy (Q1(e), Q2(d))
+
+No teacher masks were released, so the diagnostic (`python -m scripts.a2_teacher diagnostic`,
+`results/plots/teacher/dslr_m2f_sam_longer_final_s1337.json`, `dslr_pseudo_reference.png`)
+scores the 12 photos against our own first copy of the teacher (section 7.4): its instances at
+confidence 0.25 on the photo enlarged 4x as ours is, without those with less than half of their
+mask on the dataset's board mask, as the instructor's T3 cleans the teacher's (3,608 of them, on
+the cloth). Every number here is pseudo-reference agreement with a copy we built: not accuracy
+against human labels, and not the benchmark score. Both models at their own source-chosen
+thresholds, as deployed, the board step on for both:
+
+| DSLR sample, against our teacher copy | Final model | Assignment I Mask R-CNN |
+|---|---|---|
+| C1 (semantic F1 / mIoU) | 0.168 (0.186 / 0.114) | 0.089 (0.100 / 0.057) |
+| C2 | 0.265 | 0.165 |
+| Instance F1, precision, recall | 0.327, 0.360, 0.299 | 0.201, 0.284, 0.156 |
+| AP50 / mAP50:95 (pseudo-reference) | 0.079 / 0.052 | 0.054 / 0.027 |
+| Instances off the board mask | 1 of 3,738 | 3 of 2,478 |
+
+- **The frozen thresholds hold.** 0.83, chosen on source boards, is also the instance threshold
+  that suits this reference best, and F1 is flat from 0.7 to 0.9 (`dslr_pseudo_reference.png`).
+  The semantic map would gain 0.007 in C1 at 0.75.
+- **By class** (reference / predicted / matched, at 0.83): capacitors 1,328 / 1,122 / 582
+  (precision 0.52, recall 0.44) and resistors 1,142 / 1,569 / 544 (0.35, 0.48) carry the
+  agreement. Connectors (514 / 83 / 10), transistors (315 / 30 / 10) and jumpers (127 / 5 / 1)
+  are hardly matched, and LEDs are over-predicted (306 / 394 / 32).
+- **Against Assignment I's model** (Q2(a) under the frozen DSLR protocol): better on every
+  measure, small parts most. The old model finds 91 of the copy's 1,142 resistors (recall 0.08),
+  ours 544 (0.48). False positives: precision 0.36 against 0.28. Boundaries: matched masks have
+  an IoU of 0.84 against 0.75, each at its best threshold for this reference. Cost: section 7.3.
+- **At the copy's own size**, the photo not enlarged, as a teacher may well run it: our C1 is
+  0.142 and C2 0.294, and only 80 of the copy's instances lie off the board.
+
+The diagnostic scores the predictions of the training job's GPU pass, kept where the board step
+keeps them (section 11). The launchers' outputs, a second GPU pass with the step on, agree with
+them up to the GPU's rounding: the same number of instances on 10 of the 12 photos and one more
+on the other two, 95% of the instances identical in class, score and box. One merge differs:
+pcb27's largest connector covers 4% of the photo in one pass and 11% in the other.
+
+### 8.3 How the Grad-CAM maps are made (Q1(d), Q2(c))
 
 The code: `src/common/gradcam.py` and `src/common/inference.py`.
 
@@ -555,6 +614,74 @@ an attention matrix.
   instance's class plus the mean of its mask logits over its own mask. Where two maps overlap
   the larger value is kept; each box carries its number, and one caption line says which
   instance each number is.
+
+### 8.4 What the maps show (Q1(d), Q2(c))
+
+Question 1 explains the class with the most pixels in each photo: connector on 10 of the 12,
+plug on pcb27 and IC on pcb76 (`results/plots/gradcam_semantic.png`).
+
+1. **Connector evidence lies on rows of parallel contacts**: memory and expansion slots (pcb123,
+   pcb132), flat-cable connectors along a board's edge (pcb35, pcb60, pcb62), the stacked I/O
+   connectors of pcb89. The same cue fires on look-alikes the source boards hold few of: the
+   fins of a heatsink (pcb107), a row of transformers (pcb153), transformers and relays (pcb158).
+2. **The cloth along a board's edge drives it too.** On pcb153 the strongest connector evidence
+   is a band of cloth just above the board, where the map paints connector (failure 1).
+3. **Other classes stay local.** The IC map of pcb76 stays on its one chip; the plug map of pcb27
+   on the chipset's heatsink and one slot.
+
+Question 2 explains the five highest-scored instances of each photo, 60 over the 12 photos
+(`results/plots/gradcam_instance.png`; each number is listed in `summary.json` with the tile and
+query that predicted it).
+
+4. **Small parts are explained by their own body**: the test points of pcb62, the ICs and
+   resistor networks of pcb35 and pcb60. Little evidence comes from around them, as befits masks
+   read at a quarter of the tile's resolution from local features.
+5. **Large connector instances are explained by one real connector**: single expansion slots on
+   pcb27, the first transformer of the row on pcb153, while the box spans a quarter of the board
+   or more. The class comes from that part, the extent from stitching (failure 2).
+
+### 8.5 Failures (Q1(d), Q2)
+
+Measured against the dataset's board masks after the freeze, for reporting only (`off_the_board`
+in the diagnostic's record):
+
+1. **Connector paint around the board (Question 1).** 29% of the semantic map's component
+   pixels on the 12 photos lie off the board. On the 11 photos where the step found the board
+   it is 24%, all in the margin the step keeps around the board's parts (3% of the photo's longer
+   side), and most on thin boards, where that margin is large against the board (69% on pcb76,
+   65% on pcb60). 82% of the off-board pixels are connector: 38% of all connector pixels lie off
+   the board, 23% of IC's and 16% of plug's, while capacitors and resistors stay on it. Grad-CAM
+   finds the evidence in the cloth along the board's edge (section 8.4, point 2). On the canvas
+   of section 7.6 only 2.2% of the pixels stayed painted, in the margin; real cloth beside a real
+   board paints far more. A reference cleaned with the board mask counts all of it as false
+   positives of those three classes. The instances hardly react: one of 3,738 lies off the board.
+2. **Few, merged connector instances (Question 2).** The copy finds 514 connectors on the 12
+   photos; our model keeps 83 and matches 10. Many are merged: the largest instance covers 4% of
+   pcb27's photo (11% in the launchers' pass), and others span a quarter of a board (pcb153,
+   pcb158). Stitching joins same-class pieces whose masks agree where tiles overlap, so a
+   connector row or a field of slots running across tiles becomes one instance, which matches
+   nothing.
+3. **The board step can fail open.** On pcb3_rec1 the board lies 30 px from the photo's top edge
+   on the 1024 px copy the step works on, closer than its 31 px margin, so the widened region
+   reaches the edge and, by the step's rule, nothing is filtered. The model then predicts on the
+   cloth: 54% of the map's component pixels lie off the board, and one connector instance, joined
+   across the cloth's tiles, covers 68% of the photo at score 0.96. Over the whole DSLR set the
+   step fails open on 149 of the 748 photos (section 7.6), where the same can happen.
+4. **Unfamiliar parts.** Heatsinks, transformers and relays, rare on the source boards, take the
+   connector label (section 8.4, point 1), or become one large IC instance, as the heatsink of
+   pcb107 does.
+
+### 8.6 Source against target (Q1(e))
+
+`results/plots/source_example/` holds both launchers' outputs for the first source test board by
+name (Arty_Bottom), made into the lowres stand-in (turned on black and shrunk 3x). There the
+model paints resistors, capacitors, transistors and connectors on the parts themselves and
+nothing on the black frame, and each instance's evidence lies on its own body. A DSLR photo
+differs in three ways the stand-in does not show: the board lies on textured cloth instead of
+black (failures 1 and 3), it carries large parts the source boards rarely do (failure 4), and its
+connector rows and fields of slots run longer than a tile (failure 2). Scale and angle, which
+the stand-in does imitate, cause no failure we can see: the masks that match are as tight as on
+source boards (IoU 0.84 against our copy here, 0.83 on the lowres source test boards).
 
 ## 9. Parameter audit
 
@@ -674,7 +801,8 @@ of section 6. The final model was first frozen and run on the DSLR sample by tha
 the board step existed (SHA-256 `c1bed169...`), then frozen again with the step on, which only
 adds its settings to the checkpoint. Its DSLR predictions were not made again:
 `python -m scripts.a2_dslr --board-from m2f_sam_longer_final_s1337` keeps them where the step
-keeps them, the same as predicting with it (section 7.6), for both models.
+keeps them, the same as predicting with it up to the GPU's rounding (section 8.2), for both
+models.
 
 `python -m src.instance.train --probe` runs a few timed steps of every stage on the two smallest
 boards, on a CPU too.
