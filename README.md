@@ -576,8 +576,18 @@ python -m src.instance.train --name m2f_sam                     #    the planned
 python -m src.instance.train --name m2f_sam_points --set match=points --set loss=points
 python -m scripts.a1_baseline              #    Assignment I's model under the same protocol
 python -m scripts.a2_runs 4 sam            #    the final run's command (section 6's rule)
-python -m scripts.a2_freeze                # 6. the two checkpoint files
-python -m scripts.a2_plots                 # 7. comparison plots from the stats files
+python -m scripts.a2_board source          # 6. the board step's evidence (section 7.6):
+python -m scripts.a2_board padded          #    every source photo, the boards on a canvas,
+python -m scripts.a2_board amended         #    the replacement gate,
+python -m scripts.a2_board decide          #    and the decision the freeze reads
+python -m scripts.a2_freeze                # 7. the two checkpoint files
+python -m scripts.a2_board masks           #    after the freeze: the region against board masks
+python -m scripts.a2_dslr                  # 8. the fixed sample of DSLR photos, both models
+python -m scripts.a2_report                #    the frozen model on source test (reported only)
+python -m scripts.a2_plots                 # 9. comparison plots from the stats files
+python -m scripts.build_inference          #    inference_semantic.py, inference_instance.py
+./run_semantic.sh -gradcam                 # 10. both questions on the sample photos (section 10)
+./run_instance.sh -gradcam
 ```
 
 Our copies of the teacher (section 7.4) need Ultralytics, which is kept out of the environment
