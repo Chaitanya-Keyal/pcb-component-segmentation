@@ -1,0 +1,46 @@
+{
+  "Arty_Bottom_lowres": {
+    "seconds": 4.0,
+    "classes": {
+      "R": {
+        "pixels": 28931,
+        "mean_score": 0.9321
+      },
+      "C": {
+        "pixels": 19691,
+        "mean_score": 0.8938
+      },
+      "J": {
+        "pixels": 9082,
+        "mean_score": 0.7971
+      },
+      "Q": {
+        "pixels": 5359,
+        "mean_score": 0.9053
+      },
+      "IC": {
+        "pixels": 1288,
+        "mean_score": 0.8175
+      },
+      "U": {
+        "pixels": 1018,
+        "mean_score": 0.8733
+      },
+      "D": {
+        "pixels": 226,
+        "mean_score": 0.5914
+      },
+      "SW": {
+        "pixels": 88,
+        "mean_score": 0.718
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "R"
+      ]
+    }
+  }
+}

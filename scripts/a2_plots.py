@@ -24,6 +24,9 @@ and the Assignment I baseline, each sharp and lowres (src/instance/train.py).
                                           copy (scripts/a2_teacher.py diagnostic): instance P, R,
                                           F1 and semantic P, R, F1, mIoU over the thresholds;
                                           pseudo-reference agreement, not accuracy
+    gradcam_<semantic|instance>.png       the Grad-CAM maps of the DSLR sample (results/semantic/,
+                                          results/instance/, from the launchers), each cropped to
+                                          the boxes of its photo's instances
 """
 
 import json
@@ -106,7 +109,42 @@ def over_thresholds(run, split, path, title):
     plt.close(fig)
 
 
+def gradcam_pages():
+    """One page per task with every board's Grad-CAM map, cropped to the union of the boxes of
+    the board's instances (results/instance/<board>_instances.json), so that the board, not the
+    cloth around it, fills the panel."""
+    for task in ("semantic", "instance"):
+        folder = pathlib.Path(f"results/{task}")
+        names = sorted(p.name.removesuffix("_gradcam.png") for p in folder.glob("*_gradcam.png"))
+        boxes = pathlib.Path("results/instance")
+        if not names or not all((boxes / f"{n}_instances.json").exists() for n in names):
+            continue
+        cols = 4
+        fig, axes = plt.subplots(
+            -(-len(names) // cols), cols, figsize=(4 * cols, 3.2 * -(-len(names) // cols))
+        )
+        for ax, name in zip(axes.flat, names, strict=False):
+            picture = plt.imread(folder / f"{name}_gradcam.png")
+            doc = json.loads((boxes / f"{name}_instances.json").read_text())
+            scale = picture.shape[1] / doc["width"]  # the picture is the photo shrunk
+            x0, y0, x1, y1 = doc["width"], doc["height"], 0, 0
+            for i in doc["instances"]:
+                x, y, w, h = i["bbox"]
+                x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x + w), max(y1, y + h)
+            pad = 0.03 * max(doc["width"], doc["height"])
+            top, left = max(0, round((y0 - pad) * scale)), max(0, round((x0 - pad) * scale))
+            ax.imshow(picture[top : round((y1 + pad) * scale), left : round((x1 + pad) * scale)])
+            ax.set_title(name, fontsize=10)
+        for ax in axes.flat:
+            ax.axis("off")
+        fig.suptitle(f"Grad-CAM on the DSLR sample, {task} (the layer and targets: summary.json)")
+        fig.tight_layout()
+        fig.savefig(OUT / f"gradcam_{task}.png", dpi=110)
+        plt.close(fig)
+
+
 def main():
+    gradcam_pages()
     runs = rows()
     choice = json.loads((OUT / "final_choice.json").read_text())
     validated = {k: v for k, v in runs.items() if "source_val" in v["instance"]}

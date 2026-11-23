@@ -1,0 +1,774 @@
+{
+  "pcb107_rec1": {
+    "seconds": 28.8,
+    "classes": {
+      "J": {
+        "pixels": 1228333,
+        "mean_score": 0.9131
+      },
+      "U": {
+        "pixels": 278296,
+        "mean_score": 0.9793
+      },
+      "P": {
+        "pixels": 179016,
+        "mean_score": 0.792
+      },
+      "C": {
+        "pixels": 175652,
+        "mean_score": 0.9322
+      },
+      "R": {
+        "pixels": 49123,
+        "mean_score": 0.9049
+      },
+      "BTN": {
+        "pixels": 39195,
+        "mean_score": 0.978
+      },
+      "RN": {
+        "pixels": 28318,
+        "mean_score": 0.9219
+      },
+      "LED": {
+        "pixels": 16772,
+        "mean_score": 0.8789
+      },
+      "D": {
+        "pixels": 7314,
+        "mean_score": 0.7609
+      },
+      "L": {
+        "pixels": 2133,
+        "mean_score": 0.6572
+      },
+      "FB": {
+        "pixels": 1190,
+        "mean_score": 0.7994
+      },
+      "Q": {
+        "pixels": 844,
+        "mean_score": 0.7544
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb123_rec1": {
+    "seconds": 33.0,
+    "classes": {
+      "J": {
+        "pixels": 2572959,
+        "mean_score": 0.9066
+      },
+      "P": {
+        "pixels": 437716,
+        "mean_score": 0.9136
+      },
+      "U": {
+        "pixels": 253968,
+        "mean_score": 0.9037
+      },
+      "C": {
+        "pixels": 217526,
+        "mean_score": 0.896
+      },
+      "LED": {
+        "pixels": 48222,
+        "mean_score": 0.8548
+      },
+      "R": {
+        "pixels": 34381,
+        "mean_score": 0.8307
+      },
+      "RN": {
+        "pixels": 31958,
+        "mean_score": 0.8776
+      },
+      "Q": {
+        "pixels": 22859,
+        "mean_score": 0.7679
+      },
+      "TP": {
+        "pixels": 5028,
+        "mean_score": 0.7433
+      },
+      "L": {
+        "pixels": 4800,
+        "mean_score": 0.71
+      },
+      "SW": {
+        "pixels": 4717,
+        "mean_score": 0.9353
+      },
+      "BTN": {
+        "pixels": 4688,
+        "mean_score": 0.7697
+      },
+      "D": {
+        "pixels": 2532,
+        "mean_score": 0.8602
+      },
+      "FB": {
+        "pixels": 927,
+        "mean_score": 0.6357
+      },
+      "JP": {
+        "pixels": 257,
+        "mean_score": 0.6023
+      },
+      "IC": {
+        "pixels": 101,
+        "mean_score": 0.6608
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb132_rec1": {
+    "seconds": 35.2,
+    "classes": {
+      "J": {
+        "pixels": 2629710,
+        "mean_score": 0.9109
+      },
+      "P": {
+        "pixels": 709527,
+        "mean_score": 0.9254
+      },
+      "U": {
+        "pixels": 473551,
+        "mean_score": 0.9374
+      },
+      "C": {
+        "pixels": 183496,
+        "mean_score": 0.9185
+      },
+      "LED": {
+        "pixels": 107638,
+        "mean_score": 0.8825
+      },
+      "R": {
+        "pixels": 78299,
+        "mean_score": 0.8545
+      },
+      "RN": {
+        "pixels": 51610,
+        "mean_score": 0.9139
+      },
+      "BTN": {
+        "pixels": 19888,
+        "mean_score": 0.8738
+      },
+      "D": {
+        "pixels": 12664,
+        "mean_score": 0.8215
+      },
+      "JP": {
+        "pixels": 6302,
+        "mean_score": 0.9089
+      },
+      "L": {
+        "pixels": 1984,
+        "mean_score": 0.815
+      },
+      "Q": {
+        "pixels": 1515,
+        "mean_score": 0.8997
+      },
+      "SW": {
+        "pixels": 1143,
+        "mean_score": 0.6373
+      },
+      "F": {
+        "pixels": 42,
+        "mean_score": 0.5944
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb153_rec1": {
+    "seconds": 15.5,
+    "classes": {
+      "J": {
+        "pixels": 824477,
+        "mean_score": 0.9043
+      },
+      "P": {
+        "pixels": 138775,
+        "mean_score": 0.939
+      },
+      "U": {
+        "pixels": 79306,
+        "mean_score": 0.8634
+      },
+      "C": {
+        "pixels": 74345,
+        "mean_score": 0.9251
+      },
+      "LED": {
+        "pixels": 34528,
+        "mean_score": 0.8768
+      },
+      "Q": {
+        "pixels": 28909,
+        "mean_score": 0.8263
+      },
+      "R": {
+        "pixels": 28490,
+        "mean_score": 0.8092
+      },
+      "JP": {
+        "pixels": 14575,
+        "mean_score": 0.7414
+      },
+      "RN": {
+        "pixels": 3235,
+        "mean_score": 0.7872
+      },
+      "BTN": {
+        "pixels": 738,
+        "mean_score": 0.9033
+      },
+      "SW": {
+        "pixels": 70,
+        "mean_score": 0.8208
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb158_rec1": {
+    "seconds": 33.0,
+    "classes": {
+      "J": {
+        "pixels": 2932651,
+        "mean_score": 0.9202
+      },
+      "C": {
+        "pixels": 133367,
+        "mean_score": 0.8776
+      },
+      "LED": {
+        "pixels": 86199,
+        "mean_score": 0.887
+      },
+      "R": {
+        "pixels": 77451,
+        "mean_score": 0.9067
+      },
+      "P": {
+        "pixels": 75325,
+        "mean_score": 0.7878
+      },
+      "SW": {
+        "pixels": 32445,
+        "mean_score": 0.7553
+      },
+      "U": {
+        "pixels": 27233,
+        "mean_score": 0.8933
+      },
+      "Q": {
+        "pixels": 22551,
+        "mean_score": 0.8423
+      },
+      "L": {
+        "pixels": 18337,
+        "mean_score": 0.7157
+      },
+      "BTN": {
+        "pixels": 17695,
+        "mean_score": 0.9146
+      },
+      "D": {
+        "pixels": 10922,
+        "mean_score": 0.7506
+      },
+      "JP": {
+        "pixels": 9025,
+        "mean_score": 0.8111
+      },
+      "TP": {
+        "pixels": 3215,
+        "mean_score": 0.671
+      },
+      "RN": {
+        "pixels": 2745,
+        "mean_score": 0.9755
+      },
+      "FB": {
+        "pixels": 358,
+        "mean_score": 0.7032
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb27_rec1": {
+    "seconds": 18.8,
+    "classes": {
+      "P": {
+        "pixels": 769633,
+        "mean_score": 0.9175
+      },
+      "J": {
+        "pixels": 692265,
+        "mean_score": 0.9006
+      },
+      "U": {
+        "pixels": 216437,
+        "mean_score": 0.9776
+      },
+      "R": {
+        "pixels": 111209,
+        "mean_score": 0.8786
+      },
+      "C": {
+        "pixels": 108698,
+        "mean_score": 0.8916
+      },
+      "RN": {
+        "pixels": 53897,
+        "mean_score": 0.9025
+      },
+      "Q": {
+        "pixels": 18858,
+        "mean_score": 0.7436
+      },
+      "RA": {
+        "pixels": 17176,
+        "mean_score": 0.7547
+      },
+      "BTN": {
+        "pixels": 10980,
+        "mean_score": 0.8857
+      },
+      "D": {
+        "pixels": 8878,
+        "mean_score": 0.7822
+      },
+      "L": {
+        "pixels": 6504,
+        "mean_score": 0.7043
+      },
+      "LED": {
+        "pixels": 5867,
+        "mean_score": 0.8045
+      },
+      "JP": {
+        "pixels": 3788,
+        "mean_score": 0.9153
+      },
+      "TP": {
+        "pixels": 1118,
+        "mean_score": 0.9026
+      },
+      "FB": {
+        "pixels": 1000,
+        "mean_score": 0.6712
+      },
+      "SW": {
+        "pixels": 184,
+        "mean_score": 0.7825
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "P"
+      ]
+    }
+  },
+  "pcb3_rec1": {
+    "seconds": 31.0,
+    "classes": {
+      "J": {
+        "pixels": 2251022,
+        "mean_score": 0.7441
+      },
+      "U": {
+        "pixels": 1392665,
+        "mean_score": 0.8809
+      },
+      "R": {
+        "pixels": 203135,
+        "mean_score": 0.8839
+      },
+      "C": {
+        "pixels": 135631,
+        "mean_score": 0.9051
+      },
+      "P": {
+        "pixels": 122603,
+        "mean_score": 0.611
+      },
+      "RN": {
+        "pixels": 30910,
+        "mean_score": 0.8219
+      },
+      "D": {
+        "pixels": 18104,
+        "mean_score": 0.7847
+      },
+      "LED": {
+        "pixels": 9358,
+        "mean_score": 0.7529
+      },
+      "L": {
+        "pixels": 7991,
+        "mean_score": 0.5749
+      },
+      "Q": {
+        "pixels": 6859,
+        "mean_score": 0.7212
+      },
+      "F": {
+        "pixels": 2649,
+        "mean_score": 0.9514
+      },
+      "BTN": {
+        "pixels": 942,
+        "mean_score": 0.7096
+      },
+      "SW": {
+        "pixels": 375,
+        "mean_score": 0.5813
+      },
+      "T": {
+        "pixels": 10,
+        "mean_score": 0.5537
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb35_rec1": {
+    "seconds": 11.0,
+    "classes": {
+      "J": {
+        "pixels": 310346,
+        "mean_score": 0.7714
+      },
+      "U": {
+        "pixels": 186348,
+        "mean_score": 0.9153
+      },
+      "C": {
+        "pixels": 35686,
+        "mean_score": 0.883
+      },
+      "R": {
+        "pixels": 32300,
+        "mean_score": 0.8752
+      },
+      "P": {
+        "pixels": 30188,
+        "mean_score": 0.997
+      },
+      "RN": {
+        "pixels": 7148,
+        "mean_score": 0.9417
+      },
+      "TP": {
+        "pixels": 5869,
+        "mean_score": 0.8235
+      },
+      "D": {
+        "pixels": 5432,
+        "mean_score": 0.9429
+      },
+      "SW": {
+        "pixels": 4531,
+        "mean_score": 0.9278
+      },
+      "LED": {
+        "pixels": 3315,
+        "mean_score": 0.7199
+      },
+      "L": {
+        "pixels": 3104,
+        "mean_score": 0.9093
+      },
+      "Q": {
+        "pixels": 1131,
+        "mean_score": 0.8296
+      },
+      "JP": {
+        "pixels": 417,
+        "mean_score": 0.8914
+      },
+      "IC": {
+        "pixels": 134,
+        "mean_score": 0.9247
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb60_rec1": {
+    "seconds": 10.9,
+    "classes": {
+      "J": {
+        "pixels": 550811,
+        "mean_score": 0.8581
+      },
+      "U": {
+        "pixels": 71990,
+        "mean_score": 0.8128
+      },
+      "P": {
+        "pixels": 41413,
+        "mean_score": 0.958
+      },
+      "C": {
+        "pixels": 35681,
+        "mean_score": 0.8566
+      },
+      "LED": {
+        "pixels": 18302,
+        "mean_score": 0.8664
+      },
+      "RN": {
+        "pixels": 15370,
+        "mean_score": 0.8954
+      },
+      "R": {
+        "pixels": 8883,
+        "mean_score": 0.8793
+      },
+      "L": {
+        "pixels": 7226,
+        "mean_score": 0.6704
+      },
+      "Q": {
+        "pixels": 551,
+        "mean_score": 0.8711
+      },
+      "D": {
+        "pixels": 2,
+        "mean_score": 0.5863
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb62_rec1": {
+    "seconds": 12.7,
+    "classes": {
+      "J": {
+        "pixels": 269172,
+        "mean_score": 0.7471
+      },
+      "U": {
+        "pixels": 259626,
+        "mean_score": 0.7561
+      },
+      "R": {
+        "pixels": 64640,
+        "mean_score": 0.8849
+      },
+      "C": {
+        "pixels": 57434,
+        "mean_score": 0.9239
+      },
+      "LED": {
+        "pixels": 8988,
+        "mean_score": 0.8464
+      },
+      "L": {
+        "pixels": 7392,
+        "mean_score": 0.7613
+      },
+      "TP": {
+        "pixels": 4352,
+        "mean_score": 0.9251
+      },
+      "Q": {
+        "pixels": 3992,
+        "mean_score": 0.7681
+      },
+      "JP": {
+        "pixels": 3867,
+        "mean_score": 0.799
+      },
+      "D": {
+        "pixels": 3112,
+        "mean_score": 0.7748
+      },
+      "RN": {
+        "pixels": 945,
+        "mean_score": 0.7863
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  },
+  "pcb76_rec1": {
+    "seconds": 11.0,
+    "classes": {
+      "U": {
+        "pixels": 209620,
+        "mean_score": 0.8551
+      },
+      "J": {
+        "pixels": 97362,
+        "mean_score": 0.678
+      },
+      "C": {
+        "pixels": 23786,
+        "mean_score": 0.8885
+      },
+      "R": {
+        "pixels": 18298,
+        "mean_score": 0.9249
+      },
+      "LED": {
+        "pixels": 6612,
+        "mean_score": 0.8544
+      },
+      "P": {
+        "pixels": 5760,
+        "mean_score": 0.8769
+      },
+      "RN": {
+        "pixels": 4012,
+        "mean_score": 0.7774
+      },
+      "RA": {
+        "pixels": 3467,
+        "mean_score": 0.7748
+      },
+      "L": {
+        "pixels": 759,
+        "mean_score": 0.854
+      },
+      "JP": {
+        "pixels": 9,
+        "mean_score": 0.5887
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "U"
+      ]
+    }
+  },
+  "pcb89_rec1": {
+    "seconds": 21.2,
+    "classes": {
+      "J": {
+        "pixels": 1137508,
+        "mean_score": 0.9035
+      },
+      "P": {
+        "pixels": 373317,
+        "mean_score": 0.9462
+      },
+      "C": {
+        "pixels": 314204,
+        "mean_score": 0.9085
+      },
+      "U": {
+        "pixels": 178304,
+        "mean_score": 0.9559
+      },
+      "R": {
+        "pixels": 55828,
+        "mean_score": 0.8582
+      },
+      "RN": {
+        "pixels": 35221,
+        "mean_score": 0.876
+      },
+      "L": {
+        "pixels": 25879,
+        "mean_score": 0.7642
+      },
+      "Q": {
+        "pixels": 23471,
+        "mean_score": 0.8153
+      },
+      "LED": {
+        "pixels": 18739,
+        "mean_score": 0.7888
+      },
+      "SW": {
+        "pixels": 8728,
+        "mean_score": 0.5939
+      },
+      "D": {
+        "pixels": 5759,
+        "mean_score": 0.7818
+      },
+      "JP": {
+        "pixels": 5022,
+        "mean_score": 0.8128
+      },
+      "IC": {
+        "pixels": 2849,
+        "mean_score": 0.6333
+      },
+      "BTN": {
+        "pixels": 36,
+        "mean_score": 0.5632
+      }
+    },
+    "gradcam": {
+      "layer": "model.pixel_level_module.decoder.mask_projection",
+      "score": "the class's semantic evidence, averaged over where it is predicted in each tile; tiles blended across their overlap",
+      "class": [
+        "J"
+      ]
+    }
+  }
+}

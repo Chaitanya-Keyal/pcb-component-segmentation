@@ -1,0 +1,27 @@
+{
+  "boards": [
+    {
+      "board_id": "Arty_Bottom_lowres",
+      "file": "data/interim/source_sample/Arty_Bottom_lowres.png",
+      "height": 1181,
+      "width": 1172,
+      "board_share": null,
+      "started": "2026-11-23T23:21:51+05:30"
+    }
+  ],
+  "checkpoint": "checkpoints/best_semantic.ckpt",
+  "checkpoint_sha256": "76340b7ba15ab8058b101fbfd7ba62867c0943e1127223fd79183a19eff04931",
+  "threshold": 0.55,
+  "command": "inference_semantic.py --input data/interim/source_sample --checkpoint checkpoints/best_semantic.ckpt --out results/plots/source_example/semantic --gradcam",
+  "started": "2026-11-23T23:21:51+05:30",
+  "finished": "2026-11-23T23:21:55+05:30",
+  "versions": {
+    "python": "3.12.14",
+    "torch": "2.14.0+cu130",
+    "torchvision": "0.29.0+cu130",
+    "timm": "1.0.31",
+    "transformers": "5.23.0",
+    "numpy": "2.5.3",
+    "opencv": "5.0.0"
+  }
+}
