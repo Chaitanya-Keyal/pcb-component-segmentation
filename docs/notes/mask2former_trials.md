@@ -8,9 +8,10 @@
 2. **Our loss change makes no measurable difference.** The same model with Mask2Former's stock
    point-sampled loss scores 13.95. Resampling the validation boards puts the gap between
    -0.33 and +0.23, so the two are the same within noise. The rule keeps the planned model.
-3. **The final model** is the planned one trained again on every training board, then frozen
-   with its inference settings: photos enlarged 4x, no NMS, the model's own semantic map,
-   thresholds 0.8 (instances) and 0.5 (semantic map).
+3. **The first frozen model** was the planned one trained again on every training board, with
+   its inference settings: photos enlarged 4x, no NMS, the model's own semantic map, thresholds
+   0.8 (instances) and 0.5 (semantic map). The 45-epoch run later replaced it (point 9), frozen
+   by the same rules.
 4. **Against Assignment I's Mask R-CNN** (46.0M parameters) on the source test boards: about
    equal on sharp boards, far ahead on boards made to look like DSLR photos (C1 0.22 against
    0.10, C2 0.49 against 0.35), with 2.5x fewer parameters and half the time per tile.
