@@ -1,6 +1,7 @@
 """The frozen model and the Assignment I baseline on a fixed sample of the PCB DSLR photos.
 
     python -m scripts.a2_dslr [--boards 12]
+    python -m scripts.a2_dslr --board-from <run>   # the board step's folders, by filtering
 
 The sample is fixed by rule, before any prediction exists: the dataset's boards (its pcb<N>
 folders) in a seeded random order, and of each its first photo (the lowest rec number). The
@@ -121,10 +122,42 @@ def run(name, photos, predict, tile, overlap, enlarge):
     (out / "done.json").write_text(json.dumps(done, indent=2) + "\n")
 
 
+def board_from(run):
+    """<run>_board and the baseline's _board folder from the folders predicted without the board
+    step: each photo's predictions kept where the step keeps them. The same as predicting with
+    the step, since skipping tiles far from the board changes nothing that is kept
+    (scripts/a2_board.py checked it on 28 boards); used once the step is frozen on, so the
+    photos need not be predicted again. Opens the predictions: only after the last freeze."""
+    frozen = torch.load(FROZEN_MODEL, map_location="cpu", weights_only=True)
+    if not frozen["inference"].get("board"):
+        raise SystemExit("the frozen checkpoint has no board step")
+    for name in (run, BASELINE):
+        source, target = DSLR / name, DSLR / f"{name}_board"
+        done = json.loads((source / "done.json").read_text())
+        target.mkdir(parents=True, exist_ok=True)
+        for photo, meta in done["photos"].items():
+            pieces, semantic = read(source / f"{photo}.npz")
+            image = cv2.cvtColor(cv2.imread(str(PHOTOS / meta["file"])), cv2.COLOR_BGR2RGB)
+            region = board_region(image, frozen["inference"]["board"])
+            if region is not None:
+                pieces, kept = keep_on_board(pieces, semantic or (), region)
+                semantic = kept or None
+            meta["board_share"] = None if region is None else round(float(region.mean()), 4)
+            save(target / f"{photo}.npz", pieces, semantic)
+            print(f"{target.name} {photo}: {len(pieces)} kept, board {meta['board_share']}")
+        (target / "photos.json").write_text(json.dumps(done["photos"], indent=2) + "\n")
+        (target / "done.json").write_text(json.dumps(done | {"from": name}, indent=2) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--boards", type=int, default=12)
-    photos = sample(parser.parse_args().boards)
+    parser.add_argument("--board-from", help="derive the board step's folders from this run's")
+    args = parser.parse_args()
+    if args.board_from:
+        board_from(args.board_from)
+        return
+    photos = sample(args.boards)
     if not photos:
         raise SystemExit(f"no photos under {PHOTOS}")
     device = "cuda" if torch.cuda.is_available() else "cpu"

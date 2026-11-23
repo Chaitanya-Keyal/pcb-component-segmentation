@@ -1,6 +1,8 @@
 """Keeping the answer on the board: the region found in a photo (src/instance/board.py) and what
 prediction keeps with it (src/instance/infer.py)."""
 
+import json
+
 import cv2
 import numpy as np
 import torch
@@ -98,3 +100,34 @@ def test_prediction_keeps_what_is_on_the_board_and_skips_far_tiles(monkeypatch):
     assert len(every) == 6 and len(kept) == 3
     assert all(board[p.y + p.mask.shape[0] // 2, p.x + p.mask.shape[1] // 2] for p in kept)
     assert not kept_semantic[0][~board].any() and kept_semantic[0][board].any()
+
+
+def test_the_board_folders_derived_from_unfiltered_predictions(tmp_path, monkeypatch):
+    from scripts import a2_dslr
+    from src.instance.board import BOARD
+    from src.segmentation.stitch import Piece
+
+    monkeypatch.setattr(a2_dslr, "DSLR", tmp_path / "dslr")
+    monkeypatch.setattr(a2_dslr, "PHOTOS", tmp_path / "photos")
+    checkpoint = tmp_path / "frozen.ckpt"
+    torch.save({"inference": {"board": BOARD}}, checkpoint)
+    monkeypatch.setattr(a2_dslr, "FROZEN_MODEL", str(checkpoint))
+    photo = tmp_path / "photos" / "part_1" / "pcb1" / "rec1.jpg"
+    photo.parent.mkdir(parents=True)
+    cv2.imwrite(str(photo), dslr_like((400, 300, 560, 380), (1600, 1067)))
+    on, off = np.ones((20, 30), bool), np.ones((20, 30), bool)
+    pieces = [Piece(500, 400, on, 1, 0.9, None), Piece(1400, 900, off, 2, 0.9, None)]
+    classes = np.ones((1067, 1600), np.uint8)
+    meta = {"file": "part_1/pcb1/rec1.jpg", "height": 1067, "width": 1600}
+    for name, semantic in (("run", (classes, classes * 200)), (a2_dslr.BASELINE, None)):
+        (tmp_path / "dslr" / name).mkdir(parents=True)
+        a2_dslr.save(tmp_path / "dslr" / name / "pcb1_rec1.npz", pieces, semantic)
+        (tmp_path / "dslr" / name / "done.json").write_text(
+            json.dumps({"photos": {"pcb1_rec1": meta}})
+        )
+    a2_dslr.board_from("run")
+    kept, semantic = a2_dslr.read(tmp_path / "dslr" / "run_board" / "pcb1_rec1.npz")
+    assert [(p.x, p.y) for p in kept] == [(500, 400)]  # the one on the board
+    assert semantic[0][300:680, 400:960].all() and not semantic[0][1000:, 1500:].any()
+    base, none = a2_dslr.read(tmp_path / "dslr" / f"{a2_dslr.BASELINE}_board" / "pcb1_rec1.npz")
+    assert [(p.x, p.y) for p in base] == [(500, 400)] and none is None
