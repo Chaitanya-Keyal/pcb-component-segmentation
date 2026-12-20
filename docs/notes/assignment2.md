@@ -313,8 +313,8 @@ Rules, fixed before any of it ran:
 
 ## The final model on the DSLR photos
 
-What happened once the 45-epoch model was frozen with the board step (README sections 7 and 8
-have every number):
+What happened once the 45-epoch model was frozen with the board step (docs/assignment2.md,
+sections 7 and 8, has every number):
 
 - **Frozen, then opened.** Only after the last freeze were the DSLR predictions looked at. From
   then on nothing about the model or the board step may change: changing it because of what the

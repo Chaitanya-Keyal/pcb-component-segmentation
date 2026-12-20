@@ -142,9 +142,9 @@ queue again. What we do about it:
    resumes). Idle time costs priority like training does, hence the limit and only one wait per
    start. It only helps while someone watches the log.
 
-Useful commands: `squeue -u csisdl_04` (our jobs), `squeue -p gpu_rtx_pro_6000_6_csis_hyd` (the
+Useful commands: `squeue --me` (our jobs), `squeue -p gpu_rtx_pro_6000_6_csis_hyd` (the
 whole partition), `sprio -p gpu_rtx_pro_6000_6_csis_hyd` (who goes first),
-`sacct -u csisdl_04 -X -S today` (finished jobs), `scontrol update JobId=<id> JobName=<name>`,
+`sacct -X -S today` (finished jobs), `scontrol update JobId=<id> JobName=<name>`,
 `scancel <id>`.
 
 ## Using the rest of a running job's time
