@@ -18,9 +18,6 @@ A2's model has 18.5M parameters, under the 19.5M that earns the handout's full e
 factor. It finds the board in the photo, enlarges it 4x, predicts 1024 px tiles and stitches
 them; one output gives both questions' answers.
 
-Group 04: Keyal Chaitanya, Kejriwal Yash, Dasireddy Sai Shrijhari Reddy, Badrinarayanan S P and
-Anumula Srihitha Sowgandhi.
-
 ## 1. Layout
 
 ```
@@ -41,7 +38,7 @@ inference_*.py, run_*.sh           standalone inference and a launcher for each 
 *_stats.json                       one row per training run, with every score and its settings
 results/                           A1: test images and each final run's plots and folds;
                                    A2: semantic/ and instance/ (12 DSLR photos), plots/
-checkpoints/                       best_classification.ckpt (the others: section 4)
+checkpoints/                       best_classification.ckpt; the others from the release (section 4)
 samples/                           two DSLR photos, the A2 launchers' default input
 data/                              split files (raw/ and interim/ are built by the scripts)
 tests/                             scoring, stitching, models, loss, board step, Grad-CAM,
@@ -96,6 +93,16 @@ anything in Assignment II.
 
 ## 4. Running
 
+The A2 model and A1's Mask R-CNN are too large for the repository; they are attached to the
+[`checkpoints` release](../../releases/tag/checkpoints):
+
+```bash
+gh release download checkpoints -R Chaitanya-Keyal/pcb-component-segmentation -D checkpoints
+sha256sum checkpoints/*.ckpt    # best_instance and best_semantic: 76340b7b... (freeze.json)
+```
+
+Without `gh`, download the three files from the release page into `checkpoints/`.
+
 ```bash
 ./run_semantic.sh -gradcam   # A2 Question 1 on samples/, into results/semantic/
 ./run_instance.sh -gradcam   # A2 Question 2 on samples/, into results/instance/
@@ -104,12 +111,11 @@ anything in Assignment II.
 ./run_segmentation.sh        # A1 Exercise 2 on the test boards
 ```
 
-Each launcher runs one `inference_*.py`, which needs only the installed packages. Only
-`checkpoints/best_classification.ckpt` (16 MB) is in the repository: A2's model
-(`best_semantic.ckpt` and `best_instance.ckpt`, one 74 MB file twice, SHA-256 in
-`results/plots/freeze.json`) and A1's Mask R-CNN (`best_segment.ckpt`, 184 MB) went in the
-submission zips. Without a GPU, an A2 photo takes 30 to 80 minutes with Grad-CAM and about 8 GB
-of memory; with one, under a minute. Training and every score: `docs/assignment1.md` section 9
+Each launcher runs one `inference_*.py`, which needs only the installed packages.
+`best_semantic.ckpt` and `best_instance.ckpt` are the same 74 MB file (one model answers both
+questions); `best_segment.ckpt` (184 MB) is also the baseline A2 compares against. Without a
+GPU, an A2 photo takes 30 to 80 minutes with Grad-CAM and about 8 GB of memory; with one, under
+a minute. Training and every score: `docs/assignment1.md` section 9
 and `docs/assignment2.md` section 11, one command per step.
 
 ## 5. Results
@@ -145,5 +151,5 @@ the failures are in `docs/assignment2.md`.
 ./scripts/package.sh         # CSF425_2026_04_Assignment-II.zip
 ```
 
-It zips the committed files (`git archive`) without `docs/notes/`, adds the three large
-checkpoints, and checks that the A2 checkpoint is the frozen one.
+It zips the committed files (`git archive`) without `docs/notes/`, adds the three checkpoints
+from the release, and checks that the A2 checkpoint is the frozen one.
