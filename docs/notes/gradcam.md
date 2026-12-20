@@ -60,7 +60,7 @@ of the layer's output that needs a gradient: the graph starts there. The math is
 so are the maps (a test compares them with the textbook version; on a real tile they are
 identical to the last bit), but one tile now needs 1.9 GB and a third less time.
 
-## What the maps showed (README section 8.4)
+## What the maps showed (docs/assignment2.md, section 8.4)
 
 - Connector evidence sits on rows of parallel contacts (memory and expansion slots, edge
   connectors), and also on look-alikes the source boards rarely have: heatsink fins and

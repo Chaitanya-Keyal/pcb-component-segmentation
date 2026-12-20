@@ -1,7 +1,7 @@
 # PCB Component Classification & Instance Segmentation
 
 The report of Assignment I, as submitted. Paths are from the repository root; Assignment II is
-reported in the root `README.md`.
+reported in `docs/assignment2.md`.
 
 **Group 04:** Keyal Chaitanya (2023B4A70727H), Kejriwal Yash (2023B4A70770H),
 Dasireddy Sai Shrijhari Reddy (2023B4A70574H), Badrinarayanan S P (2023B3A70756H),

@@ -48,7 +48,7 @@ the same split (train or test) as its board.
   would destroy the aspect ratio, which is informative (resistors are long, ICs are square).
 - Q, RA, CR and CRA look nearly identical as crops (same small package). In the event the
   classifier's weakest classes are such look-alikes and the rarest ones (IC, D, CR, and RA, M,
-  T, F near zero on test; README, section 5).
+  T, F near zero on test; docs/assignment1.md, section 5).
 
 ## Tiles (Exercise 2 input)
 
